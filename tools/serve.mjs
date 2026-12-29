@@ -9,6 +9,7 @@ export const serve = (port = 0, under = '') => new Promise((yes) => { const s = 
   if (r) { const a = +r[1], b = r[2] ? +r[2] : size - 1; w.writeHead(206, { ...head, 'content-range': `bytes ${a}-${b}/${size}`, 'content-length': b - a + 1 }); fs.createReadStream(f, { start: a, end: b }).pipe(w); } else { w.writeHead(w.statusCode, { ...head, 'content-length': size }); fs.createReadStream(f).pipe(w); }
 }).listen(port, '127.0.0.1', () => { s.url = `http://localhost:${s.address().port}${under}/`; yes(s); }); });
 const soft = !!process.env.SOFT;
-export const ARGS = ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=vulkan', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', ...(soft ? ['--use-webgpu-adapter=swiftshader', '--use-vulkan=swiftshader', '--enable-unsafe-swiftshader'] : [])];
+// SOFT=1 uses the software renderer inside Chrome. SOFT=mesa uses the system's, which is steadier on a build server.
+export const ARGS = ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=vulkan', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', ...(soft ? ['--disable-gpu-watchdog'] : []), ...(process.env.SOFT === '1' ? ['--use-webgpu-adapter=swiftshader', '--use-vulkan=swiftshader', '--enable-unsafe-swiftshader'] : [])];
 export const chrome = (o = {}) => chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }), headless: true, args: ARGS, ...o });
 if (process.argv[1] === new URL(import.meta.url).pathname) { const s = await serve(+(process.argv[2] ?? 8080)); console.log(s.url); }

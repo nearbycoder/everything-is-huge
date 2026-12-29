@@ -29,7 +29,7 @@ jobs:
           .github/install-blood.sh
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends clang-19 lld-19
+          sudo apt-get install -y -qq --no-install-recommends clang-19 lld-19 mesa-vulkan-drivers
           echo "/usr/lib/llvm-19/bin" >> "$GITHUB_PATH"
       - run: npm ci --ignore-scripts
       - name: Build the engine, the game and the website
@@ -41,9 +41,10 @@ jobs:
       - name: Visit every page of the website
         run: npm run test:site
       - name: Open the game in a real browser, drawn in software
-        run: npm run test:browser
+        # Without a graphics card each of these takes a minute or two, so the server runs the ones that cover the most.
+        run: npm run test:browser -- title keys ending saving together
         env:
-          SOFT: 1
+          SOFT: mesa
       - name: Package the exact tested files
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

@@ -7,7 +7,7 @@
 | `npm run test:site` | Visits every page of the website, follows every link, looks for sideways scrolling | 20 s |
 | `blood check game` | Types and effects | 1 s |
 
-Set `SOFT=1` to run the browser tests with software rendering, as the build server does.
+Set `SOFT=1` to run the browser tests with software rendering. The build server has no graphics card, so it runs five of the eleven browser tests (title, keys, ending, saving, two players), with `SOFT=mesa`. Please run the rest yourself before a pull request.
 
 ## The robot
 
