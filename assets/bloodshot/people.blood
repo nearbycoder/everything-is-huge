@@ -1,0 +1,144 @@
+/// Two-inch people. One body, dressed from a small wardrobe, with the same bones for everyone.
+/// Bones: 0 hips 1 spine 2 chest 3 head 4 5 left arm 6 7 right arm 8 9 left leg 10 11 right leg 12 13 feet 14 15 hands 16 hair 17 scarf
+namespace bloodshot.huge
+
+struct Look { name: str, skin: u32, hair: u32, style: u32, top: u32, trim: u32, legs: u32, boots: u32, knit: bool = true, scarf: u32 = 0u32, glasses: bool = false, beard: bool = false, hat: u32 = 0u32, hat_col: u32 = 0u32, pack: bool = false, wide: f32 = 1.0 }
+
+fn person(mut out: Vec<Model>, l: Look) fails { bloodshot.Error } {
+    let m = Model.new(l.name, "core")
+    let p: [bloodshot.V3; 18] = [
+        v(0.0, 0.86, 0.0), v(0.0, 0.98, 0.0), v(0.0, 1.18, 0.0), v(0.0, 1.46, 0.0)
+        v(-0.25, 1.36, 0.0), v(-0.335, 1.10, 0.01), v(0.25, 1.36, 0.0), v(0.335, 1.10, 0.01)
+        v(-0.125, 0.82, 0.0), v(-0.135, 0.46, 0.0), v(0.125, 0.82, 0.0), v(0.135, 0.46, 0.0)
+        v(-0.135, 0.11, 0.0), v(0.135, 0.11, 0.0), v(-0.375, 0.85, -0.01), v(0.375, 0.85, -0.01)
+        v(0.0, 1.82, 0.16), v(0.0, 1.45, 0.12)
+    ]
+    let up: [i32; 18] = [-1i32, 0i32, 1i32, 2i32, 2i32, 4i32, 2i32, 6i32, 0i32, 8i32, 0i32, 10i32, 9i32, 11i32, 5i32, 7i32, 3i32, 2i32]
+    for i in 0..18u64 { let _ = m.joint(up[i], p[i]) }
+    let skin = rgb(l.skin); let top = rgb(l.top); let legs = rgb(l.legs); let boots = rgb(l.boots); let trim = rgb(l.trim)
+    let cloth: u8 = if l.knit { KNIT } else { FABRIC }
+    let w = l.wide
+    let c = Clay {}
+    // Trunk: a jumper two sizes too big, over shorts.
+    c.egg(v(0.0, 0.88, 0.0), v(0.205 * w, 0.15, 0.165 * w), 0.06, 0, FABRIC, legs)
+    c.limb(v(0.0, 1.0, 0.0), v(0.0, 1.24, 0.0), 0.205 * w, 0.215, 0.07, 1, cloth, top)
+    c.egg(v(0.0, 1.27, 0.0), v(0.25 * w, 0.17, 0.175), 0.07, 2, cloth, top)
+    c.egg(v(0.0, 0.915, 0.0), v(0.240 * w, 0.045, 0.200 * w), 0.02, 1, cloth, trim)
+    c.limb(v(0.0, 1.40, 0.0), v(0.0, 1.45, 0.0), 0.115, 0.10, 0.02, 2, cloth, trim)
+    for s in 0..2u64 {
+        let k: f32 = if s == 0 { -1.0 } else { 1.0 }
+        let a: u64 = 4 + s * 2; let g: u64 = 8 + s * 2
+        c.limb(v(k * 0.235, 1.345, 0.0), v(k * 0.335, 1.10, 0.01), 0.098, 0.092, 0.04, a, cloth, top)
+        c.limb(v(k * 0.335, 1.10, 0.01), v(k * 0.37, 0.92, 0.0), 0.092, 0.088, 0.03, a + 1, cloth, top)
+        c.egg(v(k * 0.370, 0.895, 0.0), v(0.100, 0.034, 0.100), 0.012, a + 1, cloth, trim)
+        c.egg(v(k * 0.378, 0.815, -0.01), v(0.058, 0.082, 0.066), 0.02, 14 + s, SKIN, skin)
+        c.limb(v(k * 0.352, 0.835, -0.055), v(k * 0.335, 0.795, -0.085), 0.026, 0.022, 0.02, 14 + s, SKIN, skin)
+        c.limb(v(k * 0.115, 0.82, 0.0), v(k * 0.133, 0.55, 0.0), 0.125 * w, 0.112, 0.045, g, FABRIC, legs)
+        c.limb(v(k * 0.133, 0.54, 0.0), v(k * 0.133, 0.525, 0.0), 0.12, 0.12, 0.012, g, FABRIC, legs.mul(0.8))
+        c.limb(v(k * 0.133, 0.50, 0.0), v(k * 0.135, 0.36, 0.0), 0.075, 0.07, 0.03, g + 1, SKIN, skin)
+        c.limb(v(k * 0.135, 0.33, 0.0), v(k * 0.135, 0.12, 0.0), 0.098, 0.088, 0.02, g + 1, RUBBER, boots)
+        c.egg(v(k * 0.135, 0.36, 0.0), v(0.115, 0.034, 0.115), 0.01, g + 1, RUBBER, trim)
+        c.limb(v(k * 0.135, 0.075, 0.03), v(k * 0.14, 0.068, -0.115), 0.078, 0.082, 0.05, 12 + s, RUBBER, boots)
+        c.brick(v(k * 0.137, 0.018, -0.04), v(0.075, 0.012, 0.13), 0.012, 0.012, 12 + s, RUBBER, boots.mul(0.35))
+    }
+    if l.scarf > 0u32 {
+        let sc = rgb(l.scarf)
+        for i in 0..9u64 { let a = i.to_f32() * 0.698; c.egg(v(std.f32.sin(a) * 0.125, 1.43 + 0.012 * std.f32.cos(a * 2.0), std.f32.cos(a) * 0.115), v(0.075, 0.062, 0.07), 0.03, 2, KNIT, sc) }
+        c.limb(v(0.06, 1.42, 0.13), v(0.12, 1.12, 0.21), 0.058, 0.07, 0.02, 17, KNIT, sc)
+    }
+    // Head: large, round and readable from twenty paces.
+    c.egg(v(0.0, 1.70, -0.005), v(0.245, 0.255, 0.235), 0.05, 3, SKIN, skin)
+    c.egg(v(0.0, 1.60, -0.05), v(0.175, 0.13, 0.165), 0.06, 3, SKIN, skin)
+    c.limb(v(0.0, 1.42, 0.0), v(0.0, 1.52, 0.0), 0.085, 0.09, 0.03, 3, SKIN, skin)
+    c.egg(v(0.0, 1.655, -0.245), v(0.036, 0.032, 0.036), 0.03, 3, SKIN, skin.lerp(rgb(0xE0604Cu32), 0.25))
+    for s in 0..2u64 { let k: f32 = if s == 0 { -1.0 } else { 1.0 }; c.egg(v(k * 0.24, 1.67, 0.01), v(0.035, 0.058, 0.045), 0.02, 3, SKIN, skin); c.egg(v(k * 0.125, 1.625, -0.165), v(0.05, 0.035, 0.04), 0.05, 3, SKIN, skin.lerp(rgb(0xE8604Cu32), 0.35)) }
+    let h = rgb(l.hair)
+    match l.style {
+        0 => { // tousled
+            c.egg(v(0.0, 1.80, 0.035), v(0.27, 0.20, 0.255), 0.03, 3, FUR, h)
+            for i in 0..11u64 { let a = i.to_f32() * 2.4; let r = 0.09 + 0.13 * hash1((i + 3).to_u32()); c.limb(v(std.f32.cos(a) * r, 1.90, std.f32.sin(a) * r + 0.03), v(std.f32.cos(a) * (r + 0.13), 1.985 - r * 0.45, std.f32.sin(a) * (r + 0.12) - 0.02), 0.07, 0.022, 0.035, 3, FUR, h) }
+            for i in 0..4u64 { let x = -0.15 + i.to_f32() * 0.10; c.limb(v(x, 1.90, -0.14), v(x + 0.05, 1.80, -0.235), 0.06, 0.018, 0.03, 3, FUR, h) }
+        }
+        1 => { // bun and fringe
+            c.egg(v(0.0, 1.79, 0.035), v(0.268, 0.20, 0.258), 0.03, 3, FUR, h)
+            c.egg(v(0.0, 1.98, 0.13), v(0.115, 0.105, 0.115), 0.02, 16, FUR, h)
+            for i in 0..5u64 { let x = -0.18 + i.to_f32() * 0.09; c.limb(v(x, 1.90, -0.12), v(x * 1.05, 1.785, -0.228), 0.06, 0.03, 0.03, 3, FUR, h) }
+            for s in 0..2u64 { let k: f32 = if s == 0 { -1.0 } else { 1.0 }; c.limb(v(k * 0.23, 1.80, -0.06), v(k * 0.245, 1.60, -0.05), 0.045, 0.02, 0.03, 3, FUR, h) }
+        }
+        2 => { // ponytail
+            c.egg(v(0.0, 1.79, 0.03), v(0.266, 0.20, 0.258), 0.03, 3, FUR, h)
+            c.limb(v(0.0, 1.86, 0.24), v(0.0, 1.62, 0.36), 0.095, 0.085, 0.03, 16, FUR, h)
+            c.limb(v(0.0, 1.62, 0.36), v(0.03, 1.36, 0.33), 0.085, 0.02, 0.03, 16, FUR, h)
+            c.limb(v(-0.13, 1.92, -0.10), v(0.16, 1.80, -0.22), 0.075, 0.03, 0.03, 3, FUR, h)
+        }
+        3 => { // curls
+            for i in 0..46u64 {
+                let y = 1.0 - (i.to_f32() + 0.5) / 30.0; if y < -0.35 { continue }
+                let r = std.f32.sqrt(std.f32.max(0.0, 1.0 - y * y)); let a = i.to_f32() * 2.4
+                let q = v(std.f32.cos(a) * r * 0.265, 1.745 + y * 0.225, std.f32.sin(a) * r * 0.255 + 0.03)
+                if q.z < -0.13 && q.y < 1.82 { continue }
+                c.egg(q, v(0.075, 0.075, 0.075), 0.015, 3, FUR, h.mul(0.85 + 0.3 * hash1(i.to_u32())))
+            }
+        }
+        4 => { // bald on top
+            for i in 0..9u64 { let a = -0.4 + i.to_f32() * 0.49; c.egg(v(std.f32.cos(a) * 0.235, 1.68, std.f32.sin(a) * 0.215 + 0.03), v(0.065, 0.085, 0.065), 0.03, 3, FUR, h) }
+        }
+        _ => { // long and straight
+            c.egg(v(0.0, 1.79, 0.035), v(0.27, 0.20, 0.26), 0.03, 3, FUR, h)
+            for i in 0..8u64 { let a = -0.35 + i.to_f32() * 0.55; c.limb(v(std.f32.cos(a) * 0.225, 1.77, std.f32.sin(a) * 0.20 + 0.03), v(std.f32.cos(a) * 0.245, 1.38, std.f32.sin(a) * 0.20 + 0.06), 0.075, 0.055, 0.04, if i < 4 { 3 } else { 16 }, FUR, h) }
+            c.limb(v(-0.15, 1.91, -0.10), v(-0.19, 1.78, -0.17), 0.07, 0.03, 0.03, 3, FUR, h)
+            c.limb(v(0.02, 1.93, -0.11), v(0.17, 1.80, -0.19), 0.07, 0.03, 0.03, 3, FUR, h)
+        }
+    }
+    if l.beard { for i in 0..9u64 { let a = -2.75 + i.to_f32() * 0.295; c.egg(v(std.f32.cos(a) * 0.185, 1.575 - 0.03 * std.f32.cos((i.to_f32() - 4.0) * 0.6), std.f32.sin(a) * 0.175 - 0.03), v(0.06, 0.08, 0.055), 0.03, 3, FUR, h) } }
+    m.sculpt(c, 0.0215, 6200u32)?
+    for s in 0..2u64 {
+        let k: f32 = if s == 0 { -1.0 } else { 1.0 }
+        m.ball(v(k * 0.093, 1.70, -0.218), v(0.030, 0.043, 0.020), 2u32, CHITIN, rgb(0x14100Eu32)); m.rigid(3)
+        m.ball(v(k * 0.093 + 0.010, 1.716, -0.236), v(0.009, 0.011, 0.006), 1u32, GLOW, rgb(0xFFFFFFu32)); m.rigid(3)
+        m.block_at(turned(v(k * 0.095, 1.772, -0.222), k * 14.0, -12.0, k * -7.0), v(0.085, 0.020, 0.018), 0.008, FUR, h.mul(0.7)); m.rigid(3)
+        if l.glasses { let t = bloodshot.mesh_torus(0.066, 0.010, 18, 6); m.add(t, turned(v(k * 0.095, 1.70, -0.243), 0.0, 90.0, 0.0), METAL, rgb(0xC9A24Bu32)); m.rigid(3) }
+    }
+    if l.glasses { m.tube(v(-0.03, 1.71, -0.248), v(0.03, 1.71, -0.248), 0.009, 0.009, 6, METAL, rgb(0xC9A24Bu32)); m.rigid(3) }
+    m.wire([v(-0.05, 1.583, -0.208), v(0.0, 1.568, -0.219), v(0.05, 1.583, -0.208)], 0.0085, 5, 6, SKIN, rgb(0x7A2F2Au32)); m.rigid(3)
+    if l.pack {
+        // A cotton reel for a rucksack, strapped on with rubber bands.
+        let xf = turned(v(0.0, 1.20, 0.29), 0.0, 0.0, 90.0)
+        m.lathe([prof(0.0, -0.17), prof(0.155, -0.17), prof(0.165, -0.15), prof(0.155, -0.125), prof(0.09, -0.12), prof(0.09, 0.12), prof(0.155, 0.125), prof(0.165, 0.15), prof(0.155, 0.17), prof(0.0, 0.17)], 22u32, xf, WOOD, rgb(0xC79A5Eu32)); m.rigid(2)
+        m.lathe([prof(0.09, -0.115), prof(0.142, -0.10), prof(0.148, 0.0), prof(0.142, 0.10), prof(0.09, 0.115)], 22u32, xf, KNIT, trim); m.rigid(2)
+        for s in 0..2u64 { let k: f32 = if s == 0 { -1.0 } else { 1.0 }; m.wire([v(k * 0.12, 1.34, 0.20), v(k * 0.155, 1.445, 0.05), v(k * 0.16, 1.40, -0.12), v(k * 0.17, 1.22, -0.188), v(k * 0.17, 1.06, -0.12), v(k * 0.12, 1.08, 0.20)], 0.016, 5, 16, RUBBER, rgb(0xB8862Fu32)); m.rigid(2) }
+    }
+    if l.hat == 1u32 { // acorn cap
+        m.lathe([prof(0.27, 1.80), prof(0.33, 1.785), prof(0.335, 1.83), prof(0.29, 1.95), prof(0.17, 2.045), prof(0.045, 2.07), prof(0.035, 2.19), prof(0.0, 2.19)], 22u32, at(0.0, 0.0, 0.03), SPONGE, rgb(l.hat_col)); m.rigid(3)
+    }
+    if l.hat == 2u32 { // thimble
+        m.lathe([prof(0.285, 1.79), prof(0.315, 1.78), prof(0.315, 1.815), prof(0.275, 1.83), prof(0.245, 2.09), prof(0.20, 2.15), prof(0.0, 2.165)], 24u32, at(0.0, 0.0, 0.03), METAL, rgb(l.hat_col)); m.rigid(3)
+    }
+    if l.hat == 3u32 { // pen-cap hard hat
+        m.lathe([prof(0.33, 1.80), prof(0.345, 1.81), prof(0.33, 1.825), prof(0.275, 1.83), prof(0.265, 1.93), prof(0.19, 2.035), prof(0.0, 2.075)], 24u32, at(0.0, 0.0, 0.02), PLASTIC, rgb(l.hat_col)); m.rigid(3)
+    }
+    if l.hat == 4u32 { // petal sun hat
+        for i in 0..9u64 { m.add(blade_mesh(0.52, 0.34, 0.18, 0.12, 1.2, 4), turned(v(0.0, 1.90, 0.03), i.to_f32() * 40.0, 4.0, 0.0), LEAF, rgb(l.hat_col)); m.rigid(3) }
+        m.ball(v(0.0, 1.90, 0.03), v(0.21, 0.13, 0.21), 2u32, SPONGE, rgb(0xE8B23Au32)); m.rigid(3)
+    }
+    m.lod1 = 0.45; m.lod2 = 0.15
+    out.push(move m)
+}
+
+fn people(mut out: Vec<Model>) fails { bloodshot.Error } {
+    // Four faces for the player.
+    person(mut out, Look { name: "hero0", skin: 0xE8B48Eu32, hair: 0x5A3420u32, style: 0u32, top: 0xE0A526u32, trim: 0xF3E6C8u32, legs: 0x3D5A80u32, boots: 0xC8452Eu32, scarf: 0xC8452Eu32, pack: true })?
+    person(mut out, Look { name: "hero1", skin: 0x8D5A3Bu32, hair: 0x1E1512u32, style: 3u32, top: 0xD9573Fu32, trim: 0xF6D9A8u32, legs: 0x4A5D45u32, boots: 0xE0A526u32, scarf: 0x3E8E8Cu32, pack: true })?
+    person(mut out, Look { name: "hero2", skin: 0xF2C9A8u32, hair: 0xB5502Bu32, style: 2u32, top: 0x3E8E8Cu32, trim: 0xF3E6C8u32, legs: 0x6B4E3Du32, boots: 0x2F3E46u32, scarf: 0xE8B23Au32, pack: true })?
+    person(mut out, Look { name: "hero3", skin: 0xC98F62u32, hair: 0x2A2430u32, style: 5u32, top: 0x7B5EA7u32, trim: 0xF1D3E0u32, legs: 0x38424Cu32, boots: 0x5E8F3Cu32, scarf: 0xF08A4Bu32, pack: true })?
+    // The house-sitters who came before.
+    person(mut out, Look { name: "sitter0", skin: 0xE6B596u32, hair: 0xD9D4CCu32, style: 1u32, top: 0x8C5A6Eu32, trim: 0xE8D8C8u32, legs: 0x4A4A58u32, boots: 0x5A3A2Au32, glasses: true })?
+    person(mut out, Look { name: "sitter1", skin: 0x6E4630u32, hair: 0x9A948Cu32, style: 4u32, top: 0x4B6B8Au32, trim: 0xD8C8A8u32, legs: 0x5A5044u32, boots: 0x3A2E26u32, beard: true, hat: 3u32, hat_col: 0xF2C230u32, knit: false, wide: 1.15 })?
+    person(mut out, Look { name: "sitter2", skin: 0xF0C6A4u32, hair: 0xE0B84Au32, style: 5u32, top: 0x5E8F3Cu32, trim: 0xF1E3B5u32, legs: 0x7A5A3Cu32, boots: 0x5E8F3Cu32, hat: 4u32, hat_col: 0xF08AA8u32, knit: false })?
+    person(mut out, Look { name: "sitter3", skin: 0xB07848u32, hair: 0x15120Fu32, style: 0u32, top: 0x2B2F3Au32, trim: 0xD23C3Cu32, legs: 0x2B2F3Au32, boots: 0xD23C3Cu32, scarf: 0xD23C3Cu32, knit: false })?
+    person(mut out, Look { name: "sitter4", skin: 0xEBC0A0u32, hair: 0xC4502Au32, style: 0u32, top: 0xE8E2D4u32, trim: 0xC4502Au32, legs: 0x8A8478u32, boots: 0x6B4E3Du32, beard: true, wide: 1.25 })?
+    person(mut out, Look { name: "sitter5", skin: 0x9A6540u32, hair: 0x2A1A12u32, style: 2u32, top: 0xF0A040u32, trim: 0x7A3A1Au32, legs: 0x5A6A3Au32, boots: 0x7A3A1Au32, hat: 1u32, hat_col: 0x7C5B38u32, knit: false })?
+    person(mut out, Look { name: "sitter6", skin: 0xDDA784u32, hair: 0x3E3A48u32, style: 3u32, top: 0x46A0B8u32, trim: 0xF6F0E0u32, legs: 0x2F3E46u32, boots: 0xE8E2D4u32, glasses: true })?
+    person(mut out, Look { name: "sitter7", skin: 0xF4D2B8u32, hair: 0xF2EEE6u32, style: 4u32, top: 0xA83A3Au32, trim: 0xE8D8A8u32, legs: 0x4A3A30u32, boots: 0x2A201Au32, hat: 2u32, hat_col: 0xC8CCD0u32, beard: true })?
+    person(mut out, Look { name: "sitter8", skin: 0x7A4E34u32, hair: 0x6A2E5Eu32, style: 1u32, top: 0xF1E3E8u32, trim: 0x6A2E5Eu32, legs: 0x6A2E5Eu32, boots: 0xF08AA8u32, scarf: 0x9AD0C2u32 })?
+}

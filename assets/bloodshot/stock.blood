@@ -1,0 +1,15 @@
+/// The list of everything the forge makes.
+namespace bloodshot.huge
+
+fn stock(mut out: Vec<Model>) fails { bloodshot.Error } {
+    nature(mut out)?
+    trees(mut out)?
+    people(mut out)?
+    bugs(mut out)?
+    things(mut out)?
+    works(mut out)
+    outdoors(mut out)?
+    shell_(mut out)
+    contents(mut out)?
+    beyond(mut out)?
+}

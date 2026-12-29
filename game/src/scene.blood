@@ -1,0 +1,319 @@
+/// What is in the world to look at, and which of it the camera and the sun can see.
+namespace huge
+
+pub struct Mesh {
+    name: str
+    pack: u32 = 0
+    lods: u32 = 1
+    c: V3 = V3 {}
+    half: V3 = V3 {}
+    r: f32 = 1.0
+    solids: Vec<Shape> = []
+    pivots: Vec<V3> = []
+    parents: Vec<i32> = []
+}
+
+@derive(Copy)
+pub struct Prop {
+    mesh: u32 = 0
+    m: Mat = Mat {}
+    q: Quat = Quat {}
+    size: V3 = V3 { x: 1.0, y: 1.0, z: 1.0 }
+    c: V3 = V3 {}
+    r: f32 = 1.0
+    tint: u32 = 0xFF80_8080
+    mat: u32 = 0
+    sway: f32 = 0.0
+    glow: f32 = 0.0
+    live: bool = true
+    glass: bool = false
+    /// Which harvest node this is, or -1.
+    node: i32 = -1
+}
+
+/// One thing to draw this frame. `mask` says where: 1 main view, 2 see-through, 4 8 16 the three sun maps.
+@derive(Copy)
+pub struct Draw { mesh: u32, lod: u32 = 0, mask: u32 = 1, m: Mat, tint: u32 = 0xFF80_8080, mat: u32 = 0, bone: u32 = 0xFFFFFF, sway: f32 = 0.0, flash: f32 = 0.0, glow: f32 = 0.0, vel: V3 = V3 {} }
+
+@derive(Copy)
+pub struct Cam { p: V3 = V3 {}, q: Quat = Quat {}, tan: f32 = 0.6, aspect: f32 = 1.7, near: f32 = 0.08, r: V3 = V3 { x: 1.0 }, u: V3 = V3 { y: 1.0 }, f: V3 = V3 { z: -1.0 } }
+
+@derive(Copy)
+pub struct Lamp { p: V3 = V3 {}, r: f32 = 10.0, c: V3 = V3 { x: 1.0, y: 1.0, z: 1.0 } }
+@derive(Copy)
+pub struct Room { lo: V3, hi: V3, soft: f32 = 6.0, c: V3, shade: f32 = 0.92 }
+@derive(Copy)
+pub struct Pool { c: V3, hx: f32, hz: f32, wave: f32 = 0.2, clear: f32 = 1.0, round: bool = false }
+
+const BLOCK: f32 = 64.0
+pub struct Scene {
+    meshes: Vec<Mesh> = []
+    index: Map<str, u32> = []
+    props: Vec<Prop> = []
+    shapes: Vec<Vec<u32>> = []
+    spare: Vec<u32> = []
+    blocks: Vec<Vec<u32>> = []
+    big: Vec<u32> = []
+    nx: i32 = 0
+    nz: i32 = 0
+    draws: Vec<Draw> = []
+    bones: Vec<f32> = []
+    motes: Vec<Mote> = []
+    lamps: Vec<Lamp> = []
+    rooms: Vec<Room> = []
+    pools: Vec<Pool> = []
+    patches: Vec<Patch> = []
+    cam: Cam = Cam {}
+    sun: V3 = V3 { x: 0.4, y: 0.8, z: 0.3 }
+    /// Three sun maps: where each is centred and how far it reaches.
+    cast: [V3; 3] = [V3 {}, V3 {}, V3 {}]
+    cast_r: [f32; 3] = [16.0, 64.0, 250.0]
+    reach: f32 = 1.0
+    tally: Vec<u32> = []
+    r: Rng = Rng { s: 5 }
+    missing: Vec<str> = []
+}
+
+pub fn Scene.start(mut s: Scene) {
+    s.nx = ((X1 - X0) / BLOCK).to_i32() + 1; s.nz = ((Z1 - Z0) / BLOCK).to_i32() + 1
+    for _ in 0..(s.nx * s.nz).to_u64() { s.blocks.push([]) }
+}
+/// Finds a mesh by name. Unknown names are remembered, and a test fails if there are any.
+pub fn Scene.id(mut s: Scene, name: str) -> u32 {
+    if s.index.get_view_str(name) is .Some(i) { return i.to_owned() }
+    s.missing.push(name.clone())
+    0
+}
+pub fn Scene.known(s: Scene, name: str) -> bool { s.index.get_view_str(name) is .Some(_) }
+
+fn Scene.block(s: Scene, p: V3) -> u64 {
+    let i = std.num.max(0, std.num.min(s.nx - 1, ((p.x - X0) / BLOCK).to_i32())); let j = std.num.max(0, std.num.min(s.nz - 1, ((p.z - Z0) / BLOCK).to_i32()))
+    (j * s.nx + i).to_u64()
+}
+/// Puts something in the world for good, with its collision if `solid` is given.
+pub fn Scene.put(mut s: Scene, mut world: Solids, prop: Prop, p: V3, solid: bool, tag: u32, owner: i32) -> u32 {
+    let k = prop
+    k.m = Mat.new(p, k.q, k.size)
+    let me = k.mesh.to_u64()
+    k.c = k.m.point(s.meshes[me].c)
+    k.r = s.meshes[me].r * fmax(k.size.x, fmax(k.size.y, k.size.z))
+    let id: u32 = s.props.len().to_u32()
+    if s.spare.len() > 0 { id = s.spare[s.spare.len() - 1]; s.spare.truncate(s.spare.len() - 1); s.props[id.to_u64()] = k } else { s.props.push(k); s.shapes.push([]) }
+    if k.r > 48.0 { s.big.push(id) } else { let b = s.block(k.c); s.blocks[b].push(id) }
+    if solid {
+        for i in 0..s.meshes[me].solids.len() {
+            let h = s.meshes[me].solids[i]
+            let t = Shape { p: k.m.point(h.p), q: k.q.mul(h.q), s: if h.kind == 0 { v(h.s.x * k.size.x, h.s.y * k.size.y, h.s.z * k.size.z) } else { v(h.s.x * k.size.x, h.s.y * k.size.y, h.s.z * k.size.x) }, tag: h.tag | tag, owner, ..h }
+            let n = world.add(t)
+            s.shapes[id.to_u64()].push(n)
+        }
+    }
+    id
+}
+pub fn Scene.take(mut s: Scene, mut world: Solids, id: u32) {
+    let i = id.to_u64()
+    if !s.props[i].live { return }
+    for n in s.shapes[i] { world.drop(n) }
+    s.shapes[i].clear()
+    s.props[i].live = false
+    if s.props[i].r > 48.0 { for a in 0..s.big.len() { if s.big[a] == id { let l = s.big.len() - 1; s.big[a] = s.big[l]; s.big.truncate(l); break } } }
+    else { let b = s.block(s.props[i].c); let n = s.blocks[b].len(); for a in 0..n { if s.blocks[b][a] == id { s.blocks[b][a] = s.blocks[b][n - 1]; s.blocks[b].truncate(n - 1); break } } }
+    s.spare.push(id)
+}
+
+/// Is a ball in view?
+pub fn Cam.sees(c: Cam, p: V3, r: f32) -> bool {
+    let d = p.sub(c.p)
+    let z = d.dot(c.f)
+    if z < -r { return false }
+    let tx = c.tan * c.aspect
+    if absf(d.dot(c.r)) - r * std.f32.sqrt(1.0 + tx * tx) > fmax(z, 0.0) * tx { return false }
+    absf(d.dot(c.u)) - r * std.f32.sqrt(1.0 + c.tan * c.tan) <= fmax(z, 0.0) * c.tan
+}
+pub fn Cam.aim(mut c: Cam) { c.r = c.q.rot(v(1.0, 0.0, 0.0)); c.u = c.q.rot(v(0.0, 1.0, 0.0)); c.f = c.q.rot(v(0.0, 0.0, -1.0)) }
+/// Where a point lands on screen (-1 to 1), and whether it is in front.
+pub fn Cam.project(c: Cam, p: V3) -> (f32, f32, bool) {
+    let d = p.sub(c.p); let z = d.dot(c.f)
+    let k = 1.0 / fmax(absf(z), 0.01)
+    (d.dot(c.r) * k / (c.tan * c.aspect), d.dot(c.u) * k / c.tan, z > 0.05)
+}
+
+pub fn Scene.begin(mut s: Scene) {
+    s.draws.clear(); s.bones.clear(); s.lamps.clear()
+    s.cam.aim()
+    for i in 0..3u64 { s.cast[i] = s.cam.p.mad(s.cam.f, s.cast_r[i] * (if i == 0 { 0.62 } else { 0.72 })) }
+}
+/// Which sun maps a ball falls in. A thing between the sun and the map's middle still casts.
+fn Scene.casts(s: Scene, p: V3, r: f32) -> u32 {
+    let m: u32 = 0
+    for i in 0..3u64 {
+        let d = p.sub(s.cast[i])
+        let along = d.dot(s.sun)
+        if along < -s.cast_r[i] - r { continue }
+        let off = d.mad(s.sun, -along).len()
+        // Small things drop out of the wide maps, where they would be less than a pixel.
+        if off < s.cast_r[i] * 1.25 + r && r > s.cast_r[i] * 0.006 { m |= 4 << i.to_u32() }
+    }
+    m
+}
+fn Scene.lod(s: Scene, me: u64, r: f32, dist: f32) -> u32 {
+    let k = r / fmax(dist, 0.1)
+    let want: u32 = if k > 0.16 { 0 } else if k > 0.045 { 1 } else { 2 }
+    std.num.min(want, s.meshes[me].lods - 1)
+}
+fn Scene.show(mut s: Scene, id: u32) {
+    let k = s.props[id.to_u64()]
+    let d = k.c.dist(s.cam.p)
+    if k.r / fmax(d, 0.1) < 0.0042 / s.reach { return }
+    let mask: u32 = if s.cam.sees(k.c, k.r) { if k.glass { 2 } else { 1 } } else { 0 }
+    if !k.glass { mask |= s.casts(k.c, k.r) }
+    if mask == 0 { return }
+    s.draws.push(Draw { mesh: k.mesh, lod: s.lod(k.mesh.to_u64(), k.r, d), mask, m: k.m, tint: k.tint, mat: k.mat, sway: k.sway, glow: k.glow })
+}
+pub fn Scene.gather(mut s: Scene) {
+    for i in 0..s.big.len() { let id = s.big[i]; s.show(id) }
+    let far = 640.0 * s.reach
+    let i0 = std.num.max(0, ((s.cam.p.x - far - X0) / BLOCK).to_i32()); let i1 = std.num.min(s.nx - 1, ((s.cam.p.x + far - X0) / BLOCK).to_i32())
+    let j0 = std.num.max(0, ((s.cam.p.z - far - Z0) / BLOCK).to_i32()); let j1 = std.num.min(s.nz - 1, ((s.cam.p.z + far - Z0) / BLOCK).to_i32())
+    for j in j0..j1 + 1 { for i in i0..i1 + 1 {
+        let b = (j * s.nx + i).to_u64()
+        if s.blocks[b].len() == 0 { continue }
+        let c = v(X0 + (i.to_f32() + 0.5) * BLOCK, s.cam.p.y, Z0 + (j.to_f32() + 0.5) * BLOCK)
+        let d = c.away(s.cam.p)
+        if d > far { continue }
+        // Skip whole blocks behind the camera once they are too far to throw a shadow into view.
+        if d > 260.0 && !s.cam.sees(c, 110.0) { continue }
+        for a in 0..s.blocks[b].len() { let id = s.blocks[b][a]; s.show(id) }
+    } }
+}
+/// Adds something that moves: a creature, a tool in a hand, a door.
+pub fn Scene.add(mut s: Scene, d: Draw) {
+    let k = d
+    let me = k.mesh.to_u64()
+    let sx = fmax(k.m.a.len(), fmax(k.m.b.len(), k.m.c.len()))
+    let c = k.m.point(s.meshes[me].c); let r = s.meshes[me].r * sx * (if k.bone == 0xFFFFFF { 1.0 } else { 1.4 })
+    let dist = c.dist(s.cam.p)
+    if r / fmax(dist, 0.1) < 0.003 { return }
+    let glass = (k.mask & 2) != 0
+    k.mask = if s.cam.sees(c, r) { if glass { 2 } else { 1 } } else { 0 }
+    if !glass { k.mask |= s.casts(c, r) }
+    if k.mask == 0 { return }
+    k.lod = s.lod(me, r * 1.3, dist)
+    s.draws.push(k)
+}
+/// Stores a bone for skinning and hands back nothing; call `Scene.rig` first to learn where they start.
+pub fn Scene.rig(s: Scene) -> u32 { (s.bones.len() / 12).to_u32() }
+pub fn Scene.bone(mut s: Scene, m: Mat) {
+    s.bones.push(m.a.x); s.bones.push(m.b.x); s.bones.push(m.c.x); s.bones.push(m.d.x)
+    s.bones.push(m.a.y); s.bones.push(m.b.y); s.bones.push(m.c.y); s.bones.push(m.d.y)
+    s.bones.push(m.a.z); s.bones.push(m.b.z); s.bones.push(m.c.z); s.bones.push(m.d.z)
+}
+
+/// Sorts this frame's things by mesh, detail and pass, and writes them out for the GPU. Returns how many instances and batches.
+pub fn Scene.pack(mut s: Scene, mut inst: [f32], mut batch: [u32]) -> (u64, u64) {
+    let keys = s.meshes.len() * 3 * 5
+    if s.tally.len() != keys { s.tally = fill<u32>(keys, 0) } else { for i in 0..keys { s.tally[i] = 0 } }
+    for d in s.draws { for p in 0..5u64 { if (d.mask >> p.to_u32() & 1) != 0 { s.tally[(p * s.meshes.len() + d.mesh.to_u64()) * 3 + d.lod.to_u64()] += 1 } } }
+    let n: u32 = 0; let b: u64 = 0
+    let most = (inst.len() / 20).to_u32()
+    for i in 0..keys {
+        let c = s.tally[i]
+        if c == 0 { continue }
+        if n + c > most || (b + 1) * 4 > batch.len() { s.tally[i] = 0xFFFF_FFFF; continue }
+        batch[b * 4] = (i % (s.meshes.len() * 3)).to_u32(); batch[b * 4 + 1] = n; batch[b * 4 + 2] = c; batch[b * 4 + 3] = (i / (s.meshes.len() * 3)).to_u32()
+        s.tally[i] = n
+        n += c; b += 1
+    }
+    for d in s.draws { for p in 0..5u64 {
+        if (d.mask >> p.to_u32() & 1) == 0 { continue }
+        let k = (p * s.meshes.len() + d.mesh.to_u64()) * 3 + d.lod.to_u64()
+        let at = s.tally[k]
+        if at == 0xFFFF_FFFF { continue }
+        s.tally[k] = at + 1
+        let o = at.to_u64() * 20
+        inst[o] = d.m.a.x; inst[o + 1] = d.m.b.x; inst[o + 2] = d.m.c.x; inst[o + 3] = d.m.d.x
+        inst[o + 4] = d.m.a.y; inst[o + 5] = d.m.b.y; inst[o + 6] = d.m.c.y; inst[o + 7] = d.m.d.y
+        inst[o + 8] = d.m.a.z; inst[o + 9] = d.m.b.z; inst[o + 10] = d.m.c.z; inst[o + 11] = d.m.d.z
+        inst[o + 12] = std.f32.from_bits(d.tint); inst[o + 13] = std.f32.from_bits(d.mat << 24 | d.bone); inst[o + 14] = d.sway; inst[o + 15] = d.flash
+        inst[o + 16] = d.vel.x; inst[o + 17] = d.vel.y; inst[o + 18] = d.vel.z; inst[o + 19] = d.glow
+    } }
+    (n.to_u64(), b)
+}
+/// Which squares of ground to draw, nearest and finest first. Each is x, z, step and size, in grid points.
+pub fn Scene.pack_land(s: Scene, land: Land, mut out: [f32], mut lods: [u32]) -> u64 {
+    let n: u64 = 0
+    let side = 32.0 * STEP
+    let nx = ((X1 - X0) / side).to_u64(); let nz = ((Z1 - Z0) / side).to_u64()
+    for l in 0..3u64 {
+        let c: u32 = 0
+        for j in 0..nz + 1 { for i in 0..nx + 1 {
+            let p = v(X0 + (i.to_f32() + 0.5) * side, 0.0, Z0 + (j.to_f32() + 0.5) * side)
+            let d = p.away(s.cam.p)
+            let want: u64 = if d < 170.0 * s.reach { 0 } else if d < 420.0 * s.reach { 1 } else { 2 }
+            if want != l { continue }
+            p.y = land.height(p.x, p.z)
+            if !s.cam.sees(p, 62.0) && d > 200.0 { continue }
+            if (n + 1) * 4 > out.len() { break }
+            let q = 1 << l.to_u32()
+            out[n * 4] = i.to_f32() * 32.0; out[n * 4 + 1] = j.to_f32() * 32.0; out[n * 4 + 2] = q.to_f32(); out[n * 4 + 3] = (32 / q).to_f32()
+            n += 1; c += 1
+        } }
+        lods[l] = c
+    }
+    n
+}
+/// Which patches of grass to draw, and how carefully.
+pub fn Scene.pack_turf(s: Scene, mut out: [u32]) -> u64 {
+    let n: u64 = 0
+    let far = 300.0 * s.reach
+    for p in s.patches {
+        let d = p.c.dist(s.cam.p)
+        if d > far || !s.cam.sees(p.c, p.r) || (n + 1) * 3 > out.len() { continue }
+        let share = if d < 90.0 { 1.0 } else { mixf(1.0, 0.16, ease(90.0, far, d)) }
+        out[n * 3] = p.first; out[n * 3 + 1] = (p.count.to_f32() * share).to_u32(); out[n * 3 + 2] = if d < 46.0 { 0 } else if d < 120.0 { 1 } else { 2 }
+        n += 1
+    }
+    n
+}
+
+// Motes: dust, sparks, spray, splinters ---------------------------------------------------------------------------
+
+/// `kind` 0 puff, 1 crumb, 2 glow, 3 streak, 4 ring, 5 glint.
+@derive(Copy)
+pub struct Mote { p: V3, vel: V3 = V3 {}, size: f32 = 0.1, grow: f32 = 0.0, life: f32 = 1.0, age: f32 = 0.0, c: u32 = 0xFFFFFFFF, kind: f32 = 0.0, spin: f32 = 0.0, fall: f32 = 0.0, drag: f32 = 1.0, lit: f32 = 0.0, streak: f32 = 0.0 }
+pub fn Scene.mote(mut s: Scene, m: Mote) { if s.motes.len() < 2600 { s.motes.push(m) } }
+pub fn rgba(hex: u32, a: f32) -> u32 { (hex >> 16 & 255) | (hex & 0xFF00) | (hex & 255) << 16 | (sat(a) * 255.0).to_u32() << 24 }
+/// A burst of something from a point.
+pub fn Scene.burst(mut s: Scene, p: V3, n: u64, hex: u32, speed: f32, size: f32, kind: f32, fall: f32, life: f32) {
+    for _ in 0..n {
+        let d = s.r.dir()
+        let w = s.r.range(0.4, 1.0)
+        s.mote(Mote { p: p.mad(d, size), vel: v(d.x, absf(d.y) * 0.8 + 0.25, d.z).mul(speed * w), size: size * s.r.range(0.5, 1.2), life: life * s.r.range(0.6, 1.2), c: rgba(hex, 1.0), kind, spin: s.r.range(0.0, 6.0), fall, lit: if kind >= 2.0 { 1.0 } else { 0.0 }, grow: if kind == 0.0 { 1.2 } else { 0.0 } })
+    }
+}
+pub fn Scene.drift(mut s: Scene, dt: f32) {
+    let i: u64 = 0
+    while i < s.motes.len() {
+        let m = s.motes[i]
+        m.age += dt
+        if m.age >= m.life { let l = s.motes.len() - 1; s.motes[i] = s.motes[l]; s.motes.truncate(l); continue }
+        m.vel = m.vel.mul(std.f32.exp(-m.drag * dt)); m.vel.y -= m.fall * dt
+        m.p = m.p.mad(m.vel, dt); m.size += m.grow * m.size * dt
+        s.motes[i] = m
+        i += 1
+    }
+}
+pub fn Scene.pack_motes(s: Scene, mut out: [f32]) -> u64 {
+    let n: u64 = 0
+    for m in s.motes {
+        if (n + 1) * 12 > out.len() { break }
+        let o = n * 12
+        let t = m.age / m.life
+        let a = (m.c >> 24).to_f32() / 255.0 * fmin(1.0, (1.0 - t) * 2.5) * fmin(1.0, t * 12.0 + 0.2)
+        out[o] = m.p.x; out[o + 1] = m.p.y; out[o + 2] = m.p.z; out[o + 3] = m.size
+        out[o + 4] = m.vel.x; out[o + 5] = m.vel.y; out[o + 6] = m.vel.z; out[o + 7] = m.streak
+        out[o + 8] = std.f32.from_bits((m.c & 0xFFFFFF) | (sat(a) * 255.0).to_u32() << 24); out[o + 9] = m.kind; out[o + 10] = m.spin; out[o + 11] = m.lit
+        n += 1
+    }
+    n
+}

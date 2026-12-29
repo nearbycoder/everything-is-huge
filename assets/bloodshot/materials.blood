@@ -1,0 +1,242 @@
+/// Thirty tiling surfaces, each a height field and a brightness field. The game turns heights into normals.
+/// Every recipe wraps exactly at the edge of the tile.
+namespace bloodshot.huge
+
+const SIDE: u64 = 512
+
+struct Finish { name: str, rough: f32, metal: f32 = 0.0, tile: f32, bump: f32 = 1.0, glow: f32 = 0.0, thin: f32 = 0.0, sheen: f32 = 0.0 }
+
+/// `tile` is how many inches one repeat covers. `thin` lets light through; `sheen` is a fuzzy or waxy edge.
+fn finishes() -> Vec<Finish> { [
+    Finish { name: "plastic", rough: 0.38, tile: 9.0, bump: 0.25, sheen: 0.15 }
+    Finish { name: "wood", rough: 0.62, tile: 7.0, bump: 0.8 }
+    Finish { name: "bark", rough: 0.9, tile: 20.0, bump: 2.2 }
+    Finish { name: "soil", rough: 0.95, tile: 11.0, bump: 2.0 }
+    Finish { name: "concrete", rough: 0.86, tile: 16.0, bump: 0.9 }
+    Finish { name: "fabric", rough: 0.92, tile: 2.6, bump: 1.2, sheen: 0.35 }
+    Finish { name: "metal", rough: 0.32, metal: 1.0, tile: 8.0, bump: 0.35 }
+    Finish { name: "card", rough: 0.88, tile: 6.0, bump: 0.7 }
+    Finish { name: "brick", rough: 0.9, tile: 17.0, bump: 2.0 }
+    Finish { name: "tile", rough: 0.14, tile: 16.0, bump: 1.3 }
+    Finish { name: "carpet", rough: 0.98, tile: 5.0, bump: 2.0, sheen: 0.4 }
+    Finish { name: "leaf", rough: 0.5, tile: 3.4, bump: 0.8, thin: 0.75, sheen: 0.25 }
+    Finish { name: "stone", rough: 0.78, tile: 10.0, bump: 1.5 }
+    Finish { name: "chitin", rough: 0.22, tile: 3.0, bump: 0.5, sheen: 0.6 }
+    Finish { name: "skin", rough: 0.58, tile: 1.6, bump: 0.2, sheen: 0.3 }
+    Finish { name: "rust", rough: 0.85, metal: 0.35, tile: 7.0, bump: 1.4 }
+    Finish { name: "paper", rough: 0.8, tile: 8.0, bump: 0.35, thin: 0.15 }
+    Finish { name: "sponge", rough: 0.95, tile: 3.4, bump: 3.0, thin: 0.12 }
+    Finish { name: "rubber", rough: 0.75, tile: 4.0, bump: 0.6 }
+    Finish { name: "sand", rough: 0.92, tile: 9.0, bump: 1.5 }
+    Finish { name: "thatch", rough: 0.9, tile: 10.0, bump: 2.2, thin: 0.1 }
+    Finish { name: "foil", rough: 0.24, metal: 1.0, tile: 5.0, bump: 2.0 }
+    Finish { name: "plaster", rough: 0.88, tile: 20.0, bump: 0.35 }
+    Finish { name: "shingle", rough: 0.92, tile: 22.0, bump: 2.0 }
+    Finish { name: "asphalt", rough: 0.93, tile: 9.0, bump: 1.8 }
+    Finish { name: "glass", rough: 0.05, tile: 20.0, bump: 0.05 }
+    Finish { name: "fur", rough: 0.95, tile: 4.0, bump: 1.6, sheen: 0.7, thin: 0.2 }
+    Finish { name: "floor", rough: 0.36, tile: 26.0, bump: 0.7 }
+    Finish { name: "glow", rough: 0.5, tile: 8.0, bump: 0.0, glow: 1.0 }
+    Finish { name: "knit", rough: 0.95, tile: 2.4, bump: 2.4, sheen: 0.5 }
+] }
+fn material_table() -> str {
+    let s = ""
+    let all = finishes()
+    for i in 0..all.len() {
+        let f = all[i].clone()
+        let sep = if i > 0 { "," } else { "" }
+        s = "$s$sep{\"name\":\"${f.name}\",\"rough\":${num(f.rough)},\"metal\":${num(f.metal)},\"tile\":${num(f.tile)},\"bump\":${num(f.bump)},\"glow\":${num(f.glow)},\"thin\":${num(f.thin)},\"sheen\":${num(f.sheen)}}"
+    }
+    s
+}
+
+@overflow(wrap)
+fn ph(x: i32, y: i32, seed: u32) -> f32 { hash1(x.to_u32() * 374761393u32 + y.to_u32() * 668265263u32 + seed * 2246822519u32) }
+fn wrap(a: i32, n: i32) -> i32 { let r = a % n; if r < 0i32 { r + n } else { r } }
+/// Value noise from 0 to 1 that repeats every `n` cells.
+fn pnoise(x: f32, y: f32, nx: i32, ny: i32, seed: u32) -> f32 {
+    let fx = std.f32.floor(x); let fy = std.f32.floor(y)
+    let ix = fx.to_i32(); let iy = fy.to_i32()
+    let u = x - fx; let w = y - fy
+    let a = u * u * (3.0 - 2.0 * u); let b = w * w * (3.0 - 2.0 * w)
+    let x0 = wrap(ix, nx); let x1 = wrap(ix + 1i32, nx); let y0 = wrap(iy, ny); let y1 = wrap(iy + 1i32, ny)
+    std.f32.lerp(std.f32.lerp(ph(x0, y0, seed), ph(x1, y0, seed), a), std.f32.lerp(ph(x0, y1, seed), ph(x1, y1, seed), a), b)
+}
+/// Layers of noise over a tile whose coordinates run 0 to 1.
+fn layers(u: f32, w: f32, nx: i32, ny: i32, oct: u32, seed: u32) -> f32 {
+    let s: f32 = 0.0; let amp: f32 = 0.5; let tot: f32 = 0.0
+    let cx = nx; let cy = ny
+    for o in 0..oct {
+        s += amp * pnoise(u * cx.to_f32(), w * cy.to_f32(), cx, cy, seed + o * 13u32)
+        tot += amp; amp *= 0.5; cx = cx * 2i32; cy = cy * 2i32
+    }
+    s / tot
+}
+/// Distances to the nearest and second nearest scattered point, plus that point's own random number.
+fn cells(u: f32, w: f32, n: i32, seed: u32) -> (f32, f32, f32) {
+    let x = u * n.to_f32(); let y = w * n.to_f32()
+    let ix = std.f32.floor(x).to_i32(); let iy = std.f32.floor(y).to_i32()
+    let d1: f32 = 9.0; let d2: f32 = 9.0; let id: f32 = 0.0
+    for j in 0..3u64 { for i in 0..3u64 {
+        let cx = ix + i.to_i32() - 1i32; let cy = iy + j.to_i32() - 1i32
+        let hx = wrap(cx, n); let hy = wrap(cy, n)
+        let dx = cx.to_f32() + ph(hx, hy, seed) - x; let dy = cy.to_f32() + ph(hx, hy, seed + 7u32) - y
+        let d = std.f32.sqrt(dx * dx + dy * dy)
+        if d < d1 { d2 = d1; d1 = d; id = ph(hx, hy, seed + 19u32) } else if d < d2 { d2 = d }
+    } }
+    (d1, d2, id)
+}
+fn ss(a: f32, b: f32, x: f32) -> f32 { std.f32.smoothstep(a, b, x) }
+fn wave(x: f32) -> f32 { 0.5 + 0.5 * std.f32.sin(x * 6.2831853) }
+fn fr(x: f32) -> f32 { x - std.f32.floor(x) }
+
+/// Height and brightness, both 0 to 1 with 0.5 as "no change", at a point on the tile.
+fn recipe(m: u64, u: f32, w: f32) -> (f32, f32) {
+    let s = (m * 101).to_u32()
+    let grain = layers(u, w, 96i32, 96i32, 2u32, s + 3u32)
+    let cloud = layers(u, w, 4i32, 4i32, 4u32, s + 5u32)
+    match m {
+        0 | 28 => (0.5 + (grain - 0.5) * 0.3, 0.5 + (cloud - 0.5) * 0.10)
+        1 => {
+            let warp = layers(u, w, 3i32, 3i32, 3u32, s) * 0.55
+            let ring = wave(u * 7.0 + warp * 3.0)
+            let fibre = layers(u, w, 160i32, 6i32, 3u32, s + 1u32)
+            let pore = ss(0.72, 0.85, layers(u, w, 128i32, 8i32, 2u32, s + 2u32))
+            (0.5 + (fibre - 0.5) * 0.5 + (ring - 0.5) * 0.15 - pore * 0.3, 0.52 + (fibre - 0.5) * 0.35 + (ring - 0.5) * 0.22 - pore * 0.18)
+        }
+        2 => {
+            // Long plates of bark with deep furrows between them, broken across here and there.
+            let x = u * 7.0 + (layers(u, w, 3i32, 4i32, 3u32, s) - 0.5) * 1.5
+            let plate = 1.0 - std.f32.abs(fr(x) - 0.5) * 2.0
+            let snap = std.f32.abs(layers(u, w, 9i32, 7i32, 3u32, s + 1u32) - 0.5) * 2.0
+            let crack = ss(0.04, 0.42, plate) * (0.55 + 0.45 * ss(0.02, 0.16, snap))
+            let fibre = layers(u, w, 60i32, 5i32, 3u32, s + 2u32)
+            (crack * 0.7 + fibre * 0.3, 0.24 + crack * 0.24 + (fibre - 0.5) * 0.2 + (cloud - 0.5) * 0.18)
+        }
+        3 => {
+            let (a, b, id) = cells(u, w, 14i32, s)
+            let (c, _d, id2) = cells(u, w, 38i32, s + 4u32)
+            let clod = ss(0.62, 0.1, a) * (0.4 + id * 0.6)
+            let crumb = ss(0.6, 0.1, c) * (0.3 + id2 * 0.7)
+            (clod * 0.5 + crumb * 0.35 + (b - a) * 0.05, 0.40 + clod * 0.14 + crumb * 0.10 + (cloud - 0.5) * 0.3)
+        }
+        4 => {
+            let (a, _b, id) = cells(u, w, 60i32, s)
+            let pit = ss(0.18, 0.06, a) * ss(0.6, 0.9, id)
+            (0.55 + (grain - 0.5) * 0.35 - pit * 0.45, 0.5 + (cloud - 0.5) * 0.30 + (grain - 0.5) * 0.12 - pit * 0.2)
+        }
+        5 => {
+            let n: f32 = 24.0
+            let over = fr(std.f32.floor(u * n) * 0.5 + std.f32.floor(w * n) * 0.5) > 0.25
+            let a = std.f32.sin(fr(u * n) * 3.14159); let b = std.f32.sin(fr(w * n) * 3.14159)
+            let h = if over { a * (0.65 + 0.35 * b) } else { b * (0.65 + 0.35 * a) }
+            (h, 0.36 + h * 0.22 + (grain - 0.5) * 0.15)
+        }
+        6 => { let br = layers(u, w, 4i32, 200i32, 2u32, s); (0.5 + (br - 0.5) * 0.25, 0.5 + (br - 0.5) * 0.05 + (cloud - 0.5) * 0.12) }
+        7 => { let fl = wave(u * 26.0); let fib = layers(u, w, 40i32, 12i32, 3u32, s); (0.45 + fl * 0.12 + (fib - 0.5) * 0.35, 0.47 + fl * 0.05 + (fib - 0.5) * 0.22) }
+        8 => {
+            let row = std.f32.floor(w * 6.0)
+            let x = fr(u * 2.0 + (if fr(row * 0.5) > 0.25 { 0.5 } else { 0.0 })); let y = fr(w * 6.0)
+            let id = ph(std.f32.floor(u * 2.0 + (if fr(row * 0.5) > 0.25 { 0.5 } else { 0.0 })).to_i32() % 2i32, row.to_i32(), s)
+            let e = std.f32.min(std.f32.min(x, 1.0 - x) * 3.0, std.f32.min(y, 1.0 - y))
+            let face = ss(0.05, 0.12, e + (grain - 0.5) * 0.05)
+            (face * 0.75 + (grain - 0.5) * 0.35, if face > 0.5 { 0.42 + id * 0.16 + (cloud - 0.5) * 0.2 } else { 0.72 })
+        }
+        9 => {
+            let x = fr(u * 4.0); let y = fr(w * 4.0)
+            let e = std.f32.min(std.f32.min(x, 1.0 - x), std.f32.min(y, 1.0 - y))
+            let face = ss(0.015, 0.05, e)
+            (face * 0.6 + 0.2 + (cloud - 0.5) * 0.05, 0.28 + face * 0.23 + (ph((u * 4.0).to_i32(), (w * 4.0).to_i32(), s) - 0.5) * 0.06 * face)
+        }
+        10 => { let (a, _b, id) = cells(u, w, 34i32, s); let t = ss(0.75, 0.05, a); (t * (0.6 + 0.4 * id), 0.30 + t * 0.24 + (id - 0.5) * 0.16) }
+        11 => {
+            let x = std.f32.abs(fr(u) - 0.5) * 2.0
+            let rib = ss(0.06, 0.0, x)
+            let side = ss(0.10, 0.0, std.f32.abs(fr(w * 6.0 - x * 1.6) - 0.5) - 0.0)
+            let (a, b, _id) = cells(u, w, 22i32, s)
+            let net = ss(0.12, 0.0, b - a)
+            (0.55 - rib * 0.3 - side * 0.22 - net * 0.12, 0.49 + rib * 0.16 + side * 0.09 + net * 0.05 + (cloud - 0.5) * 0.14)
+        }
+        12 => {
+            let r = layers(u, w, 6i32, 6i32, 5u32, s)
+            let vein = ss(0.05, 0.0, std.f32.abs(layers(u, w, 5i32, 5i32, 4u32, s + 9u32) - 0.5))
+            (r * 0.8 + 0.1, 0.40 + r * 0.22 + vein * 0.10 + (grain - 0.5) * 0.14)
+        }
+        13 => { let (a, _b, id) = cells(u, w, 26i32, s); let dim = ss(0.22, 0.02, a) * id; (0.6 - dim * 0.4, 0.5 - dim * 0.12 + (cloud - 0.5) * 0.12) }
+        14 => { let (a, _b, _id) = cells(u, w, 48i32, s); (0.5 - ss(0.2, 0.0, a) * 0.2, 0.5 + (cloud - 0.5) * 0.08) }
+        15 => {
+            let r = layers(u, w, 5i32, 5i32, 5u32, s); let flake = ss(0.45, 0.6, r)
+            (0.35 + flake * 0.4 + (grain - 0.5) * 0.4, 0.34 + flake * 0.24 + (grain - 0.5) * 0.25)
+        }
+        16 => { let fib = layers(u, w, 30i32, 44i32, 3u32, s); (0.5 + (fib - 0.5) * 0.4, 0.5 + (fib - 0.5) * 0.07 + (cloud - 0.5) * 0.06) }
+        17 => {
+            let (a, _b, id) = cells(u, w, 11i32, s); let (c, _d, id2) = cells(u, w, 27i32, s + 3u32)
+            let hole = ss(0.42, 0.22, a) * ss(0.25, 0.45, id); let small = ss(0.40, 0.2, c) * ss(0.4, 0.6, id2)
+            let h = 1.0 - std.f32.max(hole, small * 0.7)
+            (h * 0.9, 0.26 + h * 0.28 + (cloud - 0.5) * 0.1)
+        }
+        18 => (0.5 + (grain - 0.5) * 0.5, 0.5 + (cloud - 0.5) * 0.12)
+        19 => {
+            let (a, _b, id) = cells(u, w, 52i32, s)
+            let rip = wave(w * 5.0 + (cloud - 0.5) * 2.2)
+            (ss(0.7, 0.1, a) * 0.45 + rip * 0.4, 0.42 + (id - 0.5) * 0.26 + rip * 0.12)
+        }
+        20 => {
+            let best: f32 = 0.0; let tone: f32 = 0.5
+            // Dead clippings lying every which way.
+            for k in 0..3u64 {
+                let d = k.to_f32()
+                let a = u * (if k == 1 { 1.0 } else { 2.0 }) + w * (if k == 0 { 1.0 } else { -1.0 }) * d
+                let b = w * 2.0 - u * (d - 1.0)
+                let h = layers(fr(a), fr(b), 40i32, 5i32, 2u32, s + k.to_u32() * 31u32)
+                if h > best { best = h; tone = pnoise(fr(a) * 40.0, fr(b) * 5.0, 40i32, 5i32, s + 77u32 + k.to_u32()) }
+            }
+            (best, 0.24 + best * 0.28 + (tone - 0.5) * 0.30)
+        }
+        21 => { let (a, b, id) = cells(u + (cloud - 0.5) * 0.08, w, 9i32, s); (ss(0.0, 0.5, b - a) * 0.5 + id * 0.35, 0.48 + (id - 0.5) * 0.16) }
+        22 => (0.5 + (layers(u, w, 40i32, 40i32, 3u32, s) - 0.5) * 0.6, 0.5 + (cloud - 0.5) * 0.06)
+        23 => {
+            let row = std.f32.floor(w * 5.0); let y = fr(w * 5.0)
+            let x = fr(u * 4.0 + (if fr(row * 0.5) > 0.25 { 0.5 } else { 0.0 }))
+            let id = ph(wrap(std.f32.floor(u * 4.0 + (if fr(row * 0.5) > 0.25 { 0.5 } else { 0.0 })).to_i32(), 4i32), row.to_i32(), s)
+            let gap = ss(0.0, 0.03, std.f32.min(x, 1.0 - x))
+            (y * 0.6 * gap + grain * 0.3, 0.30 + id * 0.22 + (grain - 0.5) * 0.4 - (1.0 - gap) * 0.15)
+        }
+        24 => { let (a, _b, id) = cells(u, w, 40i32, s); let peb = ss(0.6, 0.15, a); (peb * (0.5 + 0.5 * id), 0.32 + peb * 0.20 * (0.4 + id) + (cloud - 0.5) * 0.14) }
+        25 => (0.5, 0.5 + (cloud - 0.5) * 0.04)
+        26 => { let bend = (cloud - 0.5) * 0.35; let h = layers(fr(u + bend), w, 70i32, 7i32, 3u32, s); (h, 0.22 + h * 0.56) }
+        27 => {
+            let row = std.f32.floor(u * 6.0); let x = fr(u * 6.0)
+            let off = ph(row.to_i32(), 1i32, s); let y = fr(w * 2.0 + off)
+            let id = ph(row.to_i32(), wrap(std.f32.floor(w * 2.0 + off).to_i32(), 2i32), s + 1u32)
+            let e = std.f32.min(std.f32.min(x, 1.0 - x), std.f32.min(y, 1.0 - y) * 3.0)
+            let fibre = layers(u, fr(w + id), 150i32, 5i32, 3u32, s + 2u32)
+            let ring = wave(x * 1.6 + layers(u, fr(w + id), 6i32, 3i32, 3u32, s + 4u32) * 3.0)
+            (ss(0.0, 0.03, e) * 0.6 + fibre * 0.2, 0.26 + id * 0.16 + fibre * 0.22 + ring * 0.08 - ss(0.025, 0.0, e) * 0.22)
+        }
+        _ => {
+            let n: f32 = 12.0
+            let x = fr(u * n); let y = fr(w * n + std.f32.abs(x - 0.5) * 0.9)
+            let h = std.f32.sin(x * 3.14159) * (0.45 + 0.55 * std.f32.sin(y * 3.14159))
+            (std.f32.abs(std.f32.sin(x * 6.2831853)) * 0.5 + h * 0.5, 0.30 + h * 0.26 + (grain - 0.5) * 0.12)
+        }
+    }
+}
+
+/// One grey picture per material: heights on top, brightness below.
+fn bake_textures(dir: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let all = finishes()
+    for m in 0..all.len() {
+        let head = "P5\n512 1024\n255\n"
+        let px = std.bytes.Bytes.new()
+        px.push_str(head)
+        let low = Vec.with_capacity<u8>(SIDE * SIDE)
+        for y in 0..SIDE { for x in 0..SIDE {
+            let (h, c) = recipe(m, (x.to_f32() + 0.5) / SIDE.to_f32(), (y.to_f32() + 0.5) / SIDE.to_f32())
+            px.push_byte(unorm8(h))
+            low.push(unorm8(c))
+        } }
+        px.push_bytes(low.view_of())
+        std.sys.Fs.write("$dir/tex-${all[m].name}.pgm", std.bytes.Bytes.into_vec(move px))?
+    }
+}

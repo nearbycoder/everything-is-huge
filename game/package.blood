@@ -1,0 +1,4 @@
+Package {
+    name: "huge"
+    ffi: Ffi { symbols: ["eih_*"] }
+}

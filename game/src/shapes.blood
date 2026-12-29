@@ -1,0 +1,232 @@
+/// The solid world. Everything you can touch is a simple shape with an exact distance, so the same question,
+/// "how far is the nearest surface and which way does it face?", serves walking, climbing, grappling, cameras
+/// and insects that stroll up walls.
+namespace huge
+
+/// How a surface behaves.
+pub const SLICK: u32 = 1      // too smooth to climb
+pub const ICY: u32 = 2        // feet slide
+pub const BOUNCY: u32 = 4
+pub const STICKY: u32 = 8     // spider silk
+pub const SEE_THROUGH: u32 = 16 // the camera ignores it
+pub const HARMFUL: u32 = 32
+pub const HOT: u32 = 64
+pub const COLD: u32 = 128
+
+@derive(Copy)
+pub struct Shape {
+    kind: u32 = 0          // 0 box, 1 upright drum or capsule, 2 egg, 3 pipe
+    p: V3 = V3 {}
+    q: Quat = Quat {}
+    s: V3 = V3 {}
+    r: f32 = 0.0
+    tag: u32 = 0
+    owner: i32 = -1
+    live: bool = true
+    lo: V3 = V3 {}
+    hi: V3 = V3 {}
+}
+@derive(Copy)
+pub struct Touch { d: f32 = 99.0, n: V3 = V3 { y: 1.0 }, tag: u32 = 0, owner: i32 = -1, id: i32 = -1 }
+
+pub fn Shape.sealed(s: Shape) -> Shape {
+    let e = match s.kind {
+        0 => s.s.add(v(s.r, s.r, s.r))
+        1 => v(s.s.x, s.s.y, s.s.x)
+        3 => v(s.s.x, s.s.y, s.s.x)
+        _ => s.s
+    }
+    let a = s.q.rot(v(e.x, 0.0, 0.0)); let b = s.q.rot(v(0.0, e.y, 0.0)); let c = s.q.rot(v(0.0, 0.0, e.z))
+    let h = v(absf(a.x) + absf(b.x) + absf(c.x), absf(a.y) + absf(b.y) + absf(c.y), absf(a.z) + absf(b.z) + absf(c.z))
+    Shape { lo: s.p.sub(h), hi: s.p.add(h), ..s }
+}
+
+/// Distance and outward direction from a shape. Inside is negative.
+pub fn Shape.touch(s: Shape, at: V3) -> (f32, V3) {
+    let p = s.q.conj().rot(at.sub(s.p))
+    if s.kind == 0 {
+        let qx = absf(p.x) - s.s.x; let qy = absf(p.y) - s.s.y; let qz = absf(p.z) - s.s.z
+        if qx <= 0.0 && qy <= 0.0 && qz <= 0.0 {
+            let n = if qx > qy && qx > qz { v(sign(p.x), 0.0, 0.0) } else if qy > qz { v(0.0, sign(p.y), 0.0) } else { v(0.0, 0.0, sign(p.z)) }
+            return (fmax(qx, fmax(qy, qz)) - s.r, s.q.rot(n))
+        }
+        let o = v(fmax(qx, 0.0) * sign(p.x), fmax(qy, 0.0) * sign(p.y), fmax(qz, 0.0) * sign(p.z))
+        let l = o.len()
+        return (l - s.r, s.q.rot(o.mul(1.0 / fmax(l, 0.00001))))
+    }
+    if s.kind == 2 {
+        let e = v(p.x / s.s.x, p.y / s.s.y, p.z / s.s.z)
+        let k0 = e.len()
+        let g = v(e.x / s.s.x, e.y / s.s.y, e.z / s.s.z)
+        let k1 = g.len()
+        if k1 < 0.00001 { return (-fmin(s.s.x, fmin(s.s.y, s.s.z)), UP) }
+        return (k0 * (k0 - 1.0) / k1, s.q.rot(g.mul(1.0 / k1)))
+    }
+    let rad = hyp(p.x, p.z)
+    let out = if rad > 0.0001 { v(p.x / rad, 0.0, p.z / rad) } else { v(1.0, 0.0, 0.0) }
+    let dy = absf(p.y) - s.s.y
+    if s.kind == 3 {
+        // A pipe is a wall of thickness (outer - bore) with open ends.
+        let mid = (s.s.x + s.s.z) * 0.5; let half = (s.s.x - s.s.z) * 0.5
+        let dr = absf(rad - mid) - half
+        let face = out.mul(sign(rad - mid))
+        if dr <= 0.0 && dy <= 0.0 { return if dr > dy { (dr, s.q.rot(face)) } else { (dy, s.q.rot(v(0.0, sign(p.y), 0.0))) } }
+        let o = face.mul(fmax(dr, 0.0)).add(v(0.0, fmax(dy, 0.0) * sign(p.y), 0.0))
+        let l = o.len()
+        return (l, s.q.rot(o.mul(1.0 / fmax(l, 0.00001))))
+    }
+    let dr = rad - s.s.x
+    if dr <= 0.0 && dy <= 0.0 { return if dr > dy { (dr, s.q.rot(out)) } else { (dy, s.q.rot(v(0.0, sign(p.y), 0.0))) } }
+    let o = out.mul(fmax(dr, 0.0)).add(v(0.0, fmax(dy, 0.0) * sign(p.y), 0.0))
+    let l = o.len()
+    (l, s.q.rot(o.mul(1.0 / fmax(l, 0.00001))))
+}
+
+const CELL: f32 = 24.0
+/// Shapes are filed under every cell they come within this distance of, so one cell answers any nearby question.
+const MARGIN: f32 = 4.0
+
+pub struct Solids {
+    all: Vec<Shape> = []
+    cells: Vec<Vec<u32>> = []
+    spare: Vec<u32> = []
+    /// Moving things, checked one by one.
+    loose: Vec<Shape> = []
+    nx: i32 = 0
+    nz: i32 = 0
+    land: Land = Land {}
+}
+
+pub fn Solids.new() -> Solids {
+    let s = Solids {}
+    s.nx = ((X1 - X0) / CELL).to_i32() + 1
+    s.nz = ((Z1 - Z0) / CELL).to_i32() + 1
+    for _ in 0..(s.nx * s.nz).to_u64() { s.cells.push([]) }
+    s
+}
+fn Solids.cell(s: Solids, x: f32, z: f32) -> u64 {
+    let i = std.num.max(0, std.num.min(s.nx - 1, ((x - X0) / CELL).to_i32()))
+    let j = std.num.max(0, std.num.min(s.nz - 1, ((z - Z0) / CELL).to_i32()))
+    (j * s.nx + i).to_u64()
+}
+pub fn Solids.add(mut s: Solids, shape: Shape) -> u32 {
+    let k = shape.sealed()
+    let id: u32 = s.all.len().to_u32()
+    if s.spare.len() > 0 { id = s.spare[s.spare.len() - 1]; s.spare.truncate(s.spare.len() - 1); s.all[id.to_u64()] = k } else { s.all.push(k) }
+    s.file(id, true)
+    id
+}
+fn Solids.file(mut s: Solids, id: u32, put: bool) {
+    let k = s.all[id.to_u64()]
+    let i0 = std.num.max(0, std.num.min(s.nx - 1, ((k.lo.x - MARGIN - X0) / CELL).to_i32())); let i1 = std.num.max(0, std.num.min(s.nx - 1, ((k.hi.x + MARGIN - X0) / CELL).to_i32()))
+    let j0 = std.num.max(0, std.num.min(s.nz - 1, ((k.lo.z - MARGIN - Z0) / CELL).to_i32())); let j1 = std.num.max(0, std.num.min(s.nz - 1, ((k.hi.z + MARGIN - Z0) / CELL).to_i32()))
+    for j in j0..j1 + 1 { for i in i0..i1 + 1 {
+        let c = (j * s.nx + i).to_u64()
+        if put { s.cells[c].push(id) } else {
+            let n = s.cells[c].len()
+            for a in 0..n { if s.cells[c][a] == id { s.cells[c][a] = s.cells[c][n - 1]; s.cells[c].truncate(n - 1); break } }
+        }
+    } }
+}
+pub fn Solids.drop(mut s: Solids, id: u32) {
+    if !s.all[id.to_u64()].live { return }
+    s.file(id, false)
+    s.all[id.to_u64()].live = false
+    s.spare.push(id)
+}
+@inline fn near_box(k: Shape, p: V3, r: f32) -> bool {
+    p.x > k.lo.x - r && p.x < k.hi.x + r && p.y > k.lo.y - r && p.y < k.hi.y + r && p.z > k.lo.z - r && p.z < k.hi.z + r
+}
+
+/// The nearest surface within `reach` (at most four units).
+pub fn Solids.near(s: Solids, p: V3, reach: f32) -> Touch {
+    let best = Touch { d: reach }
+    let g = s.land.touch(p)
+    if g.0 < best.d { best = Touch { d: g.0, n: g.1 } }
+    for id in s.cells[s.cell(p.x, p.z)] {
+        let k = s.all[id.to_u64()]
+        if !near_box(k, p, best.d) && !near_box(k, p, 0.0) { continue }
+        let (d, n) = k.touch(p)
+        if d < best.d { best = Touch { d, n, tag: k.tag, owner: k.owner, id: id.to_i32() } }
+    }
+    for k in s.loose {
+        if !k.live || !near_box(k, p, best.d) { continue }
+        let (d, n) = k.touch(p)
+        if d < best.d { best = Touch { d, n, tag: k.tag, owner: k.owner, id: -2 } }
+    }
+    best
+}
+/// A direction averaged over everything close by, which turns corners smoothly. Used by climbers and crawlers.
+pub fn Solids.lean(s: Solids, p: V3, reach: f32) -> V3 {
+    let sum = V3 {}
+    let g = s.land.touch(p)
+    if g.0 < reach { sum = sum.mad(g.1, std.f32.exp(-fmax(g.0, -1.0) * 3.0 / reach)) }
+    for id in s.cells[s.cell(p.x, p.z)] {
+        let k = s.all[id.to_u64()]
+        if !near_box(k, p, reach) { continue }
+        let (d, n) = k.touch(p)
+        if d < reach { sum = sum.mad(n, std.f32.exp(-fmax(d, -1.0) * 3.0 / reach)) }
+    }
+    for k in s.loose { if k.live && near_box(k, p, reach) { let (d, n) = k.touch(p); if d < reach { sum = sum.mad(n, std.f32.exp(-fmax(d, -1.0) * 3.0 / reach)) } } }
+    sum.norm()
+}
+@derive(Copy)
+pub struct Pushed { p: V3 = V3 {}, n: V3 = V3 {}, floor: V3 = V3 {}, grounded: bool = false, tag: u32 = 0, owner: i32 = -1, hit: bool = false, loose: i32 = -1 }
+
+/// Moves a ball out of everything it overlaps, and reports the steepest floor and any wall it met.
+pub fn Solids.push_out(s: Solids, start: V3, r: f32) -> Pushed {
+    let o = Pushed { p: start }
+    for _ in 0..3u64 {
+        let moved = false
+        let g = s.land.touch(o.p)
+        if g.0 < r {
+            o.p = o.p.mad(g.1, r - g.0); moved = true; o.hit = true
+            if g.1.y > o.floor.y { o.floor = g.1; o.tag = 0; o.owner = -1 }
+            if g.1.y > 0.5 { o.grounded = true } else { o.n = g.1 }
+        }
+        for id in s.cells[s.cell(o.p.x, o.p.z)] {
+            let k = s.all[id.to_u64()]
+            if !near_box(k, o.p, r) { continue }
+            let (d, n) = k.touch(o.p)
+            if d >= r { continue }
+            o.p = o.p.mad(n, r - d); moved = true; o.hit = true
+            if n.y > o.floor.y { o.floor = n; o.tag = k.tag; o.owner = k.owner; o.loose = -1 }
+            if n.y > 0.5 { o.grounded = true } else { o.n = n }
+        }
+        for i in 0..s.loose.len() {
+            let k = s.loose[i]
+            if !k.live || !near_box(k, o.p, r) { continue }
+            let (d, n) = k.touch(o.p)
+            if d >= r { continue }
+            o.p = o.p.mad(n, r - d); moved = true; o.hit = true
+            if n.y > o.floor.y { o.floor = n; o.tag = k.tag; o.owner = k.owner; o.loose = i.to_i32() }
+            if n.y > 0.5 { o.grounded = true } else { o.n = n }
+        }
+        if !moved { break }
+    }
+    o
+}
+/// Walks a ball of radius `r` along a line until it meets something. Returns how far it got.
+pub fn Solids.ray(s: Solids, from: V3, dir: V3, far: f32, r: f32, skip: u32) -> (f32, Touch) {
+    let t: f32 = 0.0
+    for _ in 0..140u64 {
+        let p = from.mad(dir, t)
+        let best = Touch { d: MARGIN }
+        let g = s.land.touch(p)
+        if g.0 < best.d { best = Touch { d: g.0, n: g.1 } }
+        for id in s.cells[s.cell(p.x, p.z)] {
+            let k = s.all[id.to_u64()]
+            if (k.tag & skip) != 0 || !near_box(k, p, best.d) { continue }
+            let (d, n) = k.touch(p)
+            if d < best.d { best = Touch { d, n, tag: k.tag, owner: k.owner, id: id.to_i32() } }
+        }
+        for k in s.loose { if k.live && (k.tag & skip) == 0 && near_box(k, p, best.d) { let (d, n) = k.touch(p); if d < best.d { best = Touch { d, n, tag: k.tag, owner: k.owner, id: -2 } } } }
+        if best.d < r + 0.01 { return (t, best) }
+        t += fmax(best.d - r, 0.02)
+        if t >= far { break }
+    }
+    (far, Touch {})
+}
+pub fn Solids.clear_line(s: Solids, a: V3, b: V3) -> bool { let d = b.sub(a); let l = d.len(); s.ray(a, d.norm(), l, 0.02, SEE_THROUGH).0 >= l - 0.3 }
+/// The first floor under a point, or the point's own height if there is none close by.
+pub fn Solids.floor(s: Solids, p: V3, far: f32) -> f32 { let (t, h) = s.ray(p, v(0.0, -1.0, 0.0), far, 0.02, 0); if h.d < 99.0 { p.y - t } else { s.land.height(p.x, p.z) } }

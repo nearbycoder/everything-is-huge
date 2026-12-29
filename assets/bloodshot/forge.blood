@@ -1,0 +1,254 @@
+/// Builds every asset, makes levels of detail, checks them, and writes compact GLB packs with one shared manifest.
+namespace bloodshot.huge
+
+struct Bin { b: std.bytes.Bytes }
+fn put16(mut b: std.bytes.Bytes, x: u32) { b.push_byte((x & 255).to_u8()); b.push_byte(((x >> 8) & 255).to_u8()) }
+fn put32(mut b: std.bytes.Bytes, x: u32) { put16(mut b, x & 65535); put16(mut b, x >> 16) }
+fn snorm16(x: f32) -> u32 { let i = std.f32.round(std.f32.clamp(x, -1.0, 1.0) * 32767.0).to_i32(); (i & 65535).to_u32() }
+fn snorm8(x: f32) -> u8 { let i = std.f32.round(std.f32.clamp(x, -1.0, 1.0) * 127.0).to_i32(); (i & 255).to_u32().to_u8() }
+fn unorm8(x: f32) -> u8 { std.f32.round(ui.clamp01(x) * 255.0).to_u32().to_u8() }
+fn num(x: f32) -> str {
+    if x == 0.0 || !std.f32.is_finite(x) { return "0" }
+    let r = std.f32.round(x * 10000.0) / 10000.0
+    "$r"
+}
+fn nums(xs: [f32]) -> str {
+    let s = "["
+    for i in 0..xs.len() { if i > 0 { s = "$s," }; s = "$s${num(xs[i])}" }
+    "$s]"
+}
+
+/// Everything about one GLB while it is being written.
+struct Pack {
+    name: str
+    bin: std.bytes.Bytes
+    views: Vec<str> = []
+    accs: Vec<str> = []
+    meshes: Vec<str> = []
+    nodes: Vec<str> = []
+    skins: Vec<str> = []
+    roots: Vec<str> = []
+}
+fn Pack.view(mut k: Pack, from: u64, stride: u64, target: u64) -> u64 {
+    let n = k.bin.len() - from
+    while k.bin.len() % 4 != 0 { k.bin.push_byte(0u8) }
+    let st = if stride > 0 { ",\"byteStride\":$stride" } else { "" }
+    let tg = if target > 0 { ",\"target\":$target" } else { "" }
+    k.views.push("{\"buffer\":0,\"byteOffset\":$from,\"byteLength\":$n$st$tg}")
+    k.views.len() - 1
+}
+fn Pack.acc(mut k: Pack, view: u64, comp: u64, count: u64, kind: str, extra: str) -> u64 {
+    k.accs.push("{\"bufferView\":$view,\"componentType\":$comp,\"count\":$count,\"type\":\"$kind\"$extra}")
+    k.accs.len() - 1
+}
+
+/// Writes one level of one model and returns its mesh index, vertex count and triangle count.
+fn Pack.level(mut k: Pack, name: str, parts: Vec<Part>, center: bloodshot.V3, half: f32, bones: Vec<Bone>) -> (u64, u64, u64) {
+    let total: u64 = 0
+    let tris: u64 = 0
+    for p in parts { total += p.mesh.positions.len(); tris += p.mesh.indices.len() / 3 }
+    let skinned = bones.len() > 0
+    let o = k.bin.len()
+    for p in parts { for q in p.mesh.positions {
+        let r = q.sub(center).mul(1.0 / half)
+        put16(mut k.bin, snorm16(r.x)); put16(mut k.bin, snorm16(r.y)); put16(mut k.bin, snorm16(r.z)); put16(mut k.bin, 0u32)
+    } }
+    let lo = v(9.0, 9.0, 9.0)
+    let hi = v(-9.0, -9.0, -9.0)
+    for p in parts { for q in p.mesh.positions { let r = q.sub(center).mul(1.0 / half); lo = lo.min(r); hi = hi.max(r) } }
+    let bound = "[${std.f32.round(lo.x * 32767.0).to_i32()},${std.f32.round(lo.y * 32767.0).to_i32()},${std.f32.round(lo.z * 32767.0).to_i32()}]"
+    let bound2 = "[${std.f32.round(hi.x * 32767.0).to_i32()},${std.f32.round(hi.y * 32767.0).to_i32()},${std.f32.round(hi.z * 32767.0).to_i32()}]"
+    let vp = k.view(o, 8, 34962)
+    let ap = k.acc(vp, 5122, total, "VEC3", ",\"normalized\":true,\"min\":$bound,\"max\":$bound2")
+    o = k.bin.len()
+    for p in parts { for q in p.mesh.normals { let r = q.unit(); k.bin.push_byte(snorm8(r.x)); k.bin.push_byte(snorm8(r.y)); k.bin.push_byte(snorm8(r.z)); k.bin.push_byte(0u8) } }
+    let vn = k.view(o, 4, 34962)
+    let an = k.acc(vn, 5120, total, "VEC3", ",\"normalized\":true")
+    o = k.bin.len()
+    for p in parts { for q in p.col { put16(mut k.bin, (ui.clamp01(q.x) * 65535.0).to_u32()); put16(mut k.bin, (ui.clamp01(q.y) * 65535.0).to_u32()); put16(mut k.bin, (ui.clamp01(q.z) * 65535.0).to_u32()); put16(mut k.bin, 65535u32) } }
+    let vc = k.view(o, 8, 34962)
+    let ac = k.acc(vc, 5123, total, "VEC4", ",\"normalized\":true")
+    o = k.bin.len()
+    for p in parts { for q in p.mat { k.bin.push_byte(q); k.bin.push_byte(0u8); k.bin.push_byte(0u8); k.bin.push_byte(0u8) } }
+    let vm = k.view(o, 4, 34962)
+    let am = k.acc(vm, 5121, total, "SCALAR", "")
+    let skin = ""
+    if skinned {
+        o = k.bin.len()
+        for p in parts { for i in 0..p.mesh.positions.len() {
+            // A vertex tied to one bone names bone 0 with no weight for the second, as the format wants.
+            let w = if p.weight.len() > 0 { p.weight[i] } else { 1.0 }
+            let b = if p.bone.len() > 0 { p.bone[i] } else { [0u8, 0u8] }
+            k.bin.push_byte(b[0]); k.bin.push_byte(if unorm8(w) == 255u8 { 0u8 } else { b[1] }); k.bin.push_byte(0u8); k.bin.push_byte(0u8)
+        } }
+        let vj = k.view(o, 4, 34962)
+        let aj = k.acc(vj, 5121, total, "VEC4", "")
+        o = k.bin.len()
+        for p in parts { for i in 0..p.mesh.positions.len() {
+            let w = unorm8(if p.weight.len() > 0 { p.weight[i] } else { 1.0 })
+            k.bin.push_byte(w); k.bin.push_byte(255u8 - w); k.bin.push_byte(0u8); k.bin.push_byte(0u8)
+        } }
+        let vw = k.view(o, 4, 34962)
+        let aw = k.acc(vw, 5121, total, "VEC4", ",\"normalized\":true")
+        skin = ",\"JOINTS_0\":$aj,\"WEIGHTS_0\":$aw"
+    }
+    o = k.bin.len()
+    let base: u32 = 0u32
+    let wide = total > 65535
+    for p in parts {
+        for i in p.mesh.indices { if wide { put32(mut k.bin, i + base) } else { put16(mut k.bin, i + base) } }
+        base += p.mesh.positions.len().to_u32()
+    }
+    let vi = k.view(o, 0, 34963)
+    let ai = k.acc(vi, if wide { 5125 } else { 5123 }, tris * 3, "SCALAR", "")
+    k.meshes.push("{\"name\":\"$name\",\"primitives\":[{\"attributes\":{\"POSITION\":$ap,\"NORMAL\":$an,\"COLOR_0\":$ac,\"_MATERIAL\":$am$skin},\"indices\":$ai,\"material\":0}]}")
+    let mesh = k.meshes.len() - 1
+    let place = "\"translation\":${nums([center.x, center.y, center.z])},\"scale\":${nums([half, half, half])}"
+    if skinned {
+        // Bones sit unrotated at their pivots. The inverse bind matrix also undoes the quantisation.
+        o = k.bin.len()
+        for b in bones {
+            let m: [f32; 16] = [half, 0.0, 0.0, 0.0, 0.0, half, 0.0, 0.0, 0.0, 0.0, half, 0.0, center.x - b.p.x, center.y - b.p.y, center.z - b.p.z, 1.0]
+            for x in m { put32(mut k.bin, x.to_bits()) }
+        }
+        let vb = k.view(o, 0, 0)
+        let ab = k.acc(vb, 5126, bones.len(), "MAT4", "")
+        let first = k.nodes.len()
+        for i in 0..bones.len() {
+            let par = if bones[i].parent < 0i32 { v(0.0, 0.0, 0.0) } else { bones[bones[i].parent.to_u64()].p }
+            let l = bones[i].p.sub(par)
+            let kids = ""
+            for j in 0..bones.len() { if bones[j].parent == i.to_i32() { kids = if kids.len() == 0 { "${first + j}" } else { "$kids,${first + j}" } } }
+            let kd = if kids.len() > 0 { ",\"children\":[$kids]" } else { "" }
+            k.nodes.push("{\"name\":\"$name.bone$i\",\"translation\":${nums([l.x, l.y, l.z])}$kd}")
+            if bones[i].parent < 0i32 { k.roots.push("${first + i}") }
+        }
+        let js = ""
+        for i in 0..bones.len() { js = if i == 0 { "$first" } else { "$js,${first + i}" } }
+        k.skins.push("{\"inverseBindMatrices\":$ab,\"joints\":[$js]}")
+        k.nodes.push("{\"name\":\"$name\",\"mesh\":$mesh,\"skin\":${k.skins.len() - 1}}")
+    } else {
+        k.nodes.push("{\"name\":\"$name\",\"mesh\":$mesh,$place}")
+    }
+    k.roots.push("${k.nodes.len() - 1}")
+    (mesh, total, tris)
+}
+fn joined(xs: Vec<str>) -> str {
+    let b = std.bytes.Bytes.new()
+    for i in 0..xs.len() { if i > 0 { b.push_byte(',') }; b.push_str(xs[i]) }
+    b.to_str() ?? ""
+}
+fn Pack.save(k: Pack, dir: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let skins = if k.skins.len() > 0 { ",\"skins\":[${joined(k.skins)}]" } else { "" }
+    let js = "{\"asset\":{\"version\":\"2.0\",\"generator\":\"Everything Is Huge asset forge on Bloodshot\"},\"extensionsUsed\":[\"KHR_mesh_quantization\"],\"extensionsRequired\":[\"KHR_mesh_quantization\"],\"scene\":0,\"scenes\":[{\"nodes\":[${joined(k.roots)}]}],\"materials\":[{\"name\":\"painted\",\"pbrMetallicRoughness\":{\"metallicFactor\":0,\"roughnessFactor\":0.7}}],\"nodes\":[${joined(k.nodes)}],\"meshes\":[${joined(k.meshes)}]$skins,\"accessors\":[${joined(k.accs)}],\"bufferViews\":[${joined(k.views)}],\"buffers\":[{\"byteLength\":${k.bin.len()}}]}"
+    let out = std.bytes.Bytes.new()
+    let jl = (js.len() + 3) / 4 * 4
+    put32(mut out, 0x4654_6C67u32); put32(mut out, 2u32); put32(mut out, (28 + jl + k.bin.len()).to_u32())
+    put32(mut out, jl.to_u32()); put32(mut out, 0x4E4F_534Au32)
+    out.push_str(js)
+    for _ in js.len()..jl { out.push_byte(' ') }
+    put32(mut out, k.bin.len().to_u32()); put32(mut out, 0x004E_4942u32)
+    out.push_bytes(k.bin.view_of())
+    std.sys.Fs.write("$dir/${k.name}.glb", std.bytes.Bytes.into_vec(move out))?
+}
+
+/// Refuses broken geometry rather than shipping it.
+fn Model.flaw(m: Model) -> str {
+    if m.parts.len() == 0 { return "no parts" }
+    if m.bones.len() > 48 { return "too many bones" }
+    for p in m.parts {
+        let n = p.mesh.positions.len()
+        if n == 0 || p.mesh.indices.len() == 0 { return "an empty part" }
+        if p.col.len() != n || p.mat.len() != n || p.mesh.normals.len() != n { return "mismatched vertex data" }
+        for i in p.mesh.indices { if i.to_u64() >= n { return "an index past the end" } }
+        for q in p.mesh.positions { if !std.f32.is_finite(q.x + q.y + q.z) { return "a position that is not a number" } }
+        for q in p.mesh.normals { if !std.f32.is_finite(q.x + q.y + q.z) { return "a normal that is not a number" } }
+        for t in p.mat { if t.to_u64() >= MATERIALS { return "an unknown material" } }
+    }
+    ""
+}
+
+struct Row { pack: str, json: str, parts: Vec<Vec<Part>>, name: str, center: bloodshot.V3, half: f32, bones: Vec<Bone>, tris: u64 }
+
+fn finish(m: Model) -> Row {
+    let lo = v(100000.0, 100000.0, 100000.0)
+    let hi = v(-100000.0, -100000.0, -100000.0)
+    for p in m.parts { let (a, b) = bloodshot.mesh_bounds(p.mesh); lo = lo.min(a); hi = hi.max(b) }
+    let c = lo.add(hi).mul(0.5)
+    let h = hi.sub(lo).mul(0.5)
+    let half = std.f32.max(0.0001, std.f32.max(h.x, std.f32.max(h.y, h.z)))
+    let size = h.length() * 2.0
+    let levels: Vec<Vec<Part>> = []
+    let tris: u64 = 0
+    for p in m.parts { tris += p.mesh.indices.len() / 3 }
+    let cuts: [f32; 2] = [m.lod1, m.lod2]
+    for l in 0..2u64 {
+        // Small things stay as they are. Big ones lose triangles, then whole parts too small to see.
+        if tris < 160 || cuts[l] >= 1.0 { break }
+        let out: Vec<Part> = []
+        for p in m.parts {
+            if p.size() < size * (if l == 0 { 0.015 } else { 0.05 }) && m.parts.len() > 3 { continue }
+            out.push(p.thinned(cuts[l]))
+        }
+        if out.len() == 0 { break }
+        levels.push(move out)
+    }
+    let sol = ""
+    for i in 0..m.solids.len() {
+        let s = m.solids[i]
+        let k: f32 = 0.0174532925
+        let t = nums([s.kind.to_f32(), s.p.x, s.p.y, s.p.z, s.s.x, s.s.y, s.s.z, s.r, s.yaw * k, s.pitch * k, s.roll * k])
+        sol = if i == 0 { t.clone() } else { "$sol,$t" }
+    }
+    let bon = ""
+    for i in 0..m.bones.len() {
+        let b = m.bones[i]
+        let t = nums([b.parent.to_f32(), b.p.x, b.p.y, b.p.z])
+        bon = if i == 0 { t.clone() } else { "$bon,$t" }
+    }
+    Row {
+        pack: m.pack.clone(), name: m.name.clone(), parts: move levels, center: c, half, bones: m.bones.clone(), tris
+        json: "\"center\":${nums([c.x, c.y, c.z])},\"half\":${nums([h.x, h.y, h.z])},\"solids\":[$sol],\"bones\":[$bon]"
+    }
+}
+
+pub fn main() fails { bloodshot.Error, std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let dir: str = if args.len() > 0 { args[0].clone() } else { "target/huge" }
+        let what: str = if args.len() > 1 { args[1].clone() } else { "all" }
+        if what.eq("textures") || what.eq("all") { bake_textures(dir)? }
+        if what.eq("textures") { return }
+        let models: Vec<Model> = []
+        stock(mut models)?
+        let packs: Vec<Pack> = []
+        let man = std.bytes.Bytes.new()
+        man.push_str("{\"materials\":[")
+        man.push_str(material_table())
+        man.push_str("],\"meshes\":[\n")
+        let all: u64 = 0
+        for i in 0..models.len() {
+            let why = models[i].flaw()
+            if why.len() > 0 { std.sys.Stdio.write_out("BROKEN ${models[i].name}: $why\n")?; assert false }
+            for j in 0..i { if models[j].name.eq(models[i].name) { std.sys.Stdio.write_out("TWICE ${models[i].name}\n")?; assert false } }
+            let r = finish(models[i])
+            let at: u64 = packs.len()
+            for j in 0..packs.len() { if packs[j].name.eq(r.pack) { at = j } }
+            if at == packs.len() { packs.push(Pack { name: r.pack.clone(), bin: std.bytes.Bytes.new() }) }
+            let lods = ""
+            let (id, nv, nt) = packs[at].level(r.name, models[i].parts, r.center, r.half, r.bones)
+            lods = "$id"
+            all += nt
+            for l in 0..r.parts.len() {
+                let (id2, _v, _t) = packs[at].level("${r.name}@${l + 1}", r.parts[l], r.center, r.half, r.bones)
+                lods = "$lods,$id2"
+            }
+            if i > 0 { man.push_str(",\n") }
+            man.push_str("{\"name\":\"${r.name}\",\"pack\":\"${r.pack}\",\"lods\":[$lods],\"tris\":$nt,\"verts\":$nv,${r.json}}")
+        }
+        man.push_str("\n]}\n")
+        for k in packs { k.save(dir)?; std.sys.Stdio.write_out("${k.name}: ${k.meshes.len()} meshes, ${k.bin.len() / 1024} KB\n")? }
+        std.sys.Fs.write("$dir/manifest.json", std.bytes.Bytes.into_vec(move man))?
+        std.sys.Stdio.write_out("${models.len()} models, $all triangles\n")?
+    }
+}

@@ -1,0 +1,196 @@
+/// The lie of the land, from the back fence to the storm drain. Heights sit on a grid two inches apart.
+///
+///            z -960  street, storm drain
+///            z -640  front lawn
+///   x -620   z -420  +------ house ------+--garage--+   x 500 fence   neighbour's yard   x 1100
+///            z  -60  +---- deck ---------+----------+
+///                    the back yard: garden (west), puddle (middle), pool (east), oak, sandbox, compost
+///            z  700  back fence
+namespace huge
+
+pub const X0: f32 = -620.0
+pub const X1: f32 = 1100.0
+pub const Z0: f32 = -960.0
+pub const Z1: f32 = 700.0
+pub const STEP: f32 = 2.0
+
+pub const LAWN: u64 = 0
+pub const SAND: u64 = 1
+pub const STONE: u64 = 2
+pub const MULCH: u64 = 3
+
+pub struct Land {
+    w: u64 = 0
+    h: u64 = 0
+    y: Vec<f32> = []
+    /// Four cover weights per point: lawn, sand, stone, mulch.
+    cover: Vec<u8> = []
+    /// How tall the grass stands, on a grid twice as coarse. 0 bare, 255 full.
+    cut: Vec<u8> = []
+    cut_dirty: bool = false
+}
+
+@derive(Copy)
+pub struct Ground { y: f32 = 0.0, lawn: f32 = 1.0, sand: f32 = 0.0, stone: f32 = 0.0, mulch: f32 = 0.0, turf: f32 = 1.0 }
+
+/// Distance outside a rounded rectangle, negative within.
+pub fn rect(x: f32, z: f32, x0: f32, z0: f32, x1: f32, z1: f32, r: f32) -> f32 {
+    let qx = absf(x - (x0 + x1) * 0.5) - (x1 - x0) * 0.5 + r
+    let qz = absf(z - (z0 + z1) * 0.5) - (z1 - z0) * 0.5 + r
+    hyp(fmax(qx, 0.0), fmax(qz, 0.0)) + fmin(fmax(qx, qz), 0.0) - r
+}
+fn Ground.lay(mut g: Ground, kind: u64, k: f32) {
+    g.lawn *= 1.0 - k; g.sand *= 1.0 - k; g.stone *= 1.0 - k; g.mulch *= 1.0 - k
+    match kind { 0 => g.lawn += k, 1 => g.sand += k, 2 => g.stone += k, 3 => g.mulch += k, _ => () }
+    if kind != LAWN { g.turf *= 1.0 - k }
+}
+
+/// Everything about the ground at one place.
+pub fn ground(x: f32, z: f32) -> Ground {
+    let g = Ground {}
+    let back = ease(-50.0, 60.0, z)
+    let east = ease(490.0, 520.0, x)
+    let roll = fbm2(x * 0.0062 + 3.1, z * 0.0062, 4) * 15.0 + fbm2(x * 0.034, z * 0.034 + 9.0, 3) * 4.2 + fbm2(x * 0.15, z * 0.15, 2) * 0.7
+    g.y = roll * (0.25 + 0.75 * back) * (1.0 + 0.4 * east)
+    // Thin, worn patches where the soil shows.
+    let worn = ease(0.16, 0.36, fbm2(x * 0.017 + 40.0, z * 0.017, 3))
+    g.turf *= 1.0 - worn * 0.9; g.lawn *= 1.0 - worn * 0.85
+    // The puddle: a lake in a shallow bowl.
+    let pd = hyp((x + 40.0) * 0.8, z - 300.0) + fbm2(x * 0.03, z * 0.03, 3) * 26.0
+    let bowl = ease(74.0, 26.0, pd)
+    g.y = mixf(g.y, -9.0 + fbm2(x * 0.05, z * 0.05, 2) * 2.0, bowl)
+    let shore = ease(74.0, 56.0, pd)
+    g.lay(MULCH, shore * 0.8); g.turf *= 1.0 - shore
+    // Vegetable beds, held up by timber frames.
+    for i in 0..3u64 {
+        let z0 = 70.0 + i.to_f32() * 100.0
+        let d = rect(x, z, -470.0, z0, -290.0, z0 + 66.0, 4.0)
+        let k = ease(2.0, -2.0, d)
+        g.y = mixf(g.y, 9.0 + fbm2(x * 0.06, z * 0.06, 3) * 1.8 + sin(x * 0.18) * 0.7, k)
+        g.lay(MULCH, k)
+        let path = ease(20.0, 4.0, d) * (1.0 - k)
+        g.lay(STONE, path * 0.75)
+    }
+    // Sandbox.
+    let sd = rect(x, z, 120.0, 430.0, 300.0, 590.0, 4.0)
+    let sk = ease(2.0, -2.0, sd)
+    g.y = mixf(g.y, 3.0 + absf(fbm2(x * 0.016, z * 0.016 + 5.0, 3)) * 26.0 * ease(0.0, -40.0, sd) + sin(x * 0.12 + z * 0.05) * 0.8, sk)
+    g.lay(SAND, sk)
+    // Compost corner.
+    let cd = hyp(x + 470.0, z - 590.0)
+    g.y += 22.0 * ease(85.0, 15.0, cd) + fbm2(x * 0.09, z * 0.09, 3) * 6.0 * ease(90.0, 50.0, cd)
+    g.lay(MULCH, ease(95.0, 70.0, cd))
+    // The ant hill.
+    let ad = hyp(x + 250.0, z - 455.0)
+    g.y += 15.0 * ease(38.0, 6.0, ad) - 5.0 * ease(7.0, 2.0, ad)
+    let am = ease(48.0, 34.0, ad); g.turf *= 1.0 - am; g.lawn *= 1.0 - am * 0.9
+    // Oak roots lift the ground around the trunk.
+    let od = hyp(x + 60.0, z - 555.0)
+    g.y = mixf(g.y, 4.0, ease(110.0, 30.0, od)); let om = ease(105.0, 60.0, od + fbm2(x * 0.05, z * 0.05, 2) * 20.0); g.lay(MULCH, om * 0.7); g.turf *= 1.0 - om * 0.85
+    // Swimming pool with a paved surround: three feet at the shallow end, four at the deep one.
+    let pl = rect(x, z, 170.0, 110.0, 430.0, 270.0, 30.0)
+    g.y = mixf(g.y, 1.0, ease(60.0, 34.0, pl)); g.lay(STONE, ease(36.0, 30.0, pl))
+    g.y = mixf(g.y, -30.0 - 22.0 * ease(210.0, 380.0, x), ease(1.0, -5.0, pl))
+    // Under the house and the deck: dry packed earth.
+    let hd = rect(x, z, -260.0, -440.0, 500.0, -40.0, 6.0)
+    g.y = mixf(g.y, -2.0 + fbm2(x * 0.05, z * 0.05, 3) * 2.4, ease(24.0, 0.0, hd))
+    let hk = ease(6.0, -4.0, hd); g.turf *= 1.0 - hk; g.lawn *= 1.0 - hk
+    let dd = rect(x, z, -150.0, -70.0, 150.0, 60.0, 4.0)
+    g.y = mixf(g.y, -4.0 + fbm2(x * 0.05, z * 0.05, 3) * 2.8, ease(16.0, 0.0, dd))
+    let dk = ease(4.0, -8.0, dd); g.turf *= 1.0 - dk; g.lawn *= 1.0 - dk
+    // Garage floor and driveway.
+    let gd = rect(x, z, 240.0, -700.0, 480.0, -80.0, 2.0)
+    g.y = mixf(g.y, 0.5, ease(14.0, 0.0, gd)); g.lay(STONE, ease(3.0, -1.0, gd))
+    // Front path, pavement and street, with the storm drain running along the kerb.
+    let fp = rect(x, z, -70.0, -660.0, -20.0, -430.0, 2.0)
+    g.y = mixf(g.y, 0.8, ease(10.0, 0.0, fp)); g.lay(STONE, ease(2.0, -1.0, fp))
+    let road = ease(-636.0, -646.0, z)
+    g.y = mixf(g.y, if z > -716.0 { 1.0 } else { -5.0 + 2.4 * ease(-730.0, -900.0, z) }, road); g.lay(STONE, ease(-638.0, -642.0, z))
+    let dr = absf(z + 742.0)
+    g.y = mixf(g.y, -40.0 + fbm2(x * 0.03, z * 0.03, 2) * 3.0, ease(17.0, 13.0, dr))
+    g.lay(MULCH, ease(16.0, 13.0, dr) * 0.6)
+    // The neighbour never mows.
+    if east > 0.0 {
+        let nd = hyp(x - 830.0, z - 330.0)
+        g.y += 26.0 * ease(150.0, 20.0, nd) * east
+        let pd2 = rect(x, z, 640.0, -300.0, 900.0, -40.0, 8.0)
+        g.y = mixf(g.y, 2.0, ease(30.0, 0.0, pd2) * east); g.lay(STONE, ease(2.0, -2.0, pd2) * east)
+    }
+    // Walls of the property: keep the last few units flat so fences stand straight.
+    g
+}
+
+pub fn Land.build() -> Land {
+    let l = Land { w: ((X1 - X0) / STEP).to_u64() + 1, h: ((Z1 - Z0) / STEP).to_u64() + 1 }
+    l.y.reserve(l.w * l.h); l.cover.reserve(l.w * l.h * 4)
+    for j in 0..l.h { for i in 0..l.w {
+        let g = ground(X0 + i.to_f32() * STEP, Z0 + j.to_f32() * STEP)
+        l.y.push(g.y)
+        l.cover.push(byte(g.lawn)); l.cover.push(byte(g.sand)); l.cover.push(byte(g.stone)); l.cover.push(byte(g.mulch))
+        if i % 2 == 0 && j % 2 == 0 && i / 2 < l.w / 2 && j / 2 < l.h / 2 { l.cut.push(byte(g.turf)) }
+    } }
+    l
+}
+@inline pub fn byte(x: f32) -> u8 { (sat(x) * 255.0 + 0.5).to_u32().to_u8() }
+
+pub fn Land.height(l: Land, x: f32, z: f32) -> f32 {
+    let fx = clampf((x - X0) / STEP, 0.0, (l.w - 2).to_f32()); let fz = clampf((z - Z0) / STEP, 0.0, (l.h - 2).to_f32())
+    let i = fx.to_u64(); let j = fz.to_u64()
+    let u = fx - i.to_f32(); let w = fz - j.to_f32()
+    let o = j * l.w + i
+    mixf(mixf(l.y[o], l.y[o + 1], u), mixf(l.y[o + l.w], l.y[o + l.w + 1], u), w)
+}
+pub fn Land.slope(l: Land, x: f32, z: f32) -> V3 {
+    let fx = clampf((x - X0) / STEP, 0.0, (l.w - 2).to_f32()); let fz = clampf((z - Z0) / STEP, 0.0, (l.h - 2).to_f32())
+    let o = fz.to_u64() * l.w + fx.to_u64()
+    let u = fx - std.f32.floor(fx); let w = fz - std.f32.floor(fz)
+    let gx = mixf(l.y[o + 1] - l.y[o], l.y[o + l.w + 1] - l.y[o + l.w], w)
+    let gz = mixf(l.y[o + l.w] - l.y[o], l.y[o + l.w + 1] - l.y[o + 1], u)
+    v(-gx, STEP, -gz).norm()
+}
+/// Distance above the ground, corrected for the slope, and the slope's direction.
+pub fn Land.touch(l: Land, p: V3) -> (f32, V3) {
+    let up = p.y - l.height(p.x, p.z)
+    if up > 12.0 { return (up * 0.5, UP) }
+    let n = l.slope(p.x, p.z)
+    (up * n.y, n)
+}
+fn Land.cut_at(l: Land, x: f32, z: f32) -> u64 {
+    let i = clampf((x - X0) / (STEP * 2.0), 0.0, (l.w / 2 - 1).to_f32()).to_u64(); let j = clampf((z - Z0) / (STEP * 2.0), 0.0, (l.h / 2 - 1).to_f32()).to_u64()
+    j * (l.w / 2) + i
+}
+/// How much grass stands here, 0 to 1.
+pub fn Land.turf(l: Land, x: f32, z: f32) -> f32 { l.cut[l.cut_at(x, z)].to_f32() / 255.0 }
+pub fn Land.cover_at(l: Land, x: f32, z: f32, kind: u64) -> f32 {
+    let i = clampf((x - X0) / STEP, 0.0, (l.w - 1).to_f32()).to_u64(); let j = clampf((z - Z0) / STEP, 0.0, (l.h - 1).to_f32()).to_u64()
+    l.cover[(j * l.w + i) * 4 + kind].to_f32() / 255.0
+}
+
+pub const TURF: f32 = 32.0
+@derive(Copy)
+pub struct Patch { first: u32 = 0, count: u32 = 0, c: V3 = V3 {}, r: f32 = 0.0 }
+/// Plants the grass. Blades are stored patch by patch in random order, so drawing the first half thins a patch evenly.
+pub fn Land.sow(l: Land, mut blades: Vec<f32>, mut patches: Vec<Patch>) {
+    let r = Rng { s: 99 }
+    let nx = ((X1 - X0) / TURF).to_u64(); let nz = ((Z1 - Z0) / TURF).to_u64()
+    for j in 0..nz { for i in 0..nx {
+        let x0 = X0 + i.to_f32() * TURF; let z0 = Z0 + j.to_f32() * TURF
+        let first = (blades.len() / 4).to_u32()
+        let top: f32 = 0.0
+        for _ in 0..720u64 {
+            let x = x0 + r.next() * TURF; let z = z0 + r.next() * TURF
+            let t = l.turf(x, z); let roll = r.next(); let yaw = r.next(); let tall = r.next(); let hue = r.next(); let lean = r.next()
+            if t < 0.12 || roll > t { continue }
+            let y = l.height(x, z)
+            let tuft = 0.5 + 0.5 * noise2(x * 0.05, z * 0.05)
+            blades.push(x); blades.push(y); blades.push(z)
+            blades.push(std.f32.from_bits((yaw * 255.0).to_u32() | (sat(tall * tall * 0.7 + tuft * 0.45) * 255.0).to_u32() << 8 | (hue * 255.0).to_u32() << 16 | (lean * 254.0).to_u32() << 24))
+            top = fmax(top, y)
+        }
+        let n = (blades.len() / 4).to_u32() - first
+        if n > 0 {
+            let c = v(x0 + TURF * 0.5, l.height(x0 + TURF * 0.5, z0 + TURF * 0.5) + 4.0, z0 + TURF * 0.5)
+            patches.push(Patch { first, count: n, c, r: TURF * 0.75 + 6.0 })
+        }
+    } }
+}

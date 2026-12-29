@@ -1,0 +1,1 @@
+{ "name": "everything-is-huge", "version": "0.1.0", "private": true, "type": "module", "license": "MIT", "devDependencies": { "playwright-core": "^1.66.1", "esbuild": "^0.28.2" } }

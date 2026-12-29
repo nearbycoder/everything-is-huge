@@ -1,0 +1,428 @@
+/// The modelling kit every asset is built with. One unit is one inch; +Y is up; creatures and people face -Z.
+/// A `Model` is a list of parts. Each part is a mesh plus a material and a colour per vertex, so levels of
+/// detail can be made part by part without colours bleeding across seams.
+namespace bloodshot.huge
+
+pub fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+/// A colour from a hex number such as 0xC8743A.
+pub fn rgb(hex: u32) -> bloodshot.V3 {
+    bloodshot.V3.srgb(((hex >> 16) & 255).to_u8(), ((hex >> 8) & 255).to_u8(), (hex & 255).to_u8())
+}
+pub fn at(x: f32, y: f32, z: f32) -> bloodshot.Transform3D { bloodshot.Transform3D.at(v(x, y, z)) }
+pub fn prof(r: f32, y: f32) -> bloodshot.Profile3D { bloodshot.profile3d(r, y) }
+/// Yaw, pitch and roll in degrees, in that order, at a point.
+pub fn turned(p: bloodshot.V3, yaw: f32, pitch: f32, roll: f32) -> bloodshot.Transform3D {
+    let k: f32 = 0.0174532925
+    bloodshot.Transform3D.at(p)
+        .rotated_about(v(0.0, 0.0, 1.0), roll * k)
+        .rotated_about(v(1.0, 0.0, 0.0), pitch * k)
+        .rotated_about(v(0.0, 1.0, 0.0), yaw * k)
+}
+@overflow(wrap)
+pub fn mix32(n: u32) -> u32 {
+    let h = n * 0x9E37_79B1u32
+    h = (h ^ (h >> 15u32)) * 0x85EB_CA77u32
+    h = (h ^ (h >> 13u32)) * 0xC2B2_AE3Du32
+    h ^ (h >> 16u32)
+}
+/// 0 to 1, the same every time for the same number.
+pub fn hash1(n: u32) -> f32 { (mix32(n) >> 8u32).to_f32() / 16777216.0 }
+@overflow(wrap)
+priv fn corner(x: i32, y: i32, z: i32) -> f32 {
+    hash1(x.to_u32() * 73856093u32 ^ y.to_u32() * 19349663u32 ^ z.to_u32() * 83492791u32) * 2.0 - 1.0
+}
+@inline pub fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+/// Smooth noise from -1 to 1.
+pub fn noise3(p: bloodshot.V3) -> f32 {
+    let fx = std.f32.floor(p.x); let fy = std.f32.floor(p.y); let fz = std.f32.floor(p.z)
+    let x = fx.to_i32(); let y = fy.to_i32(); let z = fz.to_i32()
+    let q = v(p.x - fx, p.y - fy, p.z - fz)
+    let s = v(q.x * q.x * (3.0 - 2.0 * q.x), q.y * q.y * (3.0 - 2.0 * q.y), q.z * q.z * (3.0 - 2.0 * q.z))
+    mix(mix(mix(corner(x, y, z), corner(x + 1, y, z), s.x), mix(corner(x, y + 1, z), corner(x + 1, y + 1, z), s.x), s.y),
+      mix(mix(corner(x, y, z + 1), corner(x + 1, y, z + 1), s.x), mix(corner(x, y + 1, z + 1), corner(x + 1, y + 1, z + 1), s.x), s.y), s.z)
+}
+pub fn fbm(p: bloodshot.V3, octaves: u32) -> f32 {
+    let sum: f32 = 0.0
+    let amp: f32 = 0.5
+    let q = p
+    for _ in 0..octaves { sum += amp * noise3(q); amp *= 0.5; q = q.mul(2.03).add(v(17.1, 5.3, 9.7)) }
+    sum
+}
+pub fn fill<T: std.Clone>(n: u64, x: T) -> Vec<T> {
+    let out = Vec.with_capacity<T>(n)
+    for _ in 0..n { out.push(x.clone()) }
+    out
+}
+
+/// Material ids. The order is the texture order, and `web/` reads it from the manifest.
+pub const PLASTIC: u8 = 0u8
+pub const WOOD: u8 = 1u8
+pub const BARK: u8 = 2u8
+pub const SOIL: u8 = 3u8
+pub const CONCRETE: u8 = 4u8
+pub const FABRIC: u8 = 5u8
+pub const METAL: u8 = 6u8
+pub const CARD: u8 = 7u8
+pub const BRICK: u8 = 8u8
+pub const TILE: u8 = 9u8
+pub const CARPET: u8 = 10u8
+pub const LEAF: u8 = 11u8
+pub const STONE: u8 = 12u8
+pub const CHITIN: u8 = 13u8
+pub const SKIN: u8 = 14u8
+pub const RUST: u8 = 15u8
+pub const PAPER: u8 = 16u8
+pub const SPONGE: u8 = 17u8
+pub const RUBBER: u8 = 18u8
+pub const SAND: u8 = 19u8
+pub const THATCH: u8 = 20u8
+pub const FOIL: u8 = 21u8
+pub const PLASTER: u8 = 22u8
+pub const SHINGLE: u8 = 23u8
+pub const ASPHALT: u8 = 24u8
+pub const GLASS: u8 = 25u8
+pub const FUR: u8 = 26u8
+pub const FLOOR: u8 = 27u8
+pub const GLOW: u8 = 28u8
+pub const KNIT: u8 = 29u8
+pub const MATERIALS: u64 = 30
+
+pub struct Part {
+    pub mesh: bloodshot.Mesh3D
+    pub mat: Vec<u8>
+    pub col: Vec<bloodshot.V3>
+    pub bone: Vec<[u8; 2]> = []
+    pub weight: Vec<f32> = []
+}
+
+/// A shape the player can stand on, climb and swing from. `kind` 0 is a rounded box (half extents in `s`),
+/// 1 a capsule or cylinder along local Y (`s.x` radius, `s.y` half length), 2 an ellipsoid, 3 a pipe (`s.z` is the bore).
+@derive(Copy)
+pub struct Solid { pub kind: u32, pub p: bloodshot.V3, pub s: bloodshot.V3, pub r: f32 = 0.0, pub yaw: f32 = 0.0, pub pitch: f32 = 0.0, pub roll: f32 = 0.0 }
+
+@derive(Copy)
+pub struct Bone { pub parent: i32, pub p: bloodshot.V3 }
+
+pub struct Model {
+    pub name: str
+    pub pack: str = "yard"
+    pub parts: Vec<Part> = []
+    pub solids: Vec<Solid> = []
+    pub bones: Vec<Bone> = []
+    /// Share of triangles kept at the second and third level of detail.
+    pub lod1: f32 = 0.35
+    pub lod2: f32 = 0.10
+}
+
+pub fn Model.new(name: str, pack: str) -> Model { Model { name: name.clone(), pack: pack.clone() } }
+
+pub fn Model.add(mut m: Model, mesh: bloodshot.Mesh3D, xf: bloodshot.Transform3D, mat: u8, col: bloodshot.V3) {
+    let out = bloodshot.Mesh3D {}
+    out.push_mesh(mesh, xf)
+    let n = out.positions.len()
+    m.parts.push(Part { mesh: move out, mat: fill(n, mat), col: fill(n, col) })
+}
+/// Repaints the last part. The closure gets a position, a normal and the colour it had.
+pub fn Model.paint(mut m: Model, f: (bloodshot.V3, bloodshot.V3, bloodshot.V3) -> bloodshot.V3) {
+    let k = m.parts.len() - 1
+    for i in 0..m.parts[k].col.len() {
+        let c = f(m.parts[k].mesh.positions[i], m.parts[k].mesh.normals[i], m.parts[k].col[i])
+        m.parts[k].col[i] = v(ui.clamp01(c.x), ui.clamp01(c.y), ui.clamp01(c.z))
+    }
+}
+/// Pushes the last part's vertices along their normals and shades it again.
+pub fn Model.push(mut m: Model, f: (bloodshot.V3, bloodshot.V3) -> bloodshot.V3) {
+    let k = m.parts.len() - 1
+    for i in 0..m.parts[k].col.len() {
+        m.parts[k].mesh.positions[i] = f(m.parts[k].mesh.positions[i], m.parts[k].mesh.normals[i])
+    }
+    m.parts[k].mesh = m.parts[k].mesh.creased_normals(50.0)
+    // creased_normals may split vertices; colours were uniform until now, so refill them.
+    let (c, t) = (m.parts[k].col[0], m.parts[k].mat[0])
+    let n = m.parts[k].mesh.positions.len()
+    m.parts[k].col = fill(n, c)
+    m.parts[k].mat = fill(n, t)
+}
+/// Like `push`, but keeps every vertex, its colour and its bones. For sculpted bodies.
+pub fn Model.nudge(mut m: Model, f: (bloodshot.V3, bloodshot.V3) -> bloodshot.V3) {
+    let k = m.parts.len() - 1
+    let n = m.parts[k].col.len()
+    for i in 0..n { m.parts[k].mesh.positions[i] = f(m.parts[k].mesh.positions[i], m.parts[k].mesh.normals[i]) }
+    let sum = fill(n, v(0.0, 0.0, 0.0))
+    for t in 0..m.parts[k].mesh.indices.len() / 3 {
+        let a = m.parts[k].mesh.indices[t * 3].to_u64(); let b = m.parts[k].mesh.indices[t * 3 + 1].to_u64(); let c = m.parts[k].mesh.indices[t * 3 + 2].to_u64()
+        let p = m.parts[k].mesh.positions[a]
+        let g = m.parts[k].mesh.positions[b].sub(p).cross(m.parts[k].mesh.positions[c].sub(p))
+        sum[a] = sum[a].add(g); sum[b] = sum[b].add(g); sum[c] = sum[c].add(g)
+    }
+    for i in 0..n { if sum[i].length() > 0.0000001 { m.parts[k].mesh.normals[i] = sum[i].unit() } }
+}
+pub fn Model.mottle(mut m: Model, scale: f32, amount: f32) {
+    m.paint { p, _n, c => c.mul(1.0 + amount * fbm(p.mul(scale), 3u32)) }
+}
+/// Darkens towards the ground, the way dirt and shade gather on real things.
+pub fn Model.grime(mut m: Model, lo: f32, hi: f32, dark: f32) {
+    m.paint { p, _n, c => c.mul(dark + (1.0 - dark) * std.f32.smoothstep(lo, hi, p.y)) }
+}
+/// Ties the last part to one bone.
+pub fn Model.rigid(mut m: Model, bone: u64) {
+    let k = m.parts.len() - 1
+    let n = m.parts[k].col.len()
+    m.parts[k].bone = fill(n, [bone.to_u8(), bone.to_u8()])
+    m.parts[k].weight = fill(n, 1.0)
+}
+pub fn Model.joint(mut m: Model, parent: i32, p: bloodshot.V3) -> u64 {
+    m.bones.push(Bone { parent, p })
+    m.bones.len() - 1
+}
+
+// Everyday shapes ------------------------------------------------------------------------------------------------
+
+/// A bevelled box given by its centre and full size.
+pub fn Model.block(mut m: Model, c: bloodshot.V3, size: bloodshot.V3, bevel: f32, mat: u8, col: bloodshot.V3) {
+    m.add(bloodshot.Mesh3D.slab_segs(size, bevel, 1), bloodshot.Transform3D.at(c), mat, col)
+}
+pub fn Model.block_at(mut m: Model, xf: bloodshot.Transform3D, size: bloodshot.V3, bevel: f32, mat: u8, col: bloodshot.V3) {
+    m.add(bloodshot.Mesh3D.slab_segs(size, bevel, 1), xf, mat, col)
+}
+pub fn Model.solid_box(mut m: Model, c: bloodshot.V3, size: bloodshot.V3) {
+    m.solids.push(Solid { kind: 0u32, p: c, s: size.mul(0.5), r: 0.0 })
+}
+/// A block you can also stand on.
+pub fn Model.slab(mut m: Model, c: bloodshot.V3, size: bloodshot.V3, bevel: f32, mat: u8, col: bloodshot.V3) {
+    m.block(c, size, bevel, mat, col)
+    m.solid_box(c, size)
+}
+pub fn Model.lathe(mut m: Model, path: Vec<bloodshot.Profile3D>, segs: u32, xf: bloodshot.Transform3D, mat: u8, col: bloodshot.V3) {
+    m.add(bloodshot.Mesh3D.lathe_profile(path.view_of(), bloodshot.LatheOptions { segments: segs, crease_deg: 35.0 }), xf, mat, col)
+}
+pub fn Model.tube(mut m: Model, a: bloodshot.V3, b: bloodshot.V3, r0: f32, r1: f32, segs: u64, mat: u8, col: bloodshot.V3) {
+    let t = bloodshot.Mesh3D {}
+    t.push_tube(a, b, bloodshot.TubeOptions { r0, r1, segments: segs, cap: true })
+    m.add(t, bloodshot.Transform3D {}, mat, col)
+}
+/// A cylinder standing on `y0` with softened rims.
+pub fn Model.drum(mut m: Model, c: bloodshot.V3, r: f32, h: f32, bevel: f32, segs: u32, mat: u8, col: bloodshot.V3) {
+    m.lathe([prof(0.0, 0.0), prof(r - bevel, 0.0), prof(r, bevel), prof(r, h - bevel), prof(r - bevel, h), prof(0.0, h)], segs, bloodshot.Transform3D.at(c), mat, col)
+}
+pub fn Model.ball(mut m: Model, c: bloodshot.V3, r: bloodshot.V3, detail: u32, mat: u8, col: bloodshot.V3) {
+    m.add(bloodshot.Mesh3D.icosphere(1.0, detail), bloodshot.Transform3D.at(c).scaled(r.x, r.y, r.z), mat, col)
+}
+/// A bent pipe through a list of points.
+pub fn Model.wire(mut m: Model, pts: Vec<bloodshot.V3>, r: f32, sides: u64, steps: u64, mat: u8, col: bloodshot.V3) {
+    m.taper(pts.view_of(), r, r, sides, steps, mat, col)
+}
+pub fn Model.taper(mut m: Model, pts: [bloodshot.V3], r0: f32, r1: f32, sides: u64, steps: u64, mat: u8, col: bloodshot.V3) {
+    let knots: Vec<bloodshot.Sweep3D> = []
+    let n = pts.len()
+    for i in 0..n {
+        let t = i.to_f32() / std.f32.max(1.0, (n - 1).to_f32())
+        let r = r0 + (r1 - r0) * t
+        knots.push(bloodshot.section3d(pts[i], r, r))
+    }
+    let d = pts[n - 1].sub(pts[0]).unit()
+    let wide = if std.f32.abs(d.y) < 0.8 { v(0.0, 1.0, 0.0) } else { v(1.0, 0.0, 0.0) }
+    let t = bloodshot.Mesh3D {}
+    // `steps` counts rings along the whole length; the sweep wants them per section.
+    t.sweep(knots.view_of(), wide, sides, std.num.max(1u64, (steps + n - 2) / std.num.max(1u64, n - 1)))
+    m.add(t, bloodshot.Transform3D {}, mat, col)
+}
+/// A flat outline cut from sheet, standing in the XY plane and `depth` thick along Z.
+pub fn Model.cut(mut m: Model, outline: Vec<bloodshot.Point2>, holes: Vec<Vec<bloodshot.Point2>>, depth: f32, bevel: f32, xf: bloodshot.Transform3D, mat: u8, col: bloodshot.V3) {
+    m.add(bloodshot.Mesh3D.extrude_polygon(outline.view_of(), holes.view_of(), bloodshot.ExtrudeOptions { depth, bevel, bevel_segments: 1u32 }), xf, mat, col)
+}
+pub fn circle_pts(r: f32, n: u64) -> Vec<bloodshot.Point2> {
+    let out: Vec<bloodshot.Point2> = []
+    for i in 0..n {
+        let a = i.to_f32() / n.to_f32() * 6.2831853
+        out.push(bloodshot.pt2(std.f32.cos(a) * r, std.f32.sin(a) * r))
+    }
+    out
+}
+/// A curved leaf or petal: `len` along -Z from the origin, `wide` across, drooping by `droop`, with a fold down the middle.
+pub fn blade_mesh(len: f32, wide: f32, droop: f32, fold: f32, power: f32, steps: u64) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    let across: u64 = 4
+    for s in 0..2u64 {
+        let up: f32 = if s == 0 { 1.0 } else { -1.0 }
+        for i in 0..steps + 1 {
+            let t = i.to_f32() / steps.to_f32()
+            let w = wide * 0.5 * std.f32.pow(std.f32.max(0.0, std.f32.sin(std.f32.pow(t, power) * 3.14159)), 0.75) + 0.012 * wide
+            for j in 0..across + 1 {
+                let u = j.to_f32() / across.to_f32() * 2.0 - 1.0
+                let y = -droop * t * t * len + fold * std.f32.abs(u) * w + 0.012 * up * wide
+                let slope = 2.0 * droop * t
+                m.vertex(v(u * w, y, -t * len), v(-fold * u * up, up, -slope * up * 0.7).unit(), u, t)
+            }
+        }
+        let base = s * (steps + 1) * (across + 1)
+        for i in 0..steps {
+            for j in 0..across {
+                let a = base + i * (across + 1) + j
+                let b = a + across + 1
+                if s == 0 { m.triangle(a, a + 1, b); m.triangle(a + 1, b + 1, b) }
+                else { m.triangle(a, b, a + 1); m.triangle(a + 1, b, b + 1) }
+            }
+        }
+    }
+    m
+}
+
+// Clay: smooth bodies sculpted from blobs ------------------------------------------------------------------------
+
+@derive(Copy)
+pub struct Blob {
+    /// 0 a cone with round ends from `a` to `b`, 1 an ellipsoid at `a` with radii `b`, 2 a rounded box at `a` with half size `b`.
+    pub kind: u32
+    pub a: bloodshot.V3
+    pub b: bloodshot.V3
+    pub ra: f32 = 0.0
+    pub rb: f32 = 0.0
+    pub k: f32 = 0.1
+    pub cut: bool = false
+    pub col: bloodshot.V3
+    pub mat: u8 = 14u8
+    pub bone: u32 = 0u32
+    pub tilt: f32 = 0.0
+}
+pub struct Clay { pub blobs: Vec<Blob> = [] }
+
+pub fn Clay.limb(mut c: Clay, a: bloodshot.V3, b: bloodshot.V3, ra: f32, rb: f32, k: f32, bone: u64, mat: u8, col: bloodshot.V3) {
+    c.blobs.push(Blob { kind: 0u32, a, b, ra, rb, k, bone: bone.to_u32(), mat, col })
+}
+pub fn Clay.egg(mut c: Clay, p: bloodshot.V3, r: bloodshot.V3, k: f32, bone: u64, mat: u8, col: bloodshot.V3) {
+    c.blobs.push(Blob { kind: 1u32, a: p, b: r, k, bone: bone.to_u32(), mat, col })
+}
+pub fn Clay.brick(mut c: Clay, p: bloodshot.V3, half: bloodshot.V3, r: f32, k: f32, bone: u64, mat: u8, col: bloodshot.V3) {
+    c.blobs.push(Blob { kind: 2u32, a: p, b: half, ra: r, k, bone: bone.to_u32(), mat, col })
+}
+pub fn Clay.dig(mut c: Clay, p: bloodshot.V3, r: bloodshot.V3, k: f32) {
+    c.blobs.push(Blob { kind: 1u32, a: p, b: r, k, cut: true, col: v(0.0, 0.0, 0.0) })
+}
+/// Leans the last blob around its own X axis, in degrees. Positive drops the -Z end.
+pub fn Clay.lean(mut c: Clay, deg: f32) { let n = c.blobs.len() - 1; c.blobs[n].tilt = deg * 0.0174532925 }
+
+pub fn Blob.dist(b: Blob, p: bloodshot.V3) -> f32 {
+    if b.kind == 0u32 {
+        // Inigo Quilez's round cone.
+        let ba = b.b.sub(b.a)
+        let l2 = ba.dot(ba)
+        let rr = b.ra - b.rb
+        let a2 = l2 - rr * rr
+        let il2 = 1.0 / std.f32.max(l2, 0.0000001)
+        let pa = p.sub(b.a)
+        let y = pa.dot(ba)
+        let z = y - l2
+        let q = pa.mul(l2).sub(ba.mul(y))
+        let x2 = q.dot(q)
+        let y2 = y * y * l2
+        let z2 = z * z * l2
+        let sr: f32 = if rr < 0.0 { -1.0 } else { 1.0 }
+        let sz: f32 = if z < 0.0 { -1.0 } else { 1.0 }
+        let sy: f32 = if y < 0.0 { -1.0 } else { 1.0 }
+        let k = sr * rr * rr * x2
+        if sz * a2 * z2 > k { return std.f32.sqrt(x2 + z2) * il2 - b.rb }
+        if sy * a2 * y2 < k { return std.f32.sqrt(x2 + y2) * il2 - b.ra }
+        return (std.f32.sqrt(std.f32.max(0.0, x2 * a2 * il2)) + y * rr) * il2 - b.ra
+    }
+    let q = p.sub(b.a)
+    if b.tilt != 0.0 {
+        let c = std.f32.cos(b.tilt)
+        let s = std.f32.sin(b.tilt)
+        q = v(q.x, q.y * c - q.z * s, q.y * s + q.z * c)
+    }
+    if b.kind == 1u32 {
+        let k0 = v(q.x / b.b.x, q.y / b.b.y, q.z / b.b.z).length()
+        let k1 = v(q.x / (b.b.x * b.b.x), q.y / (b.b.y * b.b.y), q.z / (b.b.z * b.b.z)).length()
+        if k1 < 0.00001 { return -std.f32.min(b.b.x, std.f32.min(b.b.y, b.b.z)) }
+        return k0 * (k0 - 1.0) / k1
+    }
+    bloodshot.sdf_round_box(q, b.b, b.ra)
+}
+impl bloodshot.SdfField for Clay {
+    fn dist(f: Clay, p: bloodshot.V3) -> f32 {
+        let d: f32 = 1000.0
+        for b in f.blobs {
+            let e = b.dist(p)
+            if b.cut { d = bloodshot.sdf_smax_quad(d, -e, b.k) } else { d = bloodshot.sdf_smin_quad(d, e, b.k) }
+        }
+        d
+    }
+}
+
+/// Turns the clay into a part. `cell` is the grid step; colour, material and bones come from the nearest blobs.
+pub fn Model.sculpt(mut m: Model, c: Clay, cell: f32, target: u32) fails { bloodshot.Error } {
+    let lo = v(1000.0, 1000.0, 1000.0)
+    let hi = v(-1000.0, -1000.0, -1000.0)
+    for b in c.blobs {
+        if b.cut { continue }
+        let r = std.f32.max(b.ra, b.rb)
+        let e = v(r, r, r)
+        if b.kind == 0u32 { lo = lo.min(b.a.sub(e)).min(b.b.sub(e)); hi = hi.max(b.a.add(e)).max(b.b.add(e)) }
+        else {
+            let l = if b.tilt == 0.0 { b.b.add(e) } else { let q = b.b.length() + r; v(b.b.x + r, q, q) }
+            lo = lo.min(b.a.sub(l)); hi = hi.max(b.a.add(l))
+        }
+    }
+    let pad = v(cell, cell, cell).mul(3.0)
+    lo = lo.sub(pad); hi = hi.add(pad)
+    let s = hi.sub(lo)
+    let grid = bloodshot.SdfGrid {
+        min: lo, max: hi
+        nx: std.f32.ceil(s.x / cell).to_u32(), ny: std.f32.ceil(s.y / cell).to_u32(), nz: std.f32.ceil(s.z / cell).to_u32()
+        lipschitz: 0.0, mesher: bloodshot.SdfMesher.SurfaceNets
+    }
+    let raw = bloodshot.sdf_mesh_field(c, grid)?
+    let mesh = raw.mesh.welded(cell * 0.02)
+    if target > 0u32 && mesh.indices.len().to_u32() / 3u32 > target {
+        mesh = mesh.decimated(bloodshot.DecimateSpec { target_tris: target, crease_deg: 180.0 })
+    }
+    bloodshot.sdf_recompute_normals(mut mesh, c, cell * 0.5)
+    let part = Part { mesh: move mesh, mat: [], col: [] }
+    for p in part.mesh.positions {
+        let near: f32 = 1000.0
+        for b in c.blobs { if !b.cut { near = std.f32.min(near, b.dist(p)) } }
+        let sum: f32 = 0.0
+        let col = v(0.0, 0.0, 0.0)
+        let best: f32 = -1.0
+        let mat: u8 = 0u8
+        let w: [f32; 32] = [0.0; 32]
+        for b in c.blobs {
+            if b.cut { continue }
+            let q = std.f32.exp(-(b.dist(p) - near) * 5.0 / std.f32.max(b.k, 0.015))
+            sum += q
+            col = col.add(b.col.mul(q))
+            if q > best { best = q; mat = b.mat }
+            w[b.bone.to_u64()] += q
+        }
+        part.col.push(col.mul(1.0 / sum))
+        part.mat.push(mat)
+        let i0: u64 = 0
+        for i in 0..32u64 { if w[i] > w[i0] { i0 = i } }
+        let i1: u64 = if i0 == 0 { 1 } else { 0 }
+        for i in 0..32u64 { if i != i0 && w[i] > w[i1] { i1 = i } }
+        part.bone.push([i0.to_u8(), i1.to_u8()])
+        part.weight.push(w[i0] / std.f32.max(0.00001, w[i0] + w[i1]))
+    }
+    m.parts.push(move part)
+}
+
+/// A smaller copy of a part for things further away. Colours come from the nearest original vertex.
+pub fn Part.thinned(p: Part, share: f32) -> Part {
+    let tris = (p.mesh.indices.len() / 3).to_f32()
+    let mesh = p.mesh.decimated(bloodshot.DecimateSpec { target_tris: std.f32.max(tris * share, 4.0).to_u32(), crease_deg: 60.0, preserve_border: false })
+    let tree = bloodshot.KdTree3D.build(p.mesh.positions.view_of())
+    let out = Part { mesh: move mesh, mat: [], col: [] }
+    for q in out.mesh.positions {
+        let (hit, _d) = tree.nearest(q)
+        let i = std.num.min(hit.to_u64(), p.mat.len() - 1)
+        out.mat.push(p.mat[i])
+        out.col.push(p.col[i])
+        if p.bone.len() > 0 { out.bone.push(p.bone[i]); out.weight.push(p.weight[i]) }
+    }
+    out
+}
+pub fn Part.size(p: Part) -> f32 {
+    let (lo, hi) = bloodshot.mesh_bounds(p.mesh)
+    hi.sub(lo).length()
+}

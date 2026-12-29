@@ -1,0 +1,164 @@
+/// The bottom of the engine: vectors, turns, transforms, random numbers and noise.
+/// One unit is one inch, and the player is two units tall. +Y is up. Things with a nose point it along -Z.
+namespace huge
+
+pub const PI: f32 = 3.14159265
+pub const TAU: f32 = 6.2831853
+
+@derive(Copy)
+pub struct V3 { x: f32 = 0.0, y: f32 = 0.0, z: f32 = 0.0 }
+
+@inline pub fn v(x: f32, y: f32, z: f32) -> V3 { V3 { x, y, z } }
+@inline pub fn V3.add(a: V3, b: V3) -> V3 { v(a.x + b.x, a.y + b.y, a.z + b.z) }
+@inline pub fn V3.sub(a: V3, b: V3) -> V3 { v(a.x - b.x, a.y - b.y, a.z - b.z) }
+@inline pub fn V3.mul(a: V3, s: f32) -> V3 { v(a.x * s, a.y * s, a.z * s) }
+@inline pub fn V3.had(a: V3, b: V3) -> V3 { v(a.x * b.x, a.y * b.y, a.z * b.z) }
+/// a + b * s
+@inline pub fn V3.mad(a: V3, b: V3, s: f32) -> V3 { v(a.x + b.x * s, a.y + b.y * s, a.z + b.z * s) }
+@inline pub fn V3.dot(a: V3, b: V3) -> f32 { a.x * b.x + a.y * b.y + a.z * b.z }
+@inline pub fn V3.cross(a: V3, b: V3) -> V3 { v(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) }
+@inline pub fn V3.len(a: V3) -> f32 { std.f32.sqrt(a.dot(a)) }
+@inline pub fn V3.dist(a: V3, b: V3) -> f32 { a.sub(b).len() }
+/// Distance across the ground, ignoring height.
+@inline pub fn V3.away(a: V3, b: V3) -> f32 { hyp(a.x - b.x, a.z - b.z) }
+pub fn V3.norm(a: V3) -> V3 {
+    let l = a.len()
+    if l < 0.0000001 { v(0.0, 1.0, 0.0) } else { a.mul(1.0 / l) }
+}
+@inline pub fn V3.mix(a: V3, b: V3, t: f32) -> V3 { a.mad(b.sub(a), t) }
+/// The part of `a` lying in the plane with normal `n`.
+@inline pub fn V3.flat(a: V3, n: V3) -> V3 { a.mad(n, -a.dot(n)) }
+@inline pub fn V3.level(a: V3) -> V3 { v(a.x, 0.0, a.z) }
+pub fn V3.limit(a: V3, most: f32) -> V3 { let l = a.len(); if l > most { a.mul(most / l) } else { a } }
+/// Any unit vector square to `n`.
+pub fn V3.side(n: V3) -> V3 {
+    let pick = if absf(n.y) < 0.9 { v(0.0, 1.0, 0.0) } else { v(1.0, 0.0, 0.0) }
+    pick.cross(n).norm()
+}
+pub const UP: V3 = V3 { x: 0.0, y: 1.0, z: 0.0 }
+
+@inline pub fn fmin(a: f32, b: f32) -> f32 { if a < b { a } else { b } }
+@inline pub fn fmax(a: f32, b: f32) -> f32 { if a > b { a } else { b } }
+@inline pub fn clampf(x: f32, lo: f32, hi: f32) -> f32 { fmax(lo, fmin(hi, x)) }
+@inline pub fn sat(x: f32) -> f32 { clampf(x, 0.0, 1.0) }
+@inline pub fn mixf(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+pub fn ease(a: f32, b: f32, x: f32) -> f32 { let t = sat((x - a) / (b - a)); t * t * (3.0 - 2.0 * t) }
+/// Smoothing that does not depend on frame rate: how far to go towards a target in `dt`.
+@inline pub fn follow(rate: f32, dt: f32) -> f32 { 1.0 - std.f32.exp(-rate * dt) }
+@inline pub fn sin(x: f32) -> f32 { std.f32.sin(x) }
+@inline pub fn cos(x: f32) -> f32 { std.f32.cos(x) }
+@inline pub fn absf(x: f32) -> f32 { std.f32.abs(x) }
+@inline pub fn hyp(x: f32, y: f32) -> f32 { std.f32.sqrt(x * x + y * y) }
+@inline pub fn sign(x: f32) -> f32 { if x < 0.0 { -1.0 } else { 1.0 } }
+@inline pub fn b2f(b: bool) -> f32 { if b { 1.0 } else { 0.0 } }
+/// Turn `a` towards `b` the short way round.
+pub fn turn_to(a: f32, b: f32, t: f32) -> f32 {
+    let d = b - a
+    d = d - TAU * std.f32.floor((d + PI) / TAU)
+    a + d * t
+}
+
+@derive(Copy)
+pub struct Quat { x: f32 = 0.0, y: f32 = 0.0, z: f32 = 0.0, w: f32 = 1.0 }
+
+pub fn Quat.turn(axis: V3, angle: f32) -> Quat { let s = sin(angle * 0.5); Quat { x: axis.x * s, y: axis.y * s, z: axis.z * s, w: cos(angle * 0.5) } }
+pub fn Quat.yaw(a: f32) -> Quat { Quat { y: sin(a * 0.5), w: cos(a * 0.5) } }
+pub fn Quat.pitch(a: f32) -> Quat { Quat { x: sin(a * 0.5), w: cos(a * 0.5) } }
+pub fn Quat.roll(a: f32) -> Quat { Quat { z: sin(a * 0.5), w: cos(a * 0.5) } }
+pub fn Quat.mul(a: Quat, b: Quat) -> Quat {
+    Quat {
+        x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y
+        y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x
+        z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w
+        w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z
+    }
+}
+@inline pub fn Quat.conj(q: Quat) -> Quat { Quat { x: -q.x, y: -q.y, z: -q.z, w: q.w } }
+pub fn Quat.unit(q: Quat) -> Quat {
+    let l = std.f32.sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w)
+    if l < 0.000001 { return Quat {} }
+    let k = 1.0 / l
+    Quat { x: q.x * k, y: q.y * k, z: q.z * k, w: q.w * k }
+}
+@inline pub fn Quat.rot(q: Quat, p: V3) -> V3 {
+    let u = v(q.x, q.y, q.z)
+    let t = u.cross(p).mul(2.0)
+    p.mad(t, q.w).add(u.cross(t))
+}
+pub fn Quat.nlerp(a: Quat, b: Quat, t: f32) -> Quat {
+    let d = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w
+    let s = if d < 0.0 { -t } else { t }
+    let k = 1.0 - t
+    Quat { x: a.x * k + b.x * s, y: a.y * k + b.y * s, z: a.z * k + b.z * s, w: a.w * k + b.w * s }.unit()
+}
+/// The turn whose columns are right, up and back.
+pub fn Quat.axes(r: V3, u: V3, b: V3) -> Quat {
+    let t = r.x + u.y + b.z
+    if t > 0.0 {
+        let s = std.f32.sqrt(t + 1.0) * 2.0
+        return Quat { w: 0.25 * s, x: (u.z - b.y) / s, y: (b.x - r.z) / s, z: (r.y - u.x) / s }.unit()
+    }
+    if r.x > u.y && r.x > b.z {
+        let s = std.f32.sqrt(1.0 + r.x - u.y - b.z) * 2.0
+        return Quat { w: (u.z - b.y) / s, x: 0.25 * s, y: (u.x + r.y) / s, z: (b.x + r.z) / s }.unit()
+    }
+    if u.y > b.z {
+        let s = std.f32.sqrt(1.0 + u.y - r.x - b.z) * 2.0
+        return Quat { w: (b.x - r.z) / s, x: (u.x + r.y) / s, y: 0.25 * s, z: (b.y + u.z) / s }.unit()
+    }
+    let s = std.f32.sqrt(1.0 + b.z - r.x - u.y) * 2.0
+    Quat { w: (r.y - u.x) / s, x: (b.x + r.z) / s, y: (b.y + u.z) / s, z: 0.25 * s }.unit()
+}
+/// Looks along `f` with `u` as close to up as it can be.
+pub fn Quat.look(f: V3, u: V3) -> Quat {
+    let back = f.norm().mul(-1.0)
+    let c = u.cross(back)
+    let r = if c.len() < 0.0001 { back.side() } else { c.norm() }
+    Quat.axes(r, back.cross(r), back)
+}
+/// Yaw, then pitch, then roll, in radians.
+pub fn Quat.euler(yaw: f32, pitch: f32, roll: f32) -> Quat { Quat.yaw(yaw).mul(Quat.pitch(pitch)).mul(Quat.roll(roll)) }
+
+/// Three columns and a place: turns, stretches and moves.
+@derive(Copy)
+pub struct Mat { a: V3 = V3 { x: 1.0 }, b: V3 = V3 { y: 1.0 }, c: V3 = V3 { z: 1.0 }, d: V3 = V3 {} }
+pub fn Mat.new(p: V3, q: Quat, s: V3) -> Mat { Mat { a: q.rot(v(s.x, 0.0, 0.0)), b: q.rot(v(0.0, s.y, 0.0)), c: q.rot(v(0.0, 0.0, s.z)), d: p } }
+@inline pub fn Mat.dir(m: Mat, p: V3) -> V3 { m.a.mul(p.x).mad(m.b, p.y).mad(m.c, p.z) }
+@inline pub fn Mat.point(m: Mat, p: V3) -> V3 { m.dir(p).add(m.d) }
+pub fn Mat.then(m: Mat, k: Mat) -> Mat { Mat { a: m.dir(k.a), b: m.dir(k.b), c: m.dir(k.c), d: m.point(k.d) } }
+/// Turn about a fixed pivot, for bones whose rest pose is unturned.
+pub fn Mat.about(q: Quat, pivot: V3, to: V3) -> Mat { let m = Mat.new(V3 {}, q, v(1.0, 1.0, 1.0)); Mat { d: to.sub(m.dir(pivot)), ..m } }
+
+@overflow(wrap)
+pub fn mix32(n: u32) -> u32 {
+    let h = n * 0x9E37_79B1u32
+    h = (h ^ (h >> 15)) * 0x85EB_CA77u32
+    h = (h ^ (h >> 13)) * 0xC2B2_AE3Du32
+    h ^ (h >> 16)
+}
+@inline pub fn hash01(n: u32) -> f32 { (mix32(n) >> 8).to_f32() * 0.000000059604645 }
+@overflow(wrap)
+pub fn hash2(x: i32, y: i32) -> f32 { hash01(x.to_u32() * 73856093 ^ y.to_u32() * 19349663) }
+
+@derive(Copy)
+pub struct Rng { s: u32 = 1 }
+@overflow(wrap)
+pub fn Rng.next(mut r: Rng) -> f32 { r.s = r.s + 0x9E37_79B9u32; hash01(r.s) }
+pub fn Rng.range(mut r: Rng, lo: f32, hi: f32) -> f32 { lo + (hi - lo) * r.next() }
+pub fn Rng.pick(mut r: Rng, n: u64) -> u64 { std.num.min((r.next() * n.to_f32()).to_u64(), n - 1) }
+pub fn Rng.dir(mut r: Rng) -> V3 { v(r.range(-1.0, 1.0), r.range(-1.0, 1.0), r.range(-1.0, 1.0)).norm() }
+
+/// Smooth noise from -1 to 1 over the ground.
+pub fn noise2(x: f32, y: f32) -> f32 {
+    let fx = std.f32.floor(x); let fy = std.f32.floor(y)
+    let ix = fx.to_i32(); let iy = fy.to_i32()
+    let u = x - fx; let w = y - fy
+    let a = u * u * (3.0 - 2.0 * u); let b = w * w * (3.0 - 2.0 * w)
+    mixf(mixf(hash2(ix, iy), hash2(ix + 1, iy), a), mixf(hash2(ix, iy + 1), hash2(ix + 1, iy + 1), a), b) * 2.0 - 1.0
+}
+pub fn fbm2(x: f32, y: f32, octaves: u32) -> f32 {
+    let s: f32 = 0.0; let a: f32 = 0.5; let px = x; let py = y
+    for _ in 0..octaves { s += a * noise2(px, py); let t = px * 1.6 + py * 1.2; py = py * 1.6 - px * 1.2; px = t; a *= 0.5 }
+    s
+}
+pub fn fill<T: std.Clone>(n: u64, x: T) -> Vec<T> { let out = Vec.with_capacity<T>(n); for _ in 0..n { out.push(x.clone()) }; out }

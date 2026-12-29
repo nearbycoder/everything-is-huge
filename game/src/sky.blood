@@ -1,0 +1,55 @@
+/// Time of day and weather, boiled down to the few colours the renderer needs.
+namespace huge
+
+pub struct Sky {
+    /// Hours, 0 to 24.
+    hour: f32 = 8.2
+    day: u32 = 0
+    /// Real seconds for one whole day.
+    length: f32 = 1500.0
+    cloud: f32 = 0.2
+    rain: f32 = 0.0
+    wet: f32 = 0.0
+    wind: f32 = 1.0
+    flash: f32 = 0.0
+    dir: V3 = V3 { x: 0.4, y: 0.8, z: 0.3 }
+    sun: V3 = V3 {}
+    zenith: V3 = V3 {}
+    horizon: V3 = V3 {}
+    bounce: V3 = V3 {}
+    stars: f32 = 0.0
+    fog: f32 = 0.001
+    heat: f32 = 20.0
+}
+pub fn Sky.night(s: Sky) -> bool { s.hour < 5.6 || s.hour > 20.4 }
+/// 0 at midnight, 1 in full day.
+pub fn Sky.day_light(s: Sky) -> f32 { ease(-0.10, 0.22, s.height()) }
+fn Sky.height(s: Sky) -> f32 { sin((s.hour - 6.0) / 12.0 * PI) }
+
+pub fn Sky.tick(mut s: Sky, dt: f32) {
+    // Nights pass a little faster than days.
+    s.hour += dt * 24.0 / s.length * (if s.night() { 1.6 } else { 0.85 })
+    if s.hour >= 24.0 { s.hour -= 24.0; s.day += 1 }
+    s.wet = mixf(s.wet, b2f(s.rain > 0.05), follow(if s.rain > 0.05 { 0.12 } else { 0.02 }, dt))
+    s.flash = s.flash * std.f32.exp(-dt * 7.0)
+    s.paint()
+}
+pub fn Sky.paint(mut s: Sky) {
+    let up = s.height(); let a = (s.hour - 6.0) / 12.0 * PI
+    let day = s.day_light(); let gold = ease(0.0, 0.10, up + 0.12) * (1.0 - ease(0.12, 0.62, up))
+    if up > -0.05 { s.dir = v(cos(a) * 0.86, fmax(up, 0.05) * 0.95 + 0.06, 0.42 + 0.12 * cos(a)).norm() }
+    else { s.dir = v(-cos(a) * 0.6, fmax(-up, 0.05) * 0.8 + 0.30, -0.35).norm() }
+    let grey = sat(s.cloud * 1.15 - 0.25)
+    let noon = v(5.3, 4.75, 3.9); let low = v(5.8, 2.7, 1.0); let moon = v(0.22, 0.32, 0.52)
+    let c = noon.mix(low, gold)
+    let bright = ease(-0.02, 0.10, up)
+    s.sun = moon.mul(1.0 - ease(-0.16, -0.05, up)).add(c.mul(bright)).mul(1.0 - grey * 0.86)
+    let zen = v(0.012, 0.020, 0.052).mix(v(0.16, 0.36, 0.86), day).mix(v(0.20, 0.27, 0.50), gold * 0.6)
+    let hor = v(0.022, 0.034, 0.070).mix(v(0.62, 0.78, 0.92), day).mix(v(1.15, 0.60, 0.28), gold * 0.75)
+    let dull = v(0.36, 0.40, 0.45).mul(0.08 + 0.92 * day)
+    s.zenith = zen.mix(dull.mul(0.75), grey).add(v(1.6, 1.8, 2.4).mul(s.flash)); s.horizon = hor.mix(dull, grey).add(v(1.2, 1.3, 1.7).mul(s.flash))
+    s.bounce = v(0.016, 0.022, 0.030).mix(v(0.20, 0.235, 0.115), day).mul(1.0 - 0.35 * grey)
+    s.stars = (1.0 - day) * (1.0 - grey)
+    s.fog = 0.0011 + 0.0016 * gold + 0.0032 * s.rain + 0.0010 * (1.0 - day)
+    s.heat = 9.0 + 17.0 * day - 7.0 * s.rain
+}

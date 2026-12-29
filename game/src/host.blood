@@ -1,0 +1,103 @@
+/// The whole surface between Blood and the browser. Flat buffers go in and come out; nothing else crosses.
+namespace huge
+
+pub struct Game {
+    s: Scene = Scene {}
+    w: Solids = Solids {}
+    sky: Sky = Sky {}
+    t: f32 = 0.0
+    blades: Vec<f32> = []
+}
+const KEY: std.hot.BoxKey<Game> = std.hot.box_key<Game>()
+fn open(h: u64) -> (std.hot.BoxLease<Game>, Game) {
+    match std.hot.try_box_ticket<Game>(h, KEY) {
+        .Claimed(ticket) => std.hot.box_open<Game>(move ticket)
+        .Invalid | .Busy => { assert false; open(h) }
+    }
+}
+fn shut(move lease: std.hot.BoxLease<Game>, move g: Game) { std.hot.box_restore<Game>(move lease, move g) }
+
+@export("eih_new")
+pub fn eih_new() -> u64 { std.hot.box_new<Game>(Game {}) }
+/// The forge's manifest, flattened. Names are joined by newlines. Each mesh is: pack, levels, centre, half size,
+/// how many solids and bones, then eleven numbers per solid and four per bone.
+@export("eih_meshes")
+pub fn eih_meshes(h: u64, names: [u8], data: [f32]) {
+    let (lease, g) = open(h)
+    let o: u64 = 0; let start: u64 = 0
+    for i in 0..names.len() + 1 {
+        if i < names.len() && names[i] != 10 { continue }
+        let name = names[start..i].to_str() ?? ""
+        start = i + 1
+        let m = Mesh { name: name.clone(), pack: data[o].to_u32(), lods: data[o + 1].to_u32(), c: v(data[o + 2], data[o + 3], data[o + 4]), half: v(data[o + 5], data[o + 6], data[o + 7]) }
+        m.r = m.half.len()
+        let ns = data[o + 8].to_u64(); let nb = data[o + 9].to_u64()
+        o += 10
+        for _ in 0..ns {
+            m.solids.push(Shape { kind: data[o].to_u32(), p: v(data[o + 1], data[o + 2], data[o + 3]), s: v(data[o + 4], data[o + 5], data[o + 6]), r: data[o + 7], q: Quat.euler(data[o + 8], data[o + 9], data[o + 10]) })
+            o += 11
+        }
+        for _ in 0..nb { m.parents.push(data[o].to_i32()); m.pivots.push(v(data[o + 1], data[o + 2], data[o + 3])); o += 4 }
+        g.s.index.insert(name, g.s.meshes.len().to_u32())
+        g.s.meshes.push(move m)
+    }
+    shut(move lease, move g)
+}
+@export("eih_build")
+pub fn eih_build(h: u64) -> u32 {
+    let (lease, g) = open(h)
+    g.w = Solids.new()
+    g.w.land = Land.build()
+    g.w.land.sow(mut g.blades, mut g.s.patches)
+    g.s.start()
+    let d = Dresser { s: std.mem.replace(mut g.s, Scene {}), w: std.mem.replace(mut g.w, Solids {}) }
+    d.yard()
+    g.s = std.mem.replace(mut d.s, Scene {}); g.w = std.mem.replace(mut d.w, Solids {})
+    g.s.pools.push(Pool { c: v(-40.0, -4.6, 300.0), hx: 96.0, hz: 80.0, wave: 0.10, clear: 1.6, round: true })
+    g.s.pools.push(Pool { c: v(300.0, -3.0, 190.0), hx: 131.0, hz: 81.0, wave: 0.35, clear: 0.45 })
+    let n = (g.blades.len() / 4).to_u32()
+    shut(move lease, move g)
+    n
+}
+@export("eih_land")
+pub fn eih_land(h: u64, mut heights: [f32], mut cover: [u8], mut cut: [u8], mut blades: [f32]) {
+    let (lease, g) = open(h)
+    for i in 0..std.num.min(heights.len(), g.w.land.y.len()) { heights[i] = g.w.land.y[i] }
+    for i in 0..std.num.min(cover.len(), g.w.land.cover.len()) { cover[i] = g.w.land.cover[i] }
+    for i in 0..std.num.min(cut.len(), g.w.land.cut.len()) { cut[i] = g.w.land.cut[i] }
+    for i in 0..std.num.min(blades.len(), g.blades.len()) { blades[i] = g.blades[i] }
+    g.blades = []
+    shut(move lease, move g)
+}
+fn put3(mut d: [f32], o: u64, p: V3) { d[o] = p.x; d[o + 1] = p.y; d[o + 2] = p.z }
+@export("eih_frame")
+pub fn eih_frame(h: u64, input: [f32], mut view: [f32], mut inst: [f32], mut batch: [u32], mut bones: [f32], mut motes: [f32], mut tiles: [f32], mut turf: [u32], mut counts: [u32]) {
+    let (lease, g) = open(h)
+    let dt = input[0]
+    g.t += dt
+    g.sky.hour = input[8]
+    g.sky.tick(dt)
+    g.s.cam = Cam { p: v(input[1], input[2], input[3]), q: Quat.euler(input[4], input[5], 0.0), tan: 0.6, aspect: input[6] }
+    g.s.reach = input[7]
+    g.s.sun = g.sky.dir
+    g.s.begin()
+    g.s.gather()
+    let (n, b) = g.s.pack(mut inst, mut batch)
+    counts[0] = n.to_u32(); counts[1] = b.to_u32()
+    counts[2] = (g.s.bones.len() / 12).to_u32()
+    for i in 0..std.num.min(bones.len(), g.s.bones.len()) { bones[i] = g.s.bones[i] }
+    counts[3] = g.s.pack_motes(mut motes).to_u32()
+    counts[4] = g.s.pack_land(g.w.land, mut tiles, mut counts[8..11]).to_u32()
+    counts[5] = g.s.pack_turf(mut turf).to_u32()
+    counts[6] = g.s.pools.len().to_u32()
+    put3(mut view, 0, g.s.cam.p); put3(mut view, 3, g.s.cam.r); put3(mut view, 6, g.s.cam.u); put3(mut view, 9, g.s.cam.f)
+    view[12] = g.s.cam.tan; view[13] = g.s.cam.near; view[14] = g.t; view[15] = g.sky.wind
+    put3(mut view, 16, g.sky.dir); put3(mut view, 19, g.sky.sun); view[22] = g.sky.cloud
+    put3(mut view, 23, g.sky.zenith); view[26] = g.sky.stars; put3(mut view, 27, g.sky.horizon); view[30] = g.sky.fog
+    put3(mut view, 31, g.sky.bounce); view[34] = g.sky.rain; view[35] = g.sky.wet
+    for i in 0..3u64 { put3(mut view, 36 + i * 4, g.s.cast[i]); view[39 + i * 4] = g.s.cast_r[i] }
+    view[48] = 6.0; view[49] = 0.4; view[50] = 0.0; view[51] = 0.30; view[52] = 1.0; view[53] = 0.35; view[54] = 0.0; view[55] = 1.0
+    view[56] = 0.0; view[57] = 0.0
+    for i in 0..g.s.pools.len() { let p = g.s.pools[i]; let o = 400 + i * 8; put3(mut view, o, p.c); view[o + 3] = p.hx; view[o + 4] = p.hz; view[o + 5] = p.wave; view[o + 6] = p.clear; view[o + 7] = b2f(p.round) }
+    shut(move lease, move g)
+}
