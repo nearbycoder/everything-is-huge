@@ -29,6 +29,10 @@ jamsword | bench | flint*2 stem*1 sugar*4 | - | 2
 
 `tint` is a colour that multiplies the model. `808080` leaves it alone.
 
+## A creature
+
+The third column is its family, such as `spider`, which decides how it moves and sounds. `spider/crab` keeps the family's movement and draws the body called `crab`. Bodies are in `assets/bloodshot/bugs.blood` and `oddities.blood`. A new one needs the same skeleton as its family, which `bug_bones` lays out.
+
 ## A place
 
 ```

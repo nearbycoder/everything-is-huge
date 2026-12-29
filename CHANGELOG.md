@@ -6,6 +6,7 @@
 - A friend you tame is yours: others see it and see you ride it, and it goes home with you
 - The host can look at another tab without stopping the garden
 - Something that dies of poison now counts as your kill
+- Twenty new bodies, so far fewer creatures are one another in a different colour. The Bottle Crab is a crab, the Tin Soldier has a hat and a key, and the Garden Toad is a toad.
 
 ## 0.2.0, first public release
 

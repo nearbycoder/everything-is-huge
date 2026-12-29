@@ -1,6 +1,6 @@
 # Models, textures and film
 
-Every shape in the game is a Blood program. There are about 500 models in `assets/bloodshot/`, and none of them came from a modelling package.
+Every shape in the game is a Blood program. There are about 520 models in `assets/bloodshot/`, and none of them came from a modelling package.
 
 ```blood
 { let m = yardy("coin")

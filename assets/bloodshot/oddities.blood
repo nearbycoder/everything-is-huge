@@ -1,0 +1,368 @@
+/// Bodies for creatures that deserve one of their own. They keep the skeletons in `bugs.blood`, so they move like their
+/// relatives: a species names its family and then its body, as in `beetle/weevil`.
+namespace bloodshot.huge
+
+fn side(s: u64) -> f32 { if s == 0 { -1.0 } else { 1.0 } }
+/// Four pairs, spread like a fan.
+fn eight(y: f32, hip: f32, near: f32, far: f32, high: f32, r: f32, z: f32) -> Vec<Leg> {
+    let out: Vec<Leg> = []
+    for i in 0..4u64 {
+        let a = 0.60 + i.to_f32() * 0.64; let s = std.f32.sin(a); let c = -std.f32.cos(a)
+        let reach = if i == 0 || i == 3 { far } else { near }
+        out.push(Leg { hip: v(hip * s + 0.015, y, z + hip * c), knee: v(reach * 0.5 * s + hip * 0.4, high, z + reach * 0.5 * c), foot: v(reach * s + hip * 0.4, 0.0, z + reach * c), r })
+    }
+    out
+}
+
+fn oddities(mut out: Vec<Model>) fails { bloodshot.Error } {
+    let dark = rgb(0x1B1512u32); let white = rgb(0xF0E8D8u32)
+    // A crab in somebody else's seashell. The front pair of legs are claws, and it holds them up.
+    {
+        let m = Model.new("crab", "core"); let col = rgb(0xC8502Au32)
+        let legs: Vec<Leg> = [Leg { hip: v(0.17, 0.20, -0.20), knee: v(0.34, 0.24, -0.34), foot: v(0.24, 0.10, -0.56), r: 0.036 }, Leg { hip: v(0.19, 0.19, -0.10), knee: v(0.40, 0.32, -0.18), foot: v(0.58, 0.0, -0.26), r: 0.027 }, Leg { hip: v(0.19, 0.19, 0.0), knee: v(0.42, 0.32, 0.02), foot: v(0.62, 0.0, 0.04), r: 0.027 }, Leg { hip: v(0.17, 0.19, 0.09), knee: v(0.36, 0.30, 0.20), foot: v(0.52, 0.0, 0.32), r: 0.025 }]
+        bug_bones(mut m, v(0.0, 0.23, -0.20), v(0.0, 0.26, 0.06), v(0.05, 0.26, -0.30), v(0.05, 0.36, 0.0), v(0.05, 0.36, 0.0), v(0.0, 0.2, 0.0), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.20, -0.08), v(0.23, 0.10, 0.19), 0.03, 0, CHITIN, col); c.egg(v(0.0, 0.16, -0.08), v(0.19, 0.07, 0.17), 0.03, 0, CHITIN, rgb(0xE8B888u32)); c.egg(v(0.0, 0.18, -0.25), v(0.12, 0.05, 0.05), 0.02, 1, CHITIN, col.mul(0.8))
+        for s in 0..2u64 { let k = side(s); c.limb(v(k * 0.06, 0.24, -0.23), v(k * 0.085, 0.37, -0.29), 0.018, 0.014, 0.01, 1, CHITIN, col); c.egg(v(k * 0.04, 0.15, -0.29), v(0.028, 0.045, 0.02), 0.01, 1, CHITIN, rgb(0xE8B888u32))
+            // One claw is for show and the other is for business.
+            let big: f32 = if s == 1 { 1.35 } else { 0.95 }; let b = 10 + s * 2; let q = v(k * 0.24, 0.13, -0.56)
+            c.egg(q, v(0.075 * big, 0.085 * big, 0.12 * big), 0.03, b, CHITIN, col.mul(1.1)); c.limb(q.add(v(k * 0.03 * big, 0.02 * big, -0.08 * big)), q.add(v(k * -0.02 * big, 0.03 * big, -0.24 * big)), 0.042 * big, 0.012, 0.01, b, CHITIN, col.mul(1.2)); c.limb(q.add(v(k * -0.05 * big, -0.02 * big, -0.07 * big)), q.add(v(k * -0.055 * big, -0.005 * big, -0.21 * big)), 0.030 * big, 0.010, 0.01, b, CHITIN, white) }
+        m.sculpt(c, 0.0150, 4200u32)?
+        for s in 0..2u64 { let k = side(s); m.ball(v(k * 0.088, 0.40, -0.30), v(0.030, 0.034, 0.030), 2u32, CHITIN, dark); m.rigid(1); m.ball(v(k * 0.095, 0.415, -0.325), v(0.008, 0.008, 0.008), 1u32, GLOW, white); m.rigid(1) }
+        // The shell: a cone wound round itself, on the tail bone so that it sways.
+        let pts: Vec<bloodshot.V3> = []
+        for i in 0..44u64 { let q = i.to_f32() / 43.0; let a = q * 3.4 * 6.2831853; let r = 0.17 * std.f32.pow(1.0 - q, 1.2); pts.push(v(r * std.f32.cos(a), 0.33 + q * 0.25 + r * std.f32.sin(a) * 0.8, 0.10 + q * 0.42)) }
+        m.taper(pts.view_of(), 0.155, 0.008, 14, 130, CHITIN, rgb(0xE2C49Cu32)); m.rigid(2)
+        m.paint { p, _n, q => let w = std.f32.sin((p.z * 2.2 + p.y) * 52.0 + fbm(p.mul(8.0), 2u32) * 3.0); if w > 0.35 { rgb(0x9A5434u32) } else { q } }
+        feelers(mut m, v(0.03, 0.22, -0.29), v(0.08, 0.34, -0.42), v(0.15, 0.30, -0.62), 0.008, 0.0, CHITIN, col)
+        bug_legs(mut m, legs.view_of(), col.mul(0.9), CHITIN)
+        out.push(move m)
+    }
+    // A fly: mostly eyes, with two wings instead of four.
+    {
+        let m = Model.new("fly", "core"); let col = rgb(0x4A5058u32)
+        let legs = six(-0.13, 0.04, 0.17, 0.07, 0.24, 0.07, 0.013)
+        bug_bones(mut m, v(0.0, 0.27, -0.18), v(0.0, 0.25, 0.08), v(0.02, 0.29, -0.33), v(0.07, 0.35, -0.06), v(0.06, 0.29, 0.03), v(0.0, 0.25, -0.02), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.27, -0.06), v(0.135, 0.13, 0.155), 0.03, 0, CHITIN, col); c.egg(v(0.0, 0.25, 0.18), v(0.135, 0.115, 0.175), 0.02, 2, CHITIN, rgb(0x6A7064u32)); c.egg(v(0.0, 0.255, -0.27), v(0.095, 0.095, 0.065), 0.02, 1, CHITIN, rgb(0xB8B4A8u32))
+        c.limb(v(0.0, 0.20, -0.30), v(0.0, 0.12, -0.33), 0.022, 0.018, 0.01, 1, CHITIN, dark); c.egg(v(0.0, 0.105, -0.335), v(0.034, 0.014, 0.034), 0.01, 1, SKIN, dark)
+        m.sculpt(c, 0.0125, 2100u32)?
+        m.paint { p, n, q => if p.z < 0.08 && p.z > -0.19 && n.y > 0.1 && std.f32.sin(p.x * 95.0) > 0.45 { q.mul(0.35) } else if p.z > 0.08 && std.f32.sin(p.z * 58.0) > 0.55 { q.mul(0.45) } else { q } }
+        eyes(mut m, v(0.078, 0.285, -0.285), v(0.060, 0.078, 0.052), rgb(0xA8241Au32), 1)
+        for i in 0..14u64 { let x = (hash1(i.to_u32() + 5u32) - 0.5) * 0.20; let z = (hash1(i.to_u32() + 50u32) - 0.5) * 0.24 - 0.05; let y = 0.27 + 0.13 * std.f32.sqrt(std.f32.max(0.0, 1.0 - x * x / 0.0182 - (z + 0.06) * (z + 0.06) / 0.024)); m.tube(v(x, y - 0.01, z), v(x * 1.35, y + 0.055, z + 0.035), 0.0035, 0.0008, 4, CHITIN, dark); m.rigid(0) }
+        feelers(mut m, v(0.018, 0.30, -0.335), v(0.026, 0.30, -0.365), v(0.034, 0.25, -0.375), 0.010, 0.012, CHITIN, dark)
+        let w: Vec<bloodshot.Point2> = [bloodshot.pt2(0.0, 0.02), bloodshot.pt2(0.22, 0.06), bloodshot.pt2(0.44, 0.02), bloodshot.pt2(0.55, -0.09), bloodshot.pt2(0.50, -0.20), bloodshot.pt2(0.32, -0.25), bloodshot.pt2(0.12, -0.17), bloodshot.pt2(0.0, -0.05)]
+        wings(mut m, v(0.07, 0.35, -0.05), w.clone(), 5, GLASS) { p => let r = std.f32.abs(std.f32.sin((p.z + p.x * 0.35) * 46.0)); v(0.72, 0.76, 0.76).mul(0.55 + 0.45 * std.f32.smoothstep(0.0, 0.25, r)) }
+        for s in 0..2u64 { let k = side(s); m.tube(v(k * 0.09, 0.28, 0.04), v(k * 0.17, 0.27, 0.07), 0.004, 0.004, 5, CHITIN, white); m.rigid(7 + s); m.ball(v(k * 0.175, 0.27, 0.072), v(0.013, 0.013, 0.013), 1u32, CHITIN, white); m.rigid(7 + s) }
+        bug_legs(mut m, legs.view_of(), dark, CHITIN)
+        out.push(move m)
+    }
+    // A mosquito: a needle, and the legs to deliver it.
+    {
+        let m = Model.new("mosquito", "core"); let col = rgb(0x5A4A40u32)
+        let legs: Vec<Leg> = [Leg { hip: v(0.03, 0.42, -0.10), knee: v(0.20, 0.60, -0.28), foot: v(0.34, 0.0, -0.44), r: 0.007 }, Leg { hip: v(0.035, 0.42, -0.03), knee: v(0.27, 0.62, -0.02), foot: v(0.46, 0.0, 0.0), r: 0.007 }, Leg { hip: v(0.03, 0.42, 0.04), knee: v(0.20, 0.66, 0.26), foot: v(0.34, 0.0, 0.56), r: 0.007 }]
+        bug_bones(mut m, v(0.0, 0.44, -0.14), v(0.0, 0.44, 0.05), v(0.015, 0.45, -0.22), v(0.035, 0.51, -0.05), v(0.03, 0.49, 0.0), v(0.0, 0.45, -0.03), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.47, -0.05), v(0.062, 0.078, 0.095), 0.02, 0, CHITIN, col); c.egg(v(0.0, 0.42, -0.175), v(0.044, 0.044, 0.044), 0.012, 1, CHITIN, col.mul(0.7)); c.limb(v(0.0, 0.445, -0.10), v(0.0, 0.425, -0.16), 0.018, 0.018, 0.015, 1, CHITIN, col)
+        for i in 0..7u64 { let q = i.to_f32() / 7.0; let z = 0.05 + q * 0.42; c.egg(v(0.0, 0.445 - q * 0.10, z + 0.03), v(0.036 + 0.012 * std.f32.sin(q * 3.1), 0.036 + 0.012 * std.f32.sin(q * 3.1), 0.040), 0.010, 2, CHITIN, if i % 2 == 0 { col } else { rgb(0xD8D0C0u32) }) }
+        m.sculpt(c, 0.0085, 2000u32)?
+        m.taper([v(0.0, 0.41, -0.21), v(0.0, 0.33, -0.36), v(0.0, 0.23, -0.52)], 0.011, 0.003, 7, 8, CHITIN, dark); m.rigid(1)
+        eyes(mut m, v(0.030, 0.432, -0.190), v(0.026, 0.030, 0.026), rgb(0x2A5A48u32), 1)
+        feelers(mut m, v(0.014, 0.45, -0.21), v(0.06, 0.49, -0.30), v(0.10, 0.46, -0.38), 0.005, 0.0, CHITIN, dark)
+        for s in 0..2u64 { let k = side(s); for j in 0..7u64 { let q = 0.25 + j.to_f32() * 0.11; let p = v(k * (0.014 + 0.086 * q), 0.45 + 0.05 * std.f32.sin(q * 2.6), -0.21 - 0.17 * q); for d in 0..2u64 { m.tube(p, p.add(v(k * 0.030 * side(d), 0.016, -0.026)), 0.0022, 0.0006, 3, CHITIN, dark); m.rigid(3 + s) } } }
+        let w: Vec<bloodshot.Point2> = [bloodshot.pt2(0.0, 0.012), bloodshot.pt2(0.20, 0.045), bloodshot.pt2(0.44, 0.05), bloodshot.pt2(0.56, 0.0), bloodshot.pt2(0.48, -0.05), bloodshot.pt2(0.20, -0.055), bloodshot.pt2(0.0, -0.02)]
+        for q in 0..2u64 { let z = 1.0 - q.to_f32() * 0.6; wings(mut m, v(0.035, 0.52 - q.to_f32() * 0.02, -0.05 + q.to_f32() * 0.05), [bloodshot.pt2(p.x * z, p.y * z) for p in w], 5 + q * 2, GLASS) { p => v(0.70, 0.68, 0.62).mul(0.5 + 0.5 * std.f32.smoothstep(0.0, 0.3, std.f32.abs(std.f32.sin(p.z * 90.0)))) } }
+        bug_legs(mut m, legs.view_of(), col.mul(0.7), CHITIN)
+        out.push(move m)
+    }
+    // A flea: narrow as a coin on edge, with springs.
+    {
+        let m = Model.new("flea", "core"); let col = rgb(0x7A3018u32)
+        let legs: Vec<Leg> = [Leg { hip: v(0.06, 0.24, -0.24), knee: v(0.12, 0.20, -0.36), foot: v(0.15, 0.0, -0.40), r: 0.020 }, Leg { hip: v(0.07, 0.22, -0.10), knee: v(0.16, 0.22, -0.14), foot: v(0.19, 0.0, -0.10), r: 0.022 }, Leg { hip: v(0.08, 0.24, 0.02), knee: v(0.17, 0.44, -0.14), foot: v(0.20, 0.0, 0.34), r: 0.036 }]
+        bug_bones(mut m, v(0.0, 0.34, -0.26), v(0.0, 0.36, 0.08), v(0.02, 0.38, -0.40), v(0.03, 0.5, 0.0), v(0.03, 0.5, 0.0), v(0.0, 0.33, 0.0), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.33, -0.34), v(0.070, 0.105, 0.105), 0.02, 1, CHITIN, col.mul(0.9)); for s in 0..2u64 { let k = side(s); c.limb(v(k * 0.02, 0.25, -0.38), v(k * 0.012, 0.12, -0.42), 0.016, 0.005, 0.01, 1, CHITIN, dark) }
+        for i in 0..7u64 { let q = i.to_f32() / 6.0; let h = 0.15 + 0.10 * std.f32.sin(0.4 + q * 2.5); c.egg(v(0.0, 0.34 + 0.05 * std.f32.sin(q * 3.0), -0.22 + q * 0.54), v(h * 0.46, h, 0.075), 0.012, if q > 0.5 { 2 } else { 0 }, CHITIN, col.mul(if i % 2 == 0 { 1.0 } else { 0.72 })) }
+        m.sculpt(c, 0.0145, 2400u32)?
+        eyes(mut m, v(0.058, 0.36, -0.38), v(0.020, 0.024, 0.022), dark, 1)
+        for i in 0..18u64 { let q = (i / 2).to_f32() / 8.0; let k = side(i % 2); let h = 0.13 + 0.10 * std.f32.sin(0.4 + q * 2.5); let p = v(k * h * 0.30, 0.36 + h * 0.80, -0.20 + q * 0.50); m.tube(p, p.add(v(k * 0.02, 0.03, 0.085)), 0.005, 0.001, 4, CHITIN, dark); m.rigid(if q > 0.5 { 2 } else { 0 }) }
+        feelers(mut m, v(0.02, 0.41, -0.42), v(0.035, 0.44, -0.46), v(0.05, 0.42, -0.49), 0.010, 0.014, CHITIN, dark)
+        bug_legs(mut m, legs.view_of(), col.mul(0.85), CHITIN)
+        out.push(move m)
+    }
+    // A weevil: a nose with a beetle on the end.
+    {
+        let m = Model.new("weevil", "core"); let col = rgb(0x9A7248u32)
+        let legs = six(-0.16, 0.16, 0.20, 0.15, 0.24, 0.10, 0.026)
+        bug_bones(mut m, v(0.0, 0.28, -0.26), v(0.0, 0.3, 0.10), v(0.03, 0.30, -0.56), v(0.02, 0.48, -0.10), v(0.05, 0.42, -0.05), v(0.0, 0.26, 0.0), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.24, 0.10), v(0.23, 0.15, 0.31), 0.03, 0, CHITIN, dark); c.egg(v(0.0, 0.28, -0.19), v(0.165, 0.15, 0.14), 0.03, 0, CHITIN, col.mul(0.8)); c.egg(v(0.0, 0.29, -0.33), v(0.095, 0.09, 0.09), 0.025, 1, CHITIN, col.mul(0.7))
+        c.limb(v(0.0, 0.29, -0.38), v(0.0, 0.29, -0.56), 0.046, 0.034, 0.03, 1, CHITIN, col.mul(0.5)); c.limb(v(0.0, 0.29, -0.56), v(0.0, 0.17, -0.76), 0.034, 0.030, 0.02, 1, CHITIN, col.mul(0.45))
+        m.sculpt(c, 0.0155, 2600u32)?
+        shell(mut m, v(0.0, 0.23, 0.10), v(0.255, 0.25, 0.345), col) { p, q => let n = fbm(p.mul(16.0), 2u32); let r = std.f32.abs(std.f32.sin(p.x * 48.0)); if n > 0.14 { rgb(0xE4D0A4u32) } else { q.mul(0.62 + 0.38 * std.f32.smoothstep(0.0, 0.3, r)) } }
+        eyes(mut m, v(0.070, 0.33, -0.365), v(0.036, 0.040, 0.034), dark, 1)
+        feelers(mut m, v(0.035, 0.29, -0.55), v(0.15, 0.40, -0.56), v(0.20, 0.33, -0.72), 0.010, 0.022, CHITIN, dark)
+        bug_legs(mut m, legs.view_of(), col.mul(0.5), CHITIN)
+        out.push(move m)
+    }
+    // A tick, half way through dinner.
+    {
+        let m = Model.new("tick", "core"); let col = rgb(0x6A3A28u32)
+        let legs = eight(0.12, 0.16, 0.42, 0.46, 0.19, 0.022, -0.10)
+        bug_bones(mut m, v(0.0, 0.13, -0.28), v(0.0, 0.2, 0.02), v(0.04, 0.13, -0.36), v(0.05, 0.36, 0.0), v(0.05, 0.36, 0.0), v(0.0, 0.14, 0.0), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.21, 0.12), v(0.32, 0.17, 0.36), 0.03, 2, SKIN, rgb(0x9A5A50u32)); c.egg(v(0.0, 0.17, -0.15), v(0.20, 0.09, 0.15), 0.04, 0, CHITIN, col); c.egg(v(0.0, 0.13, -0.32), v(0.075, 0.045, 0.06), 0.02, 1, CHITIN, dark)
+        for s in 0..2u64 { let k = side(s); c.limb(v(k * 0.03, 0.12, -0.36), v(k * 0.035, 0.10, -0.44), 0.020, 0.014, 0.01, 1, CHITIN, dark) }
+        m.sculpt(c, 0.0165, 2000u32)?
+        m.paint { p, n, q => if n.y > 0.2 && p.z < 0.10 && v(p.x / 0.17, 0.0, (p.z + 0.05) / 0.17).length() < 1.0 { rgb(0xD8C8A8u32).mul(0.6 + 0.5 * std.f32.abs(fbm(p.mul(18.0), 2u32) * 2.0)) } else if p.z > 0.1 && std.f32.abs(std.f32.sin(std.f32.atan2(p.x, p.z + 0.1) * 7.0)) < 0.18 { q.mul(0.55) } else { q } }
+        eyes(mut m, v(0.055, 0.155, -0.335), v(0.016, 0.018, 0.016), rgb(0x0C0A0Cu32), 1)
+        bug_legs(mut m, legs.view_of(), col.mul(0.7), CHITIN)
+        out.push(move m)
+    }
+    // A pond strider: a splinter on stilts.
+    {
+        let m = Model.new("strider", "core"); let col = rgb(0x4E5648u32)
+        let legs: Vec<Leg> = [Leg { hip: v(0.03, 0.17, -0.26), knee: v(0.12, 0.17, -0.40), foot: v(0.14, 0.02, -0.54), r: 0.013 }, Leg { hip: v(0.04, 0.17, -0.06), knee: v(0.46, 0.34, -0.20), foot: v(0.86, 0.0, -0.52), r: 0.011 }, Leg { hip: v(0.04, 0.17, 0.0), knee: v(0.42, 0.32, 0.24), foot: v(0.74, 0.0, 0.66), r: 0.011 }]
+        bug_bones(mut m, v(0.0, 0.18, -0.30), v(0.0, 0.18, 0.12), v(0.02, 0.21, -0.42), v(0.02, 0.22, -0.1), v(0.02, 0.22, -0.1), v(0.0, 0.17, 0.0), legs.view_of())
+        let c = Clay {}
+        c.limb(v(0.0, 0.17, -0.28), v(0.0, 0.17, 0.12), 0.055, 0.058, 0.03, 0, CHITIN, col); c.limb(v(0.0, 0.17, 0.12), v(0.0, 0.175, 0.46), 0.054, 0.014, 0.03, 2, CHITIN, col.mul(0.75)); c.egg(v(0.0, 0.18, -0.36), v(0.050, 0.045, 0.060), 0.02, 1, CHITIN, col); c.limb(v(0.0, 0.16, -0.40), v(0.0, 0.10, -0.46), 0.015, 0.006, 0.01, 1, CHITIN, dark)
+        m.sculpt(c, 0.0105, 1700u32)?
+        m.paint { p, n, q => if n.y < -0.2 { rgb(0xD8DCD0u32) } else if std.f32.abs(p.x) < 0.008 { q.mul(1.8) } else { q } }
+        eyes(mut m, v(0.048, 0.195, -0.375), v(0.026, 0.027, 0.026), rgb(0x3A1814u32), 1)
+        feelers(mut m, v(0.018, 0.20, -0.41), v(0.06, 0.24, -0.52), v(0.10, 0.20, -0.66), 0.007, 0.0, CHITIN, dark)
+        bug_legs(mut m, legs.view_of(), col.mul(0.6), CHITIN)
+        out.push(move m)
+    }
+    // A cellar spider: mostly knees.
+    {
+        let m = Model.new("cellar", "core"); let col = rgb(0xB8A488u32)
+        let legs = eight(0.46, 0.05, 1.02, 1.18, 1.02, 0.009, -0.05)
+        bug_bones(mut m, v(0.0, 0.46, -0.10), v(0.0, 0.47, 0.03), v(0.02, 0.44, -0.16), v(0.02, 0.5, 0.0), v(0.02, 0.5, 0.0), v(0.0, 0.46, -0.03), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.46, -0.05), v(0.075, 0.045, 0.075), 0.02, 0, SKIN, col); c.egg(v(0.0, 0.465, -0.115), v(0.045, 0.036, 0.032), 0.02, 1, SKIN, col.mul(0.7)); c.limb(v(0.0, 0.465, 0.05), v(0.0, 0.455, 0.27), 0.062, 0.050, 0.03, 2, SKIN, col.mul(1.05)); c.egg(v(0.0, 0.452, 0.31), v(0.026, 0.024, 0.026), 0.02, 2, SKIN, col.mul(0.6))
+        for s in 0..2u64 { let k = side(s); c.limb(v(k * 0.024, 0.44, -0.135), v(k * 0.028, 0.39, -0.155), 0.012, 0.006, 0.01, 1, CHITIN, dark) }
+        m.sculpt(c, 0.0092, 1500u32)?
+        m.paint { p, n, q => if n.y > 0.2 && std.f32.abs(p.x) < 0.018 + 0.012 * std.f32.sin(p.z * 70.0) { q.mul(0.45) } else { q } }
+        for i in 0..3u64 { let q: [bloodshot.V3; 3] = [v(0.014, 0.488, -0.140), v(0.036, 0.482, -0.126), v(0.028, 0.498, -0.118)]; eyes(mut m, q[i], v(0.0105, 0.0105, 0.0105), rgb(0x0C0A0Cu32), 1) }
+        bug_legs(mut m, legs.view_of(), col.mul(0.8), CHITIN)
+        // Pale knees and dark joints, so the legs read against a wall.
+        for i in 0..4u64 { for s in 0..2u64 { let l = legs[i]; let p = v(l.knee.x * side(s), l.knee.y, l.knee.z); m.ball(p, v(0.017, 0.017, 0.017), 1u32, CHITIN, white); m.rigid(10 + i * 4 + s * 2) } }
+        out.push(move m)
+    }
+    // An earwig: long, low, and carrying tongs.
+    {
+        let m = Model.new("earwig", "core"); let col = rgb(0x7A3A1Au32)
+        let legs = six(-0.22, 0.02, 0.10, 0.06, 0.22, 0.07, 0.016)
+        bug_bones(mut m, v(0.0, 0.13, -0.32), v(0.0, 0.13, 0.05), v(0.04, 0.15, -0.44), v(0.02, 0.18, -0.16), v(0.02, 0.17, -0.14), v(0.0, 0.13, -0.05), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.13, -0.38), v(0.075, 0.055, 0.075), 0.02, 1, CHITIN, col.mul(1.1)); c.egg(v(0.0, 0.13, -0.24), v(0.088, 0.055, 0.085), 0.02, 0, CHITIN, col.mul(0.8)); c.egg(v(0.0, 0.12, -0.10), v(0.085, 0.055, 0.12), 0.02, 0, CHITIN, col)
+        for i in 0..7u64 { let q = i.to_f32() / 6.0; let r = 0.078 + 0.022 * std.f32.sin(q * 3.1); c.egg(v(0.0, 0.125, 0.04 + q * 0.40), v(r, r * 0.62, 0.048), 0.010, 2, CHITIN, col.mul(if i % 2 == 0 { 0.62 } else { 0.85 })) }
+        for s in 0..2u64 { let k = side(s); c.limb(v(k * 0.050, 0.125, 0.48), v(k * 0.105, 0.13, 0.62), 0.026, 0.022, 0.015, 2, CHITIN, rgb(0xC8783Au32)); c.limb(v(k * 0.105, 0.13, 0.62), v(k * 0.018, 0.14, 0.80), 0.022, 0.007, 0.012, 2, CHITIN, rgb(0xC8783Au32)) }
+        m.sculpt(c, 0.0118, 2600u32)?
+        shell(mut m, v(0.0, 0.135, -0.09), v(0.098, 0.062, 0.115), rgb(0xB0703Au32)) { p, q => if std.f32.abs(p.x) < 0.006 { q.mul(0.4) } else { q } }
+        eyes(mut m, v(0.062, 0.145, -0.405), v(0.020, 0.021, 0.020), dark, 1)
+        feelers(mut m, v(0.035, 0.145, -0.44), v(0.13, 0.24, -0.60), v(0.24, 0.17, -0.80), 0.009, 0.0, CHITIN, col)
+        bug_legs(mut m, legs.view_of(), rgb(0xC8903Au32), CHITIN)
+        out.push(move m)
+    }
+    // A silverfish: a drop of mercury with three tails.
+    {
+        let m = Model.new("silverfish", "core"); let col = rgb(0xA8B2BCu32)
+        let legs = six(-0.24, -0.02, 0.06, 0.09, 0.14, 0.03, 0.012)
+        bug_bones(mut m, v(0.0, 0.10, -0.32), v(0.0, 0.10, 0.08), v(0.04, 0.11, -0.42), v(0.02, 0.18, -0.16), v(0.02, 0.17, -0.14), v(0.0, 0.09, -0.05), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.09, -0.36), v(0.095, 0.05, 0.075), 0.02, 1, FOIL, col)
+        for i in 0..11u64 { let q = i.to_f32() / 10.0; let r = 0.142 * std.f32.pow(1.0 - q, 0.55) + 0.020; c.egg(v(0.0, 0.088, -0.27 + q * 0.66), v(r, r * 0.50, 0.052), 0.007, if q > 0.45 { 2 } else { 0 }, FOIL, col.mul(if i % 2 == 0 { 1.0 } else { 0.70 })) }
+        m.sculpt(c, 0.0112, 2400u32)?
+        for i in 0..3u64 { let k = i.to_f32() - 1.0; m.taper([v(k * 0.012, 0.088, 0.40), v(k * 0.09, 0.095, 0.56), v(k * 0.24, 0.06, 0.76 - std.f32.abs(k) * 0.10)], 0.010, 0.002, 6, 9, CHITIN, rgb(0x8A8478u32)); m.rigid(2) }
+        eyes(mut m, v(0.072, 0.105, -0.385), v(0.017, 0.018, 0.018), dark, 1)
+        feelers(mut m, v(0.035, 0.105, -0.42), v(0.16, 0.15, -0.58), v(0.34, 0.08, -0.74), 0.009, 0.0, CHITIN, rgb(0x8A8478u32))
+        bug_legs(mut m, legs.view_of(), rgb(0x9A9488u32), CHITIN)
+        out.push(move m)
+    }
+    // A firefly: a slim beetle with a lamp in its tail.
+    {
+        let m = Model.new("firefly", "core"); let col = rgb(0x3A2E28u32)
+        let legs = six(-0.18, 0.08, 0.16, 0.08, 0.22, 0.07, 0.017)
+        bug_bones(mut m, v(0.0, 0.20, -0.28), v(0.0, 0.19, 0.12), v(0.04, 0.22, -0.40), v(0.02, 0.28, -0.15), v(0.03, 0.26, -0.10), v(0.0, 0.18, 0.0), legs.view_of())
+        let c = Clay {}
+        c.limb(v(0.0, 0.18, -0.15), v(0.0, 0.18, 0.16), 0.105, 0.10, 0.03, 0, CHITIN, dark); c.egg(v(0.0, 0.20, -0.26), v(0.145, 0.055, 0.12), 0.02, 0, CHITIN, rgb(0xE07A48u32)); c.egg(v(0.0, 0.185, -0.36), v(0.075, 0.05, 0.05), 0.02, 1, CHITIN, dark)
+        for i in 0..3u64 { let q = i.to_f32() / 2.0; let r = 0.105 - q * 0.028; c.egg(v(0.0, 0.165, 0.24 + q * 0.19), v(r, r * 0.80, 0.072), 0.012, 2, GLOW, rgb(0xE8F06Au32)) }
+        m.sculpt(c, 0.0135, 2200u32)?
+        m.paint { p, n, q => if p.z < -0.17 && n.y > 0.4 && v(p.x, 0.0, (p.z + 0.27) * 0.8).length() < 0.035 { rgb(0x2A1814u32) } else { q } }
+        shell(mut m, v(0.0, 0.175, 0.06), v(0.135, 0.105, 0.265), col) { p, q => if std.f32.abs(p.x) > 0.108 || std.f32.abs(p.x) < 0.010 { rgb(0xD8B860u32) } else { q } }
+        eyes(mut m, v(0.060, 0.195, -0.385), v(0.030, 0.032, 0.028), dark, 1)
+        feelers(mut m, v(0.03, 0.21, -0.40), v(0.10, 0.28, -0.50), v(0.17, 0.27, -0.64), 0.012, 0.0, CHITIN, dark)
+        bug_legs(mut m, legs.view_of(), dark, CHITIN)
+        out.push(move m)
+    }
+    // A tin soldier: a clockwork beetle in full dress, with a bearskin hat and a key in its back.
+    {
+        let m = Model.new("tinsoldier", "core"); let red = rgb(0xC02420u32); let brass = rgb(0xD0A048u32); let blue = rgb(0x24386Au32)
+        let legs = six(-0.17, 0.17, 0.20, 0.15, 0.22, 0.10, 0.024)
+        bug_bones(mut m, v(0.0, 0.30, -0.24), v(0.0, 0.28, 0.12), v(0.05, 0.34, -0.38), v(0.02, 0.46, -0.10), v(0.05, 0.40, -0.05), v(0.0, 0.25, 0.0), legs.view_of())
+        m.lathe([prof(0.0, -0.27), prof(0.13, -0.26), prof(0.195, -0.20), prof(0.215, -0.08), prof(0.215, 0.10), prof(0.19, 0.22), prof(0.12, 0.28), prof(0.0, 0.285)], 22u32, turned(v(0.0, 0.29, 0.04), 0.0, 90.0, 0.0), METAL, red); m.rigid(0)
+        m.paint { p, n, q => if std.f32.abs(p.y - 0.29) < 0.014 { brass } else if n.z < -0.5 && p.y > 0.29 { white } else if p.y < 0.24 { blue } else { q } }
+        // White cross-belts, a row of buttons, and the seam where the two halves were pressed together.
+        for s in 0..2u64 { let k = side(s); m.wire([v(k * 0.16, 0.43, -0.10), v(k * 0.04, 0.51, 0.02), v(k * -0.13, 0.46, 0.14)], 0.014, 5, 10, PAPER, white); m.rigid(0) }
+        for i in 0..4u64 { m.ball(v(0.0, 0.505 - 0.012 * i.to_f32() * i.to_f32() * 0.5, -0.06 - i.to_f32() * 0.045), v(0.017, 0.012, 0.017), 1u32, METAL, brass); m.rigid(0) }
+        m.ball(v(0.0, 0.33, -0.31), v(0.105, 0.105, 0.10), 2u32, METAL, rgb(0xE8B898u32)); m.rigid(1)
+        m.paint { p, _n, q => if v(std.f32.abs(p.x) - 0.062, p.y - 0.305, (p.z + 0.385) * 0.7).length() < 0.026 { rgb(0xE07060u32) } else if p.y < 0.275 && p.z < -0.36 { dark } else { q } }
+        m.ball(v(0.0, 0.50, -0.29), v(0.105, 0.145, 0.105), 2u32, FUR, rgb(0x1A1818u32)); m.rigid(1); m.wire([v(-0.10, 0.40, -0.33), v(0.0, 0.245, -0.415), v(0.10, 0.40, -0.33)], 0.008, 5, 12, METAL, brass); m.rigid(1); m.taper([v(0.10, 0.44, -0.30), v(0.125, 0.55, -0.29), v(0.11, 0.66, -0.28)], 0.020, 0.006, 6, 6, FUR, white); m.rigid(1)
+        eyes(mut m, v(0.044, 0.352, -0.392), v(0.018, 0.022, 0.014), dark, 1)
+        // The key.
+        m.tube(v(0.0, 0.40, 0.30), v(0.0, 0.44, 0.44), 0.015, 0.015, 8, METAL, brass); m.rigid(2); for s in 0..2u64 { let hoop: Vec<bloodshot.V3> = []; for i in 0..15u64 { let a = i.to_f32() / 14.0 * 6.2832; hoop.push(v(side(s) * 0.058 + std.f32.cos(a) * 0.048, 0.455 + std.f32.sin(a) * 0.048, 0.465)) }; m.wire(hoop, 0.015, 6, 18, METAL, brass); m.rigid(2) }
+        bug_legs(mut m, legs.view_of(), blue, METAL)
+        for l in legs { for s in 0..2u64 { let p = v(l.foot.x * side(s), 0.022, l.foot.z); let i = m.parts.len(); let _ = i; m.ball(p, v(0.036, 0.024, 0.048), 1u32, METAL, dark); let row: u64 = if l.hip.z < -0.1 { 0 } else if l.hip.z < 0.1 { 1 } else { 2 }; m.rigid(10 + row * 4 + s * 2) } }
+        out.push(move m)
+    }
+    // A dust mite: a cushion with opinions.
+    {
+        let m = Model.new("mite", "core"); let col = rgb(0xE8D4C4u32)
+        let legs = eight(0.10, 0.20, 0.34, 0.38, 0.13, 0.034, -0.04)
+        bug_bones(mut m, v(0.0, 0.17, -0.24), v(0.0, 0.24, 0.06), v(0.04, 0.14, -0.36), v(0.05, 0.36, 0.0), v(0.05, 0.36, 0.0), v(0.0, 0.18, 0.0), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.25, 0.08), v(0.30, 0.235, 0.33), 0.06, 2, SKIN, col); c.egg(v(0.0, 0.20, -0.16), v(0.21, 0.155, 0.16), 0.06, 0, SKIN, col); c.egg(v(0.0, 0.15, -0.31), v(0.085, 0.07, 0.075), 0.03, 1, SKIN, rgb(0xC89880u32))
+        for s in 0..2u64 { let k = side(s); c.limb(v(k * 0.035, 0.13, -0.36), v(k * 0.03, 0.10, -0.42), 0.030, 0.018, 0.012, 1, SKIN, rgb(0xB07A64u32)) }
+        m.sculpt(c, 0.0175, 2100u32)?
+        m.paint { p, _n, q => q.mul(0.80 + 0.20 * std.f32.sin(p.z * 74.0 + fbm(p.mul(9.0), 2u32) * 3.0)) }
+        for i in 0..16u64 { let a = hash1(i.to_u32() + 9u32) * 6.28; let e = 0.3 + hash1(i.to_u32() + 90u32) * 0.9; let d = v(std.f32.cos(a) * std.f32.cos(e), std.f32.sin(e), std.f32.sin(a) * std.f32.cos(e)); let p = v(d.x * 0.29, 0.25 + d.y * 0.22, 0.08 + d.z * 0.31); m.taper([p, p.add(d.mul(0.11)), p.add(v(d.x * 0.20, d.y * 0.12, d.z * 0.20 + 0.05))], 0.0055, 0.001, 4, 5, FUR, white); m.rigid(2) }
+        eyes(mut m, v(0.050, 0.185, -0.355), v(0.019, 0.021, 0.018), dark, 1)
+        bug_legs(mut m, legs.view_of(), rgb(0xC89880u32), SKIN)
+        out.push(move m)
+    }
+    // A lintling: whatever was in the filter, sitting up. One button, one bead, and pins for legs.
+    {
+        let m = Model.new("lintling", "core"); let grey = rgb(0xB8B4C0u32)
+        let legs: Vec<Leg> = [Leg { hip: v(0.13, 0.20, -0.14), knee: v(0.27, 0.27, -0.24), foot: v(0.30, 0.0, -0.32), r: 0.013 }, Leg { hip: v(0.15, 0.19, 0.04), knee: v(0.31, 0.27, 0.05), foot: v(0.37, 0.0, 0.06), r: 0.013 }, Leg { hip: v(0.13, 0.20, 0.18), knee: v(0.27, 0.27, 0.30), foot: v(0.31, 0.0, 0.40), r: 0.013 }]
+        bug_bones(mut m, v(0.0, 0.30, -0.16), v(0.0, 0.28, 0.12), v(0.05, 0.42, -0.26), v(0.05, 0.4, 0.0), v(0.05, 0.4, 0.0), v(0.0, 0.26, 0.0), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.29, 0.04), v(0.24, 0.20, 0.26), 0.05, 0, FUR, grey); c.egg(v(0.05, 0.33, -0.22), v(0.18, 0.16, 0.14), 0.05, 1, FUR, grey.mul(1.05))
+        for i in 0..9u64 { let a = i.to_f32() * 2.4; let y = 0.24 + hash1(i.to_u32() + 3u32) * 0.24; c.egg(v(std.f32.cos(a) * 0.19, y, 0.05 + std.f32.sin(a) * 0.21), v(0.075, 0.07, 0.075), 0.03, if std.f32.sin(a) > 0.2 { 2 } else { 0 }, FUR, grey.mul(0.75 + 0.35 * hash1(i.to_u32() + 30u32))) }
+        m.sculpt(c, 0.0185, 2300u32)?
+        m.paint { p, _n, q => let n = fbm(p.mul(9.0), 2u32); if n > 0.20 { rgb(0x7088C0u32) } else if n < -0.22 { rgb(0xC87888u32) } else { q } }
+        // Its face is what it found.
+        m.lathe([prof(0.0, -0.010), prof(0.062, -0.010), prof(0.066, 0.004), prof(0.056, 0.012), prof(0.050, 0.006), prof(0.0, 0.006)], 20u32, turned(v(-0.045, 0.37, -0.350), 0.0, -90.0, 0.0), PLASTIC, rgb(0xE0B030u32)); m.rigid(1); for i in 0..4u64 { let x = (i % 2).to_f32() * 0.030 - 0.015; let y = (i / 2).to_f32() * 0.030 - 0.015; m.ball(v(-0.045 + x, 0.37 + y, -0.362), v(0.0075, 0.0075, 0.004), 1u32, PLASTIC, dark); m.rigid(1) }
+        m.ball(v(0.125, 0.38, -0.335), v(0.034, 0.034, 0.034), 2u32, GLASS, rgb(0x70C8E8u32)); m.rigid(1); m.ball(v(0.130, 0.385, -0.365), v(0.012, 0.012, 0.010), 1u32, CHITIN, dark); m.rigid(1)
+        m.wire([v(0.0, 0.40, 0.24), v(0.10, 0.52, 0.34), v(-0.04, 0.46, 0.46), v(0.06, 0.30, 0.56), v(0.0, 0.16, 0.62)], 0.008, 5, 30, KNIT, rgb(0xC83C3Cu32)); m.rigid(2)
+        bug_legs(mut m, legs.view_of(), rgb(0xC8CCD4u32), METAL)
+        out.push(move m)
+    }
+    // A diving beetle: a smooth green hull, gold-edged, with oars.
+    {
+        let m = Model.new("diver", "core"); let col = rgb(0x2A4A34u32); let gold = rgb(0xD0A838u32)
+        let legs: Vec<Leg> = [Leg { hip: v(0.14, 0.14, -0.24), knee: v(0.26, 0.17, -0.32), foot: v(0.32, 0.0, -0.40), r: 0.022 }, Leg { hip: v(0.17, 0.13, -0.10), knee: v(0.31, 0.17, -0.12), foot: v(0.39, 0.0, -0.12), r: 0.022 }, Leg { hip: v(0.16, 0.13, 0.08), knee: v(0.36, 0.20, 0.16), foot: v(0.58, 0.02, 0.40), r: 0.032 }]
+        bug_bones(mut m, v(0.0, 0.17, -0.34), v(0.0, 0.17, 0.14), v(0.05, 0.19, -0.46), v(0.02, 0.34, -0.18), v(0.05, 0.30, -0.12), v(0.0, 0.16, 0.0), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.15, 0.06), v(0.26, 0.11, 0.42), 0.03, 0, CHITIN, rgb(0xB88838u32)); c.egg(v(0.0, 0.18, -0.28), v(0.215, 0.095, 0.12), 0.03, 0, CHITIN, col.mul(0.9)); c.egg(v(0.0, 0.165, -0.40), v(0.135, 0.075, 0.085), 0.02, 1, CHITIN, col)
+        for s in 0..2u64 { let k = side(s); c.limb(v(k * 0.05, 0.14, -0.46), v(k * 0.015, 0.13, -0.52), 0.024, 0.008, 0.01, 1, CHITIN, dark) }
+        m.sculpt(c, 0.0165, 2400u32)?
+        shell(mut m, v(0.0, 0.155, 0.07), v(0.285, 0.165, 0.455), col) { p, q => let r = v(p.x / 0.285, 0.0, (p.z - 0.07) / 0.455).length(); if r > 0.90 { gold } else if r > 0.86 { dark } else { q.mul(0.85 + 0.15 * std.f32.sin(p.x * 80.0)) } }
+        eyes(mut m, v(0.105, 0.19, -0.425), v(0.038, 0.036, 0.036), dark, 1)
+        feelers(mut m, v(0.05, 0.18, -0.46), v(0.15, 0.22, -0.56), v(0.25, 0.18, -0.68), 0.009, 0.0, CHITIN, gold)
+        bug_legs(mut m, legs.view_of(), gold.mul(0.7), CHITIN)
+        for s in 0..2u64 { let k = side(s); for j in 0..9u64 { let q = j.to_f32() / 8.0; let p = v(k * (0.38 + 0.19 * q), 0.18 - 0.14 * q, 0.18 + 0.21 * q); m.tube(p, p.add(v(k * 0.05, -0.02, 0.13)), 0.006, 0.0015, 4, FUR, gold); m.rigid(19 - 1 + s * 2) } }
+        out.push(move m)
+    }
+    // A swallowtail: tiger stripes and two long tails.
+    {
+        let m = Model.new("swallowtail", "core"); let body = rgb(0x2A2622u32); let y = rgb(0xF0C83Cu32)
+        let legs = six(-0.06, 0.06, 0.17, 0.03, 0.13, 0.03, 0.010)
+        bug_bones(mut m, v(0.0, 0.22, -0.11), v(0.0, 0.20, 0.10), v(0.02, 0.26, -0.20), v(0.03, 0.25, -0.05), v(0.03, 0.24, 0.05), v(0.0, 0.2, 0.0), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.21, 0.0), v(0.055, 0.062, 0.11), 0.02, 0, FUR, body); c.egg(v(0.0, 0.225, -0.15), v(0.045, 0.045, 0.045), 0.015, 1, FUR, body); c.limb(v(0.0, 0.20, 0.10), v(0.0, 0.17, 0.33), 0.040, 0.020, 0.02, 2, FUR, y)
+        m.sculpt(c, 0.0095, 1300u32)?
+        m.paint { p, _n, q => if p.z > 0.09 && std.f32.abs(p.x) < 0.012 { body } else { q } }
+        eyes(mut m, v(0.036, 0.235, -0.175), v(0.020, 0.024, 0.020), dark, 1)
+        feelers(mut m, v(0.018, 0.26, -0.18), v(0.09, 0.36, -0.28), v(0.17, 0.38, -0.38), 0.006, 0.016, FUR, body)
+        let fore: Vec<bloodshot.Point2> = [bloodshot.pt2(0.0, 0.05), bloodshot.pt2(0.24, 0.28), bloodshot.pt2(0.52, 0.48), bloodshot.pt2(0.80, 0.54), bloodshot.pt2(0.86, 0.44), bloodshot.pt2(0.74, 0.20), bloodshot.pt2(0.60, 0.0), bloodshot.pt2(0.30, -0.10), bloodshot.pt2(0.0, -0.06)]
+        let hind: Vec<bloodshot.Point2> = [bloodshot.pt2(0.0, 0.05), bloodshot.pt2(0.26, 0.09), bloodshot.pt2(0.46, 0.0), bloodshot.pt2(0.52, -0.16), bloodshot.pt2(0.47, -0.32), bloodshot.pt2(0.405, -0.42), bloodshot.pt2(0.395, -0.78), bloodshot.pt2(0.345, -0.80), bloodshot.pt2(0.325, -0.46), bloodshot.pt2(0.22, -0.42), bloodshot.pt2(0.10, -0.36), bloodshot.pt2(0.04, -0.18)]
+        wings(mut m, v(0.03, 0.25, -0.05), fore.clone(), 5, LEAF) { p => let r = std.f32.sqrt(p.x * p.x + p.z * p.z); let stripe = std.f32.sin((p.x * 0.9 + p.z * 0.35) * 27.0) > 0.62 && p.z < -0.10; if r > 0.70 && r < 0.76 { y } else if r > 0.66 || stripe { body } else { y.mul(0.8 + 0.2 * std.f32.smoothstep(0.0, 0.3, r)) } }
+        wings(mut m, v(0.03, 0.24, 0.05), hind.clone(), 7, LEAF) { p => let r = std.f32.sqrt(p.x * p.x * 1.1 + p.z * p.z); let eye = v(p.x - 0.20, 0.0, p.z - 0.33).length(); if eye < 0.035 { rgb(0xD84028u32) } else if r > 0.36 && r < 0.42 && p.z > 0.0 { rgb(0x5080C8u32) } else if r > 0.33 { body } else { y } }
+        bug_legs(mut m, legs.view_of(), body, CHITIN)
+        out.push(move m)
+    }
+    // A camouflaged spider that turns its tail into a fan when it wants to be looked at.
+    {
+        let m = Model.new("peacock", "core"); let col = rgb(0x4A3E38u32)
+        let legs: Vec<Leg> = []
+        for i in 0..4u64 { let a = 0.55 + i.to_f32() * 0.66; let s = std.f32.sin(a); let c = -std.f32.cos(a); let far: f32 = if i == 2 { 0.52 } else { 0.40 }; legs.push(Leg { hip: v(0.10 * s + 0.02, 0.28, -0.10 + 0.10 * c), knee: v(far * 0.52 * s + 0.05, 0.38, -0.10 + far * 0.52 * c), foot: v(far * s + 0.05, 0.0, -0.10 + far * c), r: 0.030 }) }
+        bug_bones(mut m, v(0.0, 0.28, -0.16), v(0.0, 0.30, 0.04), v(0.05, 0.26, -0.26), v(0.05, 0.36, 0.0), v(0.05, 0.36, 0.0), v(0.0, 0.28, -0.08), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.29, -0.11), v(0.135, 0.10, 0.15), 0.03, 0, FUR, col); c.egg(v(0.0, 0.30, -0.21), v(0.115, 0.09, 0.08), 0.03, 1, FUR, col.mul(1.2)); c.egg(v(0.0, 0.33, 0.12), v(0.10, 0.10, 0.12), 0.03, 2, FUR, col)
+        for s in 0..2u64 { let k = side(s); c.limb(v(k * 0.05, 0.24, -0.27), v(k * 0.055, 0.17, -0.29), 0.036, 0.024, 0.015, 1, FUR, white) }
+        m.sculpt(c, 0.0140, 2300u32)?
+        m.paint { p, n, q => if p.z < 0.0 && n.y > 0.2 && std.f32.abs(std.f32.abs(p.x) - 0.045) < 0.014 { rgb(0xD84830u32) } else { q } }
+        // The fan stands up behind, painted on the side that faces you.
+        let disc: Vec<bloodshot.Profile3D> = []; for i in 0..14u64 { disc.push(prof(i.to_f32() * 0.018, 0.010 - i.to_f32() * 0.0006)) }; disc.push(prof(0.234, -0.006)); disc.push(prof(0.0, -0.010))
+        m.lathe(disc, 48u32, turned(v(0.0, 0.50, 0.17), 0.0, -82.0, 0.0), FUR, white); m.rigid(2)
+        m.paint { p, _n, _q => let x = std.f32.abs(p.x); let w = p.y - 0.50; let r = v(x, w, 0.0).length(); if r > 0.205 { rgb(0xF0A030u32) } else if x < 0.022 { rgb(0x2868C8u32) } else if v(x - 0.10, w - 0.03, 0.0).length() < 0.050 { rgb(0x20B0A0u32) } else if std.f32.sin(w * 62.0 + x * 20.0) > 0.0 { rgb(0xE03828u32) } else { rgb(0x2868C8u32) } }
+        for i in 0..4u64 { let q: [bloodshot.V3; 4] = [v(0.038, 0.325, -0.283), v(0.090, 0.335, -0.262), v(0.055, 0.365, -0.245), v(0.030, 0.378, -0.225)]; let r: f32 = if i == 0 { 0.040 } else { 0.016 }; eyes(mut m, q[i], v(r, r, r), rgb(0x0C1A1Cu32), 1) }
+        bug_legs(mut m, legs.view_of(), col.mul(0.9), FUR)
+        out.push(move m)
+    }
+    // A queen ant: a small worried front half, and the whole future of the hill behind it.
+    {
+        let m = Model.new("queen", "core"); let col = rgb(0x8A3420u32)
+        let legs = six(-0.27, -0.05, 0.25, 0.07, 0.30, 0.18, 0.020)
+        bug_bones(mut m, v(0.0, 0.31, -0.33), v(0.0, 0.29, 0.02), v(0.045, 0.38, -0.50), v(0.05, 0.38, -0.12), v(0.05, 0.38, -0.08), v(0.0, 0.28, -0.12), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.30, -0.18), v(0.105, 0.115, 0.15), 0.03, 0, CHITIN, col); c.egg(v(0.0, 0.31, -0.42), v(0.115, 0.10, 0.10), 0.02, 1, CHITIN, col.mul(1.2)); c.limb(v(0.0, 0.31, -0.34), v(0.0, 0.30, -0.28), 0.036, 0.036, 0.02, 1, CHITIN, col); c.egg(v(0.0, 0.28, -0.01), v(0.038, 0.055, 0.04), 0.02, 2, CHITIN, col)
+        for i in 0..6u64 { let q = i.to_f32() / 5.0; let r = 0.12 + 0.105 * std.f32.sin(0.35 + q * 2.4); c.egg(v(0.0, 0.27, 0.10 + q * 0.46), v(r, r * 0.94, 0.095), 0.018, 2, SKIN, rgb(0xE0B890u32)) }
+        for s in 0..2u64 { let k = side(s); c.limb(v(k * 0.065, 0.27, -0.50), v(k * 0.05, 0.255, -0.57), 0.024, 0.018, 0.01, 1, CHITIN, col.mul(0.5)); c.limb(v(k * 0.05, 0.255, -0.57), v(k * 0.006, 0.255, -0.60), 0.018, 0.007, 0.01, 1, CHITIN, col.mul(0.4)) }
+        m.sculpt(c, 0.0155, 3600u32)?
+        m.paint { p, n, q => if p.z > 0.05 && n.y > 0.0 && std.f32.sin((p.z - 0.10) / 0.092 * 6.2832) > 0.55 { col.mul(0.7) } else { q } }
+        for i in 0..5u64 { let a = -0.9 + i.to_f32() * 0.45; m.taper([v(std.f32.sin(a) * 0.07, 0.395, -0.40), v(std.f32.sin(a) * 0.095, 0.47 + 0.03 * std.f32.cos(a), -0.395)], 0.016, 0.003, 6, 4, METAL, rgb(0xE8B838u32)); m.rigid(1) }
+        eyes(mut m, v(0.088, 0.335, -0.465), v(0.030, 0.038, 0.032), dark, 1)
+        feelers(mut m, v(0.045, 0.38, -0.49), v(0.13, 0.50, -0.55), v(0.17, 0.42, -0.72), 0.012, 0.0, CHITIN, col)
+        for s in 0..2u64 { let k = side(s); m.add(blade_mesh(0.16, 0.09, 0.02, 0.0, 0.8, 4), turned(v(k * 0.08, 0.40, -0.14), 180.0 - k * 34.0, 14.0, k * 20.0), GLASS, rgb(0xC8B080u32)); m.rigid(5 + s) }
+        bug_legs(mut m, legs.view_of(), col.mul(0.8), CHITIN)
+        out.push(move m)
+    }
+    // A rhinoceros beetle.
+    {
+        let m = Model.new("rhino", "core"); let col = rgb(0x5A2A18u32)
+        let legs = six(-0.20, 0.16, 0.20, 0.17, 0.30, 0.12, 0.036)
+        bug_bones(mut m, v(0.0, 0.24, -0.33), v(0.0, 0.25, 0.10), v(0.08, 0.27, -0.46), v(0.02, 0.42, -0.12), v(0.05, 0.38, -0.05), v(0.0, 0.24, 0.0), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.22, 0.10), v(0.27, 0.14, 0.37), 0.03, 0, CHITIN, dark); c.egg(v(0.0, 0.28, -0.24), v(0.245, 0.18, 0.16), 0.03, 0, CHITIN, col.mul(0.9)); c.egg(v(0.0, 0.22, -0.40), v(0.125, 0.09, 0.10), 0.02, 1, CHITIN, col.mul(0.6))
+        c.limb(v(0.0, 0.25, -0.46), v(0.0, 0.36, -0.66), 0.058, 0.042, 0.03, 1, CHITIN, col); c.limb(v(0.0, 0.36, -0.66), v(0.0, 0.62, -0.72), 0.042, 0.026, 0.02, 1, CHITIN, col.mul(1.2)); for s in 0..2u64 { let k = side(s); c.limb(v(0.0, 0.60, -0.72), v(k * 0.075, 0.70, -0.70), 0.026, 0.010, 0.015, 1, CHITIN, col.mul(1.3)) }
+        c.limb(v(0.0, 0.42, -0.28), v(0.0, 0.52, -0.42), 0.046, 0.016, 0.03, 0, CHITIN, col.mul(1.2))
+        m.sculpt(c, 0.0175, 3200u32)?
+        shell(mut m, v(0.0, 0.22, 0.11), v(0.295, 0.245, 0.415), col) { p, q => q.mul(0.85 + 0.15 * std.f32.smoothstep(0.0, 0.02, std.f32.abs(p.x) - 0.004)) }
+        eyes(mut m, v(0.108, 0.255, -0.42), v(0.030, 0.032, 0.030), dark, 1)
+        feelers(mut m, v(0.08, 0.23, -0.47), v(0.18, 0.25, -0.54), v(0.24, 0.22, -0.62), 0.013, 0.030, CHITIN, dark)
+        bug_legs(mut m, legs.view_of(), col.mul(0.6), CHITIN)
+        out.push(move m)
+    }
+    // A toad: a boulder, warts and all, that has been sitting there the whole time.
+    {
+        let m = Model.new("toad", "core"); let col = rgb(0x7A6440u32)
+        let legs: Vec<Leg> = [Leg { hip: v(0.19, 0.17, -0.14), knee: v(0.32, 0.15, -0.10), foot: v(0.27, 0.0, -0.26), r: 0.055 }, Leg { hip: v(0.17, 0.13, 0.20), knee: v(0.38, 0.17, 0.02), foot: v(0.38, 0.0, 0.18), r: 0.075 }]
+        bug_bones(mut m, v(0.0, 0.24, -0.20), v(0.0, 0.16, 0.32), v(0.05, 0.3, -0.3), v(0.05, 0.4, 0.0), v(0.05, 0.4, 0.0), v(0.0, 0.19, 0.0), legs.view_of())
+        let c = Clay {}
+        c.egg(v(0.0, 0.20, 0.10), v(0.28, 0.18, 0.28), 0.08, 0, SKIN, col); c.egg(v(0.0, 0.24, -0.20), v(0.255, 0.135, 0.17), 0.08, 1, SKIN, col); c.egg(v(0.0, 0.11, -0.10), v(0.23, 0.10, 0.27), 0.06, 0, SKIN, rgb(0xD8CCA0u32)); c.egg(v(0.0, 0.14, -0.24), v(0.19, 0.075, 0.12), 0.05, 1, SKIN, rgb(0xD8CCA0u32))
+        for s in 0..2u64 { let k = side(s); c.egg(v(k * 0.135, 0.355, -0.21), v(0.075, 0.062, 0.075), 0.03, 1, SKIN, col.mul(0.9)); c.egg(v(k * 0.19, 0.325, -0.05), v(0.055, 0.042, 0.105), 0.03, 0, SKIN, col.mul(1.25)) }
+        for i in 0..34u64 { let a = hash1(i.to_u32() + 11u32) * 6.283; let r = std.f32.sqrt(hash1(i.to_u32() + 111u32)) * 0.90; let x = std.f32.cos(a) * r; let z = std.f32.sin(a) * r; let y = 0.20 + 0.18 * std.f32.sqrt(std.f32.max(0.02, 1.0 - r * r)); let q = 0.015 + 0.017 * hash1(i.to_u32() + 211u32); c.egg(v(x * 0.27, y, 0.10 + z * 0.27), v(q, q * 0.8, q), 0.012, 0, SKIN, col.mul(1.45)) }
+        for i in 0..2u64 { let l = legs[i]; for s in 0..2u64 { let k = side(s); let b = 9 + i * 4 + s * 2
+            c.limb(v(l.hip.x * k, l.hip.y, l.hip.z), v(l.knee.x * k, l.knee.y, l.knee.z), l.r * 1.4, l.r, 0.03, b, SKIN, col); c.limb(v(l.knee.x * k, l.knee.y, l.knee.z), v(l.foot.x * k, l.r * 0.5, l.foot.z + 0.03), l.r, l.r * 0.6, 0.025, b + 1, SKIN, col)
+            for t in 0..4u64 { let d = (t.to_f32() - 1.5) * 0.42; c.limb(v(l.foot.x * k, l.r * 0.35, l.foot.z), v(l.foot.x * k + std.f32.sin(d) * l.r * 2.1, 0.012, l.foot.z - std.f32.cos(d) * l.r * 2.1), l.r * 0.36, l.r * 0.24, 0.015, b + 1, SKIN, col.mul(1.2)) } } }
+        m.sculpt(c, 0.0150, 5600u32)?
+        m.paint { p, n, q => let f = fbm(p.mul(7.0), 2u32); if std.f32.abs(p.x) < 0.012 && n.y > 0.3 && p.y > 0.25 { rgb(0xC8B070u32) } else if n.y > 0.0 && f > 0.12 { q.mul(0.52) } else if p.z < -0.30 && std.f32.abs(p.y - 0.205 - p.x * p.x * 0.6) < 0.007 { dark } else { q } }
+        eyes(mut m, v(0.168, 0.368, -0.235), v(0.042, 0.042, 0.042), rgb(0xD08A28u32), 1); for s in 0..2u64 { let k = side(s); m.ball(v(k * 0.190, 0.370, -0.262), v(0.024, 0.011, 0.020), 1u32, CHITIN, dark); m.rigid(1) }
+        out.push(move m)
+    }
+    // A millipede: a train of polished rings.
+    {
+        let m = Model.new("millipede", "core"); let n: u64 = 12; let step: f32 = 1.0 / 12.0; let y: f32 = 0.072; let col = rgb(0x4A3A38u32)
+        for i in 0..n { let _ = m.joint(i.to_i32() - 1i32, v(0.0, y, -0.5 + i.to_f32() * step)) }
+        let c = Clay {}
+        for i in 0..n { let z = -0.5 + (i.to_f32() + 0.45) * step; let r: f32 = if i == 0 { 0.050 } else if i == 11 { 0.040 } else { 0.056 }
+            for j in 0..3u64 { let w = z + (j.to_f32() - 1.0) * step * 0.33; c.egg(v(0.0, y, w), v(r, r, step * 0.21), 0.004, i, CHITIN, if i == 0 { col.mul(1.5) } else if j == 1 { col } else { rgb(0xC87838u32) }) } }
+        m.sculpt(c, 0.0070, 4200u32)?
+        for i in 0..n { let z = -0.5 + (i.to_f32() + 0.45) * step; for s in 0..2u64 { let k = side(s); let b = m.joint(i.to_i32(), v(k * 0.03, y - 0.035, z)); for j in 0..3u64 { let w = z + (j.to_f32() - 1.0) * step * 0.33; m.taper([v(k * 0.028, y - 0.040, w), v(k * 0.064, y - 0.036, w + 0.004), v(k * 0.078, 0.0, w + 0.008)], 0.0065, 0.003, 4, 5, CHITIN, rgb(0xE09A50u32)); m.rigid(b) } } }
+        for s in 0..2u64 { let k = side(s); m.taper([v(k * 0.022, y + 0.015, -0.51), v(k * 0.05, y + 0.04, -0.56), v(k * 0.07, y, -0.60)], 0.008, 0.007, 5, 6, CHITIN, rgb(0xE09A50u32)); m.rigid(0) }
+        eyes(mut m, v(0.034, y + 0.018, -0.498), v(0.013, 0.015, 0.012), dark, 0)
+        out.push(move m)
+    }
+}

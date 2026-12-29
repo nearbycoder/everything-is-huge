@@ -6,6 +6,7 @@ fn stock(mut out: Vec<Model>) fails { bloodshot.Error } {
     trees(mut out)?
     people(mut out)?
     bugs(mut out)?
+    oddities(mut out)?
     things(mut out)?
     works(mut out)
     outdoors(mut out)?

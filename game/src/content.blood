@@ -166,7 +166,8 @@ pub fn Book.read(mut b: Book, mut s: Scene, which: u32, text: [u8]) {
                 let zones: u32 = 0
                 for z in words(f[9], 32) { let k = at_word(ZONES, z); if k < 0 { b.wrong.push("zone $z") } else { zones |= 1 << k.to_u32() } }
                 let food = b.heaps(f[11])
-                b.species.push(Species { id: f[0].clone(), name: f[1].clone(), rig: f[2].clone(), mesh: s.id(f[2]), scale: number(f[3]), tint: tint_of(f[4]), hp: number(f[5]), dmg: number(f[6]), speed: number(f[7]), temper: std.num.max(0, at_word(TEMPERS, f[8])).to_u32(), zones, drops: b.heaps(f[10]), food: if food.len() > 0 { food[0].item } else { 0 }, role: f[12].clone(), group: number(f[13]).to_u32(), bits: b.bits(f[14]) })
+                let look = words(f[2], 47)
+                b.species.push(Species { id: f[0].clone(), name: f[1].clone(), rig: look[0].clone(), mesh: s.id(look[look.len() - 1]), scale: number(f[3]), tint: tint_of(f[4]), hp: number(f[5]), dmg: number(f[6]), speed: number(f[7]), temper: std.num.max(0, at_word(TEMPERS, f[8])).to_u32(), zones, drops: b.heaps(f[10]), food: if food.len() > 0 { food[0].item } else { 0 }, role: f[12].clone(), group: number(f[13]).to_u32(), bits: b.bits(f[14]) })
             }
             4 => b.sources.push(Source { mesh: f[0].clone(), name: f[1].clone(), tool: b.known_word(f[2]), tier: number(f[3]).to_u32(), hp: number(f[4]), drops: b.heaps(f[5]), back: number(f[6]), haul: f[7].len() > 0 })
             5 => { let z = at_word(ZONES, f[3]); if z < 0 { b.wrong.push("zone ${f[3]}") }; b.places.push(Place { id: f[0].clone(), name: f[1].clone(), kind: b.known_word(f[2]), zone: std.num.max(0, z).to_u32(), p: v(number(f[4]), number(f[5]), number(f[6])), gift: b.heaps(f[7]) }) }

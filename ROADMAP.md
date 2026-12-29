@@ -7,7 +7,7 @@ What is true today, and what comes next. Nothing here has a date.
 | Aim | Today |
 | --- | --- |
 | 12 or more environments | 20 areas in one world |
-| 100 creatures | 120, built on 28 bodies |
+| 100 creatures | 120, built on 47 bodies |
 | 300 recipes | 314 |
 | 200 building pieces | 261. 204 of them are 17 shapes in 12 materials. |
 | 20 ways to travel | 11 vehicles, 29 creatures you can ride, gliders, grapples, zip lines, lifts and springs |
@@ -20,7 +20,7 @@ What is true today, and what comes next. Nothing here has a date.
 
 - **Playtesting with people.** Balance so far comes from a robot and a handful of sessions.
 - **More of the story on the ground.** Late chapters lean on letters and conversations.
-- **More distinct creatures.** Some share a body plan and differ in size, colour and temper.
+- **More distinct creatures.** Ants, wasps, ground beetles and web spiders still share bodies and differ in size, colour and temper.
 - **Co-op between real homes.** It is tested on one computer and on a pretend network that is late and loses things. Quests are still each player's own.
 - **Older graphics cards.** Low settings work but have not been tried on much hardware.
 

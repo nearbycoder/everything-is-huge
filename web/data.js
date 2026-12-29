@@ -16,7 +16,7 @@ export function readTables(t) {
   for (const f of rows(t.items)) D.items.push({ i: D.items.length, id: f[0], name: f[1], kind: f[2], mesh: f[3], tint: f[4], mat: f[5], stack: +f[6], tier: +f[7], props: props(f[8]), text: f[9] });
   for (const f of rows(t.recipes)) { const [o] = heaps(f[0]); D.recipes.push({ i: D.recipes.length, id: o.id, n: o.n, station: f[1], needs: heaps(f[2]) }); }
   for (const f of rows(t.parts)) D.parts.push({ i: D.parts.length, id: f[0], name: f[1], group: f[2], mesh: f[3], tint: f[4], cost: heaps(f[5]), props: props(f[6]), text: f[7] });
-  for (const f of rows(t.species)) D.species.push({ i: D.species.length, id: f[0], name: f[1], mesh: f[2], scale: +f[3], tint: f[4], hp: +f[5], damage: +f[6], speed: +f[7], temper: f[8], zones: f[9].split(/\s+/), drops: heaps(f[10]), food: f[11], role: f[12], group: +f[13], props: props(f[14]), text: f[15] });
+  for (const f of rows(t.species)) D.species.push({ i: D.species.length, id: f[0], name: f[1], rig: f[2].split('/')[0], mesh: f[2].split('/').pop(), scale: +f[3], tint: f[4], hp: +f[5], damage: +f[6], speed: +f[7], temper: f[8], zones: f[9].split(/\s+/), drops: heaps(f[10]), food: f[11], role: f[12], group: +f[13], props: props(f[14]), text: f[15] });
   for (const f of rows(t.nodes ?? '')) D.nodes.push({ mesh: f[0], name: f[1], tool: f[2], tier: +f[3], drops: heaps(f[5]) });
   for (const f of rows(t.places)) D.places.push({ i: D.places.length, id: f[0], name: f[1], kind: f[2], zone: f[3], x: +f[4], y: +f[5], z: +f[6], gift: heaps(f[7]), text: f[8] });
   for (const f of rows(t.quests)) D.quests.push({ i: D.quests.length, id: f[0], name: f[1], who: +f[2], after: f[3], goal: f[4], what: f[5].split(','), n: +f[6], gift: heaps(f[7]), flag: f[8], text: f[9], end: f[10] });
