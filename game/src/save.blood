@@ -2,7 +2,7 @@
 namespace huge
 
 struct Pen { out: str = "" }
-fn Pen.f(mut p: Pen, x: f32) { p.out.push("|"); let k = std.f32.floor(x * 100.0 + 0.5).to_i64(); let neg = k < 0; let a = if neg { -k } else { k }; if neg { p.out.push("-") }; let whole_ = a / 100; let part = a % 100; if part == 0 { p.out.push("$whole_") } else if part < 10 { p.out.push("$whole_.0$part") } else { p.out.push("$whole_.$part") } }
+fn Pen.f(mut p: Pen, x: f32) { p.out.push("|"); p.out.push(fixed(x)) }
 fn Pen.v(mut p: Pen, a: V3) { p.f(a.x); p.f(a.y); p.f(a.z) }
 fn Pen.s(mut p: Pen, s: str) { p.out.push("|"); p.out.push(s) }
 fn Pen.n(mut p: Pen, n: i64) { p.out.push("|$n") }
@@ -116,4 +116,29 @@ pub fn Game.stamp(mut g: Game, text: [u8]) -> i32 {
     g.hold = false; g.settle()
     if short { g.toast("Ran out of materials part way") }
     made
+}
+
+/// Two decimal places, for things that are passed on as text.
+pub fn fixed(x: f32) -> str {
+    let k = std.f32.floor(x * 100.0 + 0.5).to_i64(); let neg = k < 0; let a = if neg { -k } else { k }
+    let whole_ = a / 100; let part = a % 100; let sign = if neg { "-" } else { "" }
+    if part == 0 { "$sign$whole_" } else if part < 10 { "$sign${whole_}.0$part" } else { "$sign${whole_}.$part" }
+}
+/// Something another player did: b, they built; x, they took a piece down; r, they harvested.
+pub fn Game.overhear(mut g: Game, text: [u8]) -> i32 {
+    let f = cut_up(text, 124)
+    if f.len() < 2 { return 0 }
+    match f[0] {
+        "b" => {
+            if f.len() < 6 { return 0 }
+            let k = g.book.part(f[1]); if k < 0 { return 0 }
+            let p = vec_at(f, 2); let yaw = number(f[5])
+            for b in g.built { if b.live && b.part.to_i32() == k && b.p.dist(p) < 0.1 { return 0 } }
+            let _ = g.raise_quiet(k.to_u64(), p, yaw); g.settle(); g.noise("build", p, 0.8)
+        }
+        "x" => { let p = vec_at(f, 1); for i in 0..g.built.len() { if g.built[i].live && g.built[i].p.dist(p) < 0.1 { g.unbuild(i, 0.0); g.settle(); g.noise("break", p, 0.7); return 1 } } }
+        "r" => { let id = number(f[1]).to_u32(); if id < g.base_props && g.s.props[id.to_u64()].live && g.s.props[id.to_u64()].node >= 0 { let back = g.clock + g.book.sources[g.s.props[id.to_u64()].node.to_u64()].back; g.s.hide(mut g.w, id); g.gone.push(Gone { prop: id, back }) } }
+        _ => ()
+    }
+    1
 }

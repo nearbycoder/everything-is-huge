@@ -296,16 +296,20 @@ fn Game.page(g: Game, which: u32) -> str {
             if g.show.mower.on { if !first { s.push(",") }; first = false; s.push("[\"mower\",${whole(g.show.mower.p.x)},${whole(g.show.mower.p.z)},0,0]") }
             s.push("]")
         }
+        9 => {
+            for b in g.built { if b.live { s.push("b|${g.book.parts[b.part.to_u64()].id}|${fixed(b.p.x)}|${fixed(b.p.y)}|${fixed(b.p.z)}|${fixed(b.yaw)}\n") } }
+            for k in g.gone { s.push("r|${k.prop}\n") }
+        }
         8 => { for w in g.book.wrong { s.push("$w\n") }; for w in g.s.missing { s.push("mesh $w\n") } }
         _ => ()
     }
     s
 }
-/// A save (1) or a blueprint (2) coming back in.
+/// A save (1), a blueprint (2) or word of what another player did (3) coming in.
 @export("eih_load")
 pub fn eih_load(h: u64, which: u32, text: [u8]) -> i32 {
     let (lease, g) = open(h)
-    let r = if which == 1 { b2f(g.load(text)).to_i32() } else { g.stamp(text) }
+    let r = if which == 1 { b2f(g.load(text)).to_i32() } else if which == 3 { g.overhear(text) } else { g.stamp(text) }
     if which == 1 { g.offer() }
     shut(move lease, move g)
     r
@@ -355,7 +359,7 @@ fn Game.command(mut g: Game, op: u32, a: i32, b: i32, c: i32) -> i32 {
         4 => { return b2f(g.craft(a.to_u64(), std.num.max(1, b).to_u32())).to_i32() }
         5 => { if a < 0 || a.to_u64() >= g.book.parts.len() { g.plan.on = false } else { g.plan = Plan { on: true, part: a.to_u32(), turn: g.plan.turn } } }
         6 => g.plan.turn += a.to_f32() * PI / 180.0
-        7 => { if g.plan.remove { if g.look_at.kind == 3 { let i = g.look_at.id.to_u64(); g.unbuild(i, 1.0); g.settle(); g.noise("break", p, 0.8) } } else { return b2f(g.place()).to_i32() } }
+        7 => { if g.plan.remove { if g.look_at.kind == 3 { let i = g.look_at.id.to_u64(); let q = g.built[i].p; g.tell("share|x|${fixed(q.x)}|${fixed(q.y)}|${fixed(q.z)}"); g.unbuild(i, 1.0); g.settle(); g.noise("break", p, 0.8) } } else { return b2f(g.place()).to_i32() } }
         8 => { g.plan.on = a > 0; g.plan.remove = a > 0 }
         9 => {
             let k = a.to_u64(); if k >= 48 { if a >= 100 && a < 109 { g.unwear((a - 100).to_u64()) }; return 1 }

@@ -87,6 +87,8 @@ fn shell_(mut out: Vec<Model>) {
         out.push(move m)
     }
     { let m = home("house_floor"); m.lod1 = 1.0; m.lod2 = 1.0
+        // Sole plates inside the kitchen wall, with a gap where the warm air comes up.
+        m.slab(v(-208.0, 13.0, -249.0), v(92.0, 2.0, 14.6), 0.1, WOOD, stud.mul(0.85)); m.slab(v(-67.0, 13.0, -249.0), v(135.0, 2.0, 14.6), 0.1, WOOD, stud.mul(0.85))
         // Boards in the living rooms, tiles in the kitchen and bathroom, with a loose tile over the crawlspace.
         m.slab(v(117.0, 13.0, -241.5), v(234.0, 2.0, 351.0), 0.0, FLOOR, rgb(0xC08A54u32)); m.slab(v(-54.0, 13.0, -336.0), v(108.0, 2.0, 162.0), 0.0, FLOOR, rgb(0xB07C4Au32))
         m.slab(v(-182.0, 13.0, -336.0), v(148.0, 2.0, 162.0), 0.0, TILE, rgb(0xE4ECEAu32))

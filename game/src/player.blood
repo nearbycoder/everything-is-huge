@@ -29,6 +29,7 @@ pub struct Player {
     floor_tag: u32 = 0
     floor_of: i32 = -1
     loose: i32 = -1
+    lean_t: f32 = 0.0
     coyote: f32 = 0.0
     wants: f32 = 0.0
     wall: V3 = V3 {}
@@ -314,11 +315,13 @@ fn Game.on_foot(mut g: Game, mut k: Player, wish: V3, push: f32, gust: V3, scale
     if pad.crouch && !was.crouch && k.ground && k.vel.level().len() > 8.5 { let f = k.vel.level().norm(); k.vel = k.vel.mad(f, 6.5); k.enter(SLIDE); let p = k.p; g.noise("slide", p, 0.6); return }
     // Walls: haul up over a ledge in reach, or take hold and climb.
     let toward = if k.wall.len() > 0.5 { -wish.dot(k.wall) } else { 0.0 }
+    // Leaning on a wall for a moment means climb it; jumping at one means climb it now.
+    k.lean_t = if toward > 0.75 && k.ground { k.lean_t + dt } else { 0.0 }
     if toward > 0.45 && !k.haul.on {
         if !k.ground || k.wall.y < 0.3 {
             if (!k.ground || k.clock > 0.1) && g.haul_up(mut k, wish, if k.ground { 1.9 } else { 2.5 }) { return }
         }
-        if !k.ground && (k.floor_tag & SLICK) == 0 && k.stam > 4.0 { k.vel = V3 {}; k.enter(CLIMB); return }
+        if (!k.ground || (k.lean_t > 0.28 && k.stam > 15.0)) && (k.floor_tag & SLICK) == 0 && k.stam > 4.0 { k.vel = V3 {}; k.lean_t = 0.0; k.enter(CLIMB); return }
     }
     if !k.ground && pad.jump && !was.jump && k.coyote <= 0.0 && k.clock > 0.05 && k.vel.y < 9.0 && g.wearing("glide") > 0.0 && !k.haul.on {
         if g.w.ray(k.p.mad(UP, 0.5), v(0.0, -1.0, 0.0), 2.2, 0.2, 0).0 >= 2.2 { k.enter(GLIDE); k.wants = 0.0; let p = k.p; g.noise("glide", p, 0.8) }
@@ -352,8 +355,11 @@ fn Game.haul_up(mut g: Game, mut k: Player, dir: V3, reach: f32) -> bool {
 fn Game.on_wall(mut g: Game, mut k: Player, pad: Pad, was: Pad, dt: f32) {
     let mid = k.p.mad(UP, 0.95)
     let n = g.w.lean(mid, 1.6)
+    // A ceiling is not a wall. Under one, remember which way the wall was facing.
+    let lip = n.y < -0.35 && k.wall.level().len() > 0.3
+    if lip { n = k.wall.level().norm() }
     let h = g.w.near(mid, 1.5)
-    if h.d >= 1.45 || (h.tag & SLICK) != 0 || k.stam <= 0.0 { k.enter(WALK); k.vel = n.mul(1.5); if k.stam <= 0.0 { k.tired = 1.2 }; return }
+    if h.d >= (if k.lean_t > 0.0 { 1.49 } else { 1.45 }) || (h.tag & SLICK) != 0 || k.stam <= 0.0 { k.enter(WALK); k.vel = n.mul(1.5); if k.stam <= 0.0 { k.tired = 1.2 }; return }
     if n.y > 0.72 { k.enter(WALK); k.vel = V3 {}; return }
     // Move in the wall's own plane.
     let r = UP.cross(n).norm(); let u = n.cross(r)
@@ -363,9 +369,14 @@ fn Game.on_wall(mut g: Game, mut k: Player, pad: Pad, was: Pad, dt: f32) {
     let rate: f32 = if pad.sprint { 8.4 } else { 5.0 }
     k.vel = k.vel.mix(go.limit(1.0).mul(rate), follow(14.0, dt))
     let off = clampf(h.d - 0.42, -0.4, 1.0)
-    k.p = k.p.mad(k.vel, dt).mad(h.n, -off * follow(18.0, dt))
+    let was_at = k.p
+    // Under a lip there is nowhere to go but out: let go of the wall a little and swing round it.
+    if k.lean_t > 0.12 || lip { let out = n.level().norm(); k.p = k.p.mad(out, 5.5 * dt).mad(UP, 2.0 * dt) } else { k.p = k.p.mad(h.n, -off * follow(18.0, dt)) }
+    k.p = k.p.mad(k.vel, dt)
     let b = g.w.push_out(k.p.mad(UP, 1.5), 0.34); k.p = b.p.mad(UP, -1.5)
     let a = g.w.push_out(k.p.mad(UP, 0.4), 0.34); k.p = a.p.mad(UP, -0.4)
+    let climbed = k.p.y - was_at.y
+    k.lean_t = if pad.my > 0.3 && climbed < rate * pad.my * dt * 0.3 { fmin(0.6, k.lean_t + dt) } else { fmax(0.0, k.lean_t - dt * 1.5) }
     k.top = k.p.y
     if !g.rules.free { k.stam -= (if go.len() > 0.2 { if pad.sprint { 11.0 } else { 5.5 } } else { 1.2 }) * easy * dt; k.tired = 0.5 }
     k.yaw = turn_to(k.yaw, heading(n.mul(-1.0)), follow(12.0, dt)); k.wall = n

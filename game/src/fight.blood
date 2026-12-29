@@ -257,6 +257,7 @@ pub fn Game.reap(mut g: Game, id: u32) {
     g.s.hide(mut g.w, id)
     let back = g.clock + g.book.sources[k].back
     g.gone.push(Gone { prop: id, back })
+    g.tell("share|r|$id")
     let mesh = g.book.sources[k].mesh.clone(); g.goal("use", mesh, 1)
     g.noise("break", p, 0.7)
 }

@@ -218,6 +218,7 @@ pub fn Game.place(mut g: Game) -> bool {
         for c in cost { g.pay(c.item, c.n) }
     }
     let i = g.raise(k, g.plan.p, g.plan.yaw)
+    g.tell("share|b|${g.book.parts[k].id}|${fixed(g.plan.p.x)}|${fixed(g.plan.p.y)}|${fixed(g.plan.p.z)}|${fixed(g.plan.yaw)}")
     let p = g.built[i].mid
     g.noise("build", p, 0.9); g.puff(g.plan.p, 8, 0.4); g.stat.built += 1; g.me.xp += 1.0
     let id = g.book.parts[k].id.clone(); g.goal("build", id, 1)

@@ -1,0 +1,1 @@
+{ "name": "Everything Is Huge", "short_name": "Huge", "start_url": "./", "display": "fullscreen", "orientation": "landscape", "background_color": "#1b2412", "theme_color": "#1b2412", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }
