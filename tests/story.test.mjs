@@ -56,3 +56,12 @@ test('the drum stops if you leave it, and winds up if you stay', async () => {
   W.E.cmd(10); W.play(30); W.arm(4); start(); W.defend(p.x, p.z, () => W.flag('fit_heart'));
   assert.ok(W.done('s_spin'), 'the drum never finished'); assert.ok(W.flag('ready_end')); assert.ok(W.hp > 0, 'nobody lived to see it'); W.play(90); assert.equal(W.bugs().filter((b) => b.kind.startsWith("lint") && Math.hypot(b.x + 208, b.z + 330) < 30).length, 0, "the lint did not give up");
 });
+
+// The story grew in 0.3. Somebody half way through the old one has to be able to finish the new one.
+const OLD = 's_fiber s_stone s_axe s_stem s_bench s_dew s_fire s_wall s_bed s_sleep s_pet s_theo s_flint s_mabel s_widow s_crawl s_gus s_marshal s_dryer s_ines s_vesper s_ambrose s_digger s_lint s_end'.split(' ');
+for (const at of ['s_ines', 's_digger', 's_end']) test(`a save from 0.2 that had got to ${at} can still be finished`, async () => {
+  const W = await world(0, 3); W.play(5); const save = W.E.text(3).split('\n').filter((l) => !/^(open|done)\|/.test(l)).join('\n');
+  W.E.load(`${save}\n${OLD.slice(0, OLD.indexOf(at)).map((q) => `done|${q}`).join('\n')}\nopen|${at}|0\nflag|beat_b_marshal\n${at === 's_end' ? 'flag|ready_end\n' : ''}`); W.play(5);
+  for (let k = 0; k < 20; k++) { const open = W.tale.open.map(([q]) => D.quests[q]).sort((a, b) => a.i - b.i).find((q) => q.who === 99); if (!open) break; finish(W, open); W.play(40); assert.ok(W.done(open.id), `${open.id} is stuck`); }
+  for (const q of ['s_echo', 's_seal', 's_door', 's_chip', 's_spin', 's_end']) assert.ok(W.done(q), `${q} never came up`);
+});
