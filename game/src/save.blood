@@ -1,0 +1,119 @@
+/// Saves are plain text, one fact to a line, so that old ones keep loading and curious people can read them.
+namespace huge
+
+struct Pen { out: str = "" }
+fn Pen.f(mut p: Pen, x: f32) { p.out.push("|"); let k = std.f32.floor(x * 100.0 + 0.5).to_i64(); let neg = k < 0; let a = if neg { -k } else { k }; if neg { p.out.push("-") }; let whole_ = a / 100; let part = a % 100; if part == 0 { p.out.push("$whole_") } else if part < 10 { p.out.push("$whole_.0$part") } else { p.out.push("$whole_.$part") } }
+fn Pen.v(mut p: Pen, a: V3) { p.f(a.x); p.f(a.y); p.f(a.z) }
+fn Pen.s(mut p: Pen, s: str) { p.out.push("|"); p.out.push(s) }
+fn Pen.n(mut p: Pen, n: i64) { p.out.push("|$n") }
+fn Pen.start(mut p: Pen, s: str) { if p.out.len() > 0 { p.out.push("\n") }; p.out.push(s) }
+
+fn Game.pack_slot(g: Game, s: Slot) -> str { let d = whole(s.dur); "${g.book.things[s.item.to_u64()].id}:${s.n}:$d" }
+fn Game.unpack_slot(g: Game, s: str) -> Slot { let f = words(s, 58); if f.len() < 3 { return Slot {} }; let item = g.book.find(f[0]); if item == 0 { return Slot {} }; Slot { item, n: number(f[1]).to_u32(), dur: number(f[2]) } }
+
+pub fn Game.save(g: Game) -> str {
+    let p = Pen {}
+    p.start("huge|1"); p.n(g.base_props.to_i64())
+    let r = g.rules
+    p.start("rules"); p.n(r.mode.to_i64()); for x in [r.hunger, r.thirst, r.hurt, r.foe, r.cold, r.events, r.wear, b2f(r.peace), b2f(r.free), b2f(r.once), b2f(r.keep)] { p.f(x) }
+    let at = if g.me.state == DEAD { g.me.bed } else { g.me.p }
+    p.start("me"); p.v(at); p.f(g.me.yaw); p.f(g.me.hp); p.f(g.me.food); p.f(g.me.water); p.f(g.me.warm); p.f(g.me.xp); p.n(g.me.level.to_i64()); p.v(g.me.bed); p.n(g.hot.to_i64())
+    p.start("time"); p.f(g.clock); p.f(g.sky.hour); p.n(g.sky.day.to_i64()); p.f(g.show.next_rain)
+    p.start("stat"); for x in [g.stat.kills, g.stat.built, g.stat.made, g.stat.taken, g.stat.tamed, g.stat.falls, g.tale.found, g.show.secrets, g.tale.end] { p.n(x.to_i64()) }
+    for i in 0..g.bag.len() { if g.bag[i].item > 0 { p.start("bag"); p.n(i.to_i64()); p.s(g.pack_slot(g.bag[i])) } }
+    for i in 0..9u64 { if g.worn[i].item > 0 { p.start("worn"); p.n(i.to_i64()); p.s(g.pack_slot(g.worn[i])) } }
+    for f in g.flags { p.start("flag"); p.s(f) }
+    for f in g.tale.done { p.start("done"); p.s(f) }
+    for t in g.tale.open { p.start("open"); p.s(g.book.quests[t.quest.to_u64()].id); p.n(t.n.to_i64()) }
+    for k in g.gone { p.start("gone"); p.n(k.prop.to_i64()); p.f(k.back) }
+    for id in g.show.moved { let q = g.s.props[id.to_u64()]; if q.live { p.start("moved"); p.n(id.to_i64()); p.v(q.m.d); p.f(q.q.x * 100.0); p.f(q.q.y * 100.0); p.f(q.q.z * 100.0); p.f(q.q.w * 100.0) } }
+    for b in g.built { if b.live {
+        p.start("b"); p.s(g.book.parts[b.part.to_u64()].id); p.v(b.p); p.f(b.yaw); p.f(b.hp); p.f(b.charge); p.f(b.wet)
+        for c in 0..3u64 { p.s(g.book.things[b.crop[c].to_u64()].id); p.f(b.grow[c]) }
+        let s = ""; for i in 0..b.store.len() { if b.store[i].item > 0 { let k = g.pack_slot(b.store[i]); s.push("$i:$k,") } }; p.s(s)
+    } }
+    for b in g.bugs { if b.tame { p.start("pet"); p.s(g.book.species[b.kind.to_u64()].id); p.v(b.p); p.f(b.hp); p.s(b.name); p.n(b.order.to_i64()); p.v(b.home); p.f(b.size) } }
+    for f in g.folk { if f.met == 1 || f.met == 2 { p.start("folk"); p.n(f.who.to_i64()); p.n(f.met.to_i64()); p.n(f.job.to_i64()); p.f(f.mood); p.f(f.fed) } }
+    p.out
+}
+fn vec_at(f: Vec<str>, i: u64) -> V3 { if i + 2 >= f.len() { return V3 {} }; v(number(f[i]), number(f[i + 1]), number(f[i + 2])) }
+fn nth(f: Vec<str>, k: u64) -> f32 { if k < f.len() { number(f[k]) } else { 0.0 } }
+
+/// Puts a save back over a freshly built world. Returns false if it is not one of ours.
+pub fn Game.load(mut g: Game, text: [u8]) -> bool {
+    let a: u64 = 0; let ok = false; let same = false
+    for i in 0..text.len() + 1 {
+        if i < text.len() && text[i] != 10 { continue }
+        let f = cut_up(text[a..i], 124)
+        a = i + 1
+        if f.len() < 2 { continue }
+        if !ok && f[0] != "huge" { return false }
+        match f[0] {
+            "huge" => { ok = true; same = nth(f, 2).to_u32() == g.base_props }
+            "rules" => g.rules = Rules { mode: nth(f, 1).to_u32(), hunger: nth(f, 2), thirst: nth(f, 3), hurt: nth(f, 4), foe: fmax(0.1, nth(f, 5)), cold: nth(f, 6), events: nth(f, 7), wear: nth(f, 8), peace: nth(f, 9) > 0.0, free: nth(f, 10) > 0.0, once: nth(f, 11) > 0.0, keep: nth(f, 12) > 0.0 }
+            "me" => { g.me.p = vec_at(f, 1); g.me.yaw = nth(f, 4); g.me.hp = nth(f, 5); g.me.food = nth(f, 6); g.me.water = nth(f, 7); g.me.warm = nth(f, 8); g.me.xp = nth(f, 9); g.me.level = fmax(1.0, nth(f, 10)).to_u32(); g.me.bed = vec_at(f, 11); g.hot = fmin(7.0, nth(f, 14)).to_u64(); g.me.top = g.me.p.y; g.cam.at = g.me.p; g.cam.yaw = g.me.yaw; if g.me.hp <= 0.0 { g.me.hp = 60.0 } }
+            "time" => { g.clock = nth(f, 1); g.sky.hour = nth(f, 2); g.sky.day = nth(f, 3).to_u32(); g.show.next_rain = nth(f, 4) }
+            "stat" => { g.stat.kills = nth(f, 1).to_u32(); g.stat.built = nth(f, 2).to_u32(); g.stat.made = nth(f, 3).to_u32(); g.stat.taken = nth(f, 4).to_u32(); g.stat.tamed = nth(f, 5).to_u32(); g.stat.falls = nth(f, 6).to_u32(); g.tale.found = nth(f, 7).to_u32(); g.show.secrets = nth(f, 8).to_u32(); g.tale.end = nth(f, 9).to_u32() }
+            "bag" => if f.len() > 2 { let k = nth(f, 1).to_u64(); if k < g.bag.len() { g.bag[k] = g.unpack_slot(f[2]) } }
+            "worn" => if f.len() > 2 { let k = nth(f, 1).to_u64(); if k < 9 { g.worn[k] = g.unpack_slot(f[2]) } }
+            "flag" => { g.flag(f[1]); if f[1].len() > 2 && f[1].byte(0) == 111 && f[1].byte(1) == 95 { for q in 0..g.book.places.len() { if "o_${g.book.places[q].id}" == f[1] { g.sites[std.num.min(q, 511u64)] = 0 } } } }
+            "done" => g.tale.done.push(f[1].clone())
+            "open" => for q in 0..g.book.quests.len() { if g.book.quests[q].id == f[1] { g.tale.open.push(Task { quest: q.to_u32(), n: nth(f, 2).to_u32() }) } }
+            "gone" => if same && nth(f, 1).to_u32() < g.base_props { let id = nth(f, 1).to_u32(); g.s.hide(mut g.w, id); g.gone.push(Gone { prop: id, back: nth(f, 2) }) }
+            "moved" => if same && nth(f, 1).to_u32() < g.base_props { let id = nth(f, 1).to_u32(); g.s.replant(mut g.w, id, vec_at(f, 2), Quat { x: nth(f, 5) * 0.01, y: nth(f, 6) * 0.01, z: nth(f, 7) * 0.01, w: nth(f, 8) * 0.01 }.unit()); g.show.moved.push(id) }
+            "b" => {
+                let k = g.book.part(f[1])
+                if k >= 0 {
+                    let b = g.raise_quiet(k.to_u64(), vec_at(f, 2), nth(f, 5))
+                    g.built[b].hp = nth(f, 6); g.built[b].charge = nth(f, 7); g.built[b].wet = nth(f, 8)
+                    for c in 0..3u64 { if 10 + c * 2 < f.len() { g.built[b].crop[c] = g.book.find(f[9 + c * 2]); g.built[b].grow[c] = nth(f, 10 + c * 2) } }
+                    if f.len() > 15 { for w in words(f[15], 44) { let q = words(w, 58); if q.len() < 4 { continue }; let i2 = number(q[0]).to_u64(); let item = g.book.find(q[1]); if i2 < g.built[b].store.len() && item > 0 { g.built[b].store[i2] = Slot { item, n: number(q[2]).to_u32(), dur: number(q[3]) } } } }
+                }
+            }
+            "pet" => { let k = g.book.beast(f[1]); if k >= 0 { let b = g.new_bug(k.to_u64(), vec_at(f, 2)); b.hp = nth(f, 5); b.name = if f.len() > 6 { f[6].clone() } else { "" }; b.order = nth(f, 7).to_u32(); b.home = vec_at(f, 8); b.size = fmax(0.3, nth(f, 11)); b.tame = true; b.bond = 1.0; b.state = FOLLOW; if b.chain { b.lay_trail() }; g.bugs.push(move b) } }
+            "folk" => { let k = nth(f, 1).to_u64(); if k < g.folk.len() { g.folk[k].met = nth(f, 2).to_u32(); g.folk[k].job = nth(f, 3).to_u32(); g.folk[k].mood = nth(f, 4); g.folk[k].fed = nth(f, 5); if g.folk[k].met == 2 { g.folk[k].p = g.me.bed.add(v(2.0 + k.to_f32(), 1.0, 2.0)) } } }
+            _ => ()
+        }
+    }
+    g.settle()
+    for i in 0..g.built.len() { if g.built[i].live && g.built[i].role == ZIPPER && g.built[i].link < 0 { g.join_zip(i) } }
+    ok
+}
+fn Game.raise_quiet(mut g: Game, k: u64, p: V3, yaw: f32) -> u64 {
+    // Weight is worked out once everything is standing, so nothing falls down halfway through loading.
+    let i = g.built.len()
+    let n = g.show.tick; let _ = n
+    g.hold = true
+    let r = g.raise(k, p, yaw)
+    g.hold = false
+    let _ = i
+    r
+}
+
+/// Writes down everything built nearby, relative to the player, so that it can be put up again elsewhere.
+pub fn Game.blueprint(g: Game) -> str {
+    let p = Pen {}
+    let o: V3 = V3 {}; let first = true
+    for b in g.built { if b.live && b.p.dist(g.me.p) < 26.0 && b.role != RIDER { if first { o = b.p; first = false }; p.start("b"); p.s(g.book.parts[b.part.to_u64()].id); p.v(b.p.sub(o)); p.f(b.yaw) } }
+    p.out
+}
+/// Stands a blueprint up at the crosshair, for the price of its parts.
+pub fn Game.stamp(mut g: Game, text: [u8]) -> i32 {
+    let o = g.plan.p
+    if !g.plan.on { let c = g.s.cam; let (t, _) = g.w.ray(c.p.mad(c.f, g.cam.far), c.f, 16.0, 0.05, SEE_THROUGH); o = c.p.mad(c.f, g.cam.far + t) }
+    let a: u64 = 0; let made: i32 = 0; let short = false
+    g.hold = true
+    for i in 0..text.len() + 1 {
+        if i < text.len() && text[i] != 10 { continue }
+        let f = cut_up(text[a..i], 124)
+        a = i + 1
+        if f.len() < 6 || f[0] != "b" { continue }
+        let k = g.book.part(f[1]); if k < 0 { continue }
+        let cost = g.book.parts[k.to_u64()].cost.clone()
+        if !g.rules.free { let ok = true; for c in cost { if g.stock(c.item) < c.n { ok = false } }; if !ok { short = true; continue }; for c in cost { g.pay(c.item, c.n) } }
+        let _ = g.raise(k.to_u64(), o.add(vec_at(f, 2)), number(f[5])); made += 1
+    }
+    g.hold = false; g.settle()
+    if short { g.toast("Ran out of materials part way") }
+    made
+}

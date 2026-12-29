@@ -1,0 +1,163 @@
+/// The other house-sitters. Nine of them answered the same advertisement before you did. They have trades, tempers,
+/// opinions about the food, and, once they trust you, a place in your camp.
+namespace huge
+
+pub struct Folk {
+    who: u32 = 0
+    p: V3 = V3 {}
+    home: V3 = V3 {}
+    goal: V3 = V3 {}
+    yaw: f32 = 0.0
+    /// 0 a stranger, 1 met, 2 living with you, 9 not here.
+    met: u32 = 0
+    /// What they do all day: 0 rest, 1 gather, 2 farm, 3 guard, 4 craft, 5 haul.
+    job: u32 = 0
+    mood: f32 = 60.0
+    fed: f32 = 80.0
+    t: f32 = 0.0
+    work: f32 = 0.0
+    wave: f32 = 0.0
+    vel: V3 = V3 {}
+    pose: Pose = Pose {}
+    mesh: u32 = 0
+}
+/// Another player, seen from here.
+@derive(Copy)
+pub struct Guest { id: u32 = 0, p: V3 = V3 {}, to: V3 = V3 {}, vel: V3 = V3 {}, yaw: f32 = 0.0, look: f32 = 0.0, state: u32 = 0, hero: u32 = 0, item: u32 = 0, swing: f32 = -1.0, gait: f32 = 0.0, seen: f32 = 0.0, pose: Pose = Pose {} }
+@derive(Copy)
+pub struct Bench { kind: u32 = 0, p: V3 = V3 {} }
+pub struct Town { stations: Vec<Bench> = [], food: f32 = 0.0, beds: u32 = 0, raid: f32 = 0.0, wave: u32 = 0, left: u32 = 0 }
+
+const FOLK_AT: [str; 9] = ["potshard", "underdeck", "vicetown", "skirting", "perch", "cistern", "duckport", "humus", "rafters"]
+const JOB_OF: [u32; 9] = [2, 4, 4, 2, 1, 4, 5, 3, 1]
+
+pub fn Game.settle_folk(mut g: Game) {
+    for i in 0..9u64 {
+        let at = g.book.place(FOLK_AT[i])
+        let p = if at >= 0 { g.book.places[at.to_u64()].p } else { V3 {} }
+        let mesh = g.s.id("sitter$i")
+        g.folk.push(Folk { who: i.to_u32(), p: p.add(v(1.6, 0.3, 1.0)), home: p, goal: p, mesh, job: JOB_OF[i], met: if at < 0 { 9 } else { 0 }, t: i.to_f32() })
+    }
+}
+/// How many beds, how much food and how happy: what a settlement runs on.
+fn Game.census(mut g: Game) {
+    let beds: u32 = 0; let camp = g.me.bed
+    for b in g.built { if b.live && b.role == BED && b.p.dist(camp) < 70.0 { beds += 1 } }
+    g.town.beds = beds
+    let food: f32 = 0.0
+    for b in g.built { if b.live && b.store.len() > 0 && b.p.dist(camp) < 70.0 { for s in b.store { if s.item > 0 { food += g.book.things[s.item.to_u64()].get("food") * s.n.to_f32() } } } }
+    g.town.food = food
+}
+fn Game.feed_from_store(mut g: Game, p: V3) -> f32 {
+    for i in 0..g.built.len() { if g.built[i].live && g.built[i].store.len() > 0 && g.built[i].p.dist(p) < 80.0 { for a in 0..g.built[i].store.len() { let s = g.built[i].store[a]; if s.item > 0 { let k = g.book.things[s.item.to_u64()].get("food"); if k > 0.0 && g.book.things[s.item.to_u64()].kind == 1 { g.built[i].store[a].n -= 1; if g.built[i].store[a].n == 0 { g.built[i].store[a] = Slot {} }; return k } } } } }
+    0.0
+}
+pub fn Game.tick_folk(mut g: Game, dt: f32) {
+    g.show.tick -= dt
+    let count = g.show.tick <= 0.0
+    if count { g.show.tick = 3.0; g.census() }
+    let helpers: u32 = 0; for f in g.folk { if f.met == 2 { helpers += 1 } }
+    let hours = dt * 24.0 / g.sky.length
+    for i in 0..g.folk.len() {
+        let f = std.mem.replace(mut g.folk[i], Folk {})
+        let far = f.p.dist(g.me.p)
+        if f.met == 9 || (far > 220.0 && f.met != 2) { g.folk[i] = move f; continue }
+        f.t -= dt
+        let camp = g.me.bed; let base = if f.met == 2 { camp } else { f.home }
+        let night = g.sky.night()
+        let r: f32 = if f.met == 2 { 9.0 } else { 3.6 }
+        if f.t <= 0.0 { f.t = g.r.range(3.0, 9.0); let a = g.r.range(0.0, TAU); f.goal = base.add(v(cos(a), 0.0, sin(a)).mul(g.r.range(1.5, r))) }
+        let near_ = far < 5.0
+        let to = f.goal.sub(f.p).level(); let go = if near_ || night { V3 {} } else if to.len() > 0.7 { to.norm().mul(4.2) } else { V3 {} }
+        if far < 90.0 {
+            // Walk with their feet on the floor; if they would step off something, they think again.
+            let next = f.p.mad(go, dt)
+            let (t, h) = g.w.ray(next.mad(UP, 1.4), v(0.0, -1.0, 0.0), 3.2, 0.2, 0)
+            if t < 3.2 && h.n.y > 0.6 { let q = g.w.push_out(v(next.x, next.y + 1.4 - t + 0.25, next.z), 0.4).p; f.p = v(q.x, mixf(f.p.y, next.y + 1.4 - t - 0.2, follow(12.0, dt)), q.z) } else { f.goal = base; f.t = 1.0; if g.w.ray(f.p.mad(UP, 1.4), v(0.0, -1.0, 0.0), 6.0, 0.2, 0).0 >= 6.0 { f.p = base.mad(UP, 0.5) } }
+        }
+        f.vel = go
+        if near_ { let d = g.me.p.sub(f.p); f.yaw = turn_to(f.yaw, heading(d), follow(6.0, dt)) } else if go.len() > 0.1 { f.yaw = turn_to(f.yaw, heading(go), follow(8.0, dt)) }
+        f.wave = mixf(f.wave, b2f(far < 14.0 && far > 5.5 && f.met < 2), follow(5.0, dt))
+        if f.met == 2 {
+            f.fed = fmax(0.0, f.fed - hours * 3.0 * g.rules.hunger)
+            if f.fed < 45.0 && count { f.fed = fmin(100.0, f.fed + g.feed_from_store(camp)) }
+            let happy = 45.0 + (if f.fed > 30.0 { 20.0 } else { -25.0 }) + (if g.town.beds >= helpers { 15.0 } else { -10.0 }) + fmin(20.0, g.built.len().to_f32() * 0.25)
+            f.mood = mixf(f.mood, clampf(happy, 0.0, 100.0), follow(0.05, dt))
+            if !night && f.fed > 5.0 { f.work += dt * (0.4 + f.mood / 100.0) }
+            if f.work > 46.0 { f.work = 0.0; g.toil(f, camp) }
+        }
+        let o = f.pose
+        o.t = g.t + i.to_f32() * 1.7; o.go = mixf(o.go, go.len(), follow(8.0, dt)); f.pose.gait += dt * o.go * 1.05; o.gait = f.pose.gait; o.wave = f.wave; o.sit = mixf(o.sit, b2f(night), follow(3.0, dt))
+        if near_ { let up = g.me.p.y - f.p.y; o.pitch = clampf(up * 0.2, -0.4, 0.4) }
+        f.pose = o
+        g.folk[i] = move f
+    }
+}
+/// An hour's work, turned into something in the stores.
+fn Game.toil(mut g: Game, f: Folk, camp: V3) {
+    let roll = g.r.next()
+    let what = match f.job {
+        1 => if roll < 0.4 { "fiber" } else if roll < 0.7 { "twig" } else if roll < 0.9 { "pebble" } else { "resin" }
+        2 => if roll < 0.35 { "mush_roast" } else if roll < 0.6 { "berry" } else if roll < 0.85 { "salad" } else { "stew" }
+        3 => if roll < 0.5 { "chitin" } else if roll < 0.8 { "meat" } else { "silk" }
+        4 => match f.who { 1 => "plank", 2 => if roll < 0.6 { "screw" } else { "wire" }, 5 => if roll < 0.6 { "salve" } else { "glue" }, _ => if roll < 0.5 { "thread" } else { "plank" } }
+        5 => if roll < 0.5 { "clay" } else if roll < 0.8 { "grit" } else { "coin" }
+        _ => return
+    }
+    let item = g.book.find(what); let n: u32 = if f.job == 1 || f.job == 4 { 3 } else { 2 }
+    if !g.stow(camp, 70.0, item, n) { g.toss(item, n, 0.0, camp.mad(UP, 1.5), v(1.0, 5.0, 0.0)) }
+    if f.job == 3 { for i in 0..g.bugs.len() { if g.bugs[i].id != 0 && !g.bugs[i].tame && g.bugs[i].boss == 0 && g.bugs[i].p.dist(camp) < 40.0 && g.book.species[g.bugs[i].kind.to_u64()].temper == 3 { let from = camp; g.harm_other(i, 40.0, from); break } } }
+}
+pub fn Game.talk(mut g: Game, i: u64) {
+    let who = g.folk[i].who
+    if g.folk[i].met == 0 { g.folk[i].met = 1; g.tell("met|$who"); g.me.xp += 12.0 }
+    let p = g.folk[i].p; g.noise("voice$who", p, 0.9)
+    g.tell("talk|$who"); g.goal("talk", "f$who", 1)
+}
+pub fn Game.recruit(mut g: Game, who: u64) -> bool {
+    if who >= g.folk.len() || g.folk[who].met != 1 { return false }
+    if !g.has_flag("trust$who") { g.toast("Help them out first"); return false }
+    if g.town.beds < 1 { g.toast("They would come, if there were a bed. Build one and sleep in it."); return false }
+    g.folk[who].met = 2; g.folk[who].goal = g.me.bed; g.tell("joined|$who"); g.stat.tamed += 0; g.goal("talk", "recruit", 1)
+    if g.folk[who].p.dist(g.me.bed) > 90.0 { g.folk[who].p = g.me.bed.add(v(3.0, 1.0, 2.0)) }
+    true
+}
+pub fn Game.draw_folk(mut g: Game) {
+    for i in 0..g.folk.len() {
+        let far = g.folk[i].p.dist(g.s.cam.p)
+        if g.folk[i].met == 9 || far > 110.0 { continue }
+        let mesh = g.folk[i].mesh; let o = g.folk[i].pose; let p = g.folk[i].p; let yaw = g.folk[i].yaw; let vel = g.folk[i].vel
+        let h = pose_person(mut g.s, mesh, o)
+        g.s.add(Draw { mesh, m: Mat.new(p, Quat.yaw(yaw), v(1.0, 1.0, 1.0)), bone: h.base, vel })
+        if g.sky.night() && far < 60.0 { g.s.lamps.push(Lamp { p: p.mad(UP, 1.6), r: 12.0, c: v(1.0, 0.65, 0.3).mul(1.6) }) }
+    }
+    for i in 0..g.guests.len() {
+        let q = g.guests[i]
+        let o = q.pose
+        let ident = Quat.yaw(q.yaw)
+        let mesh = g.s.id("hero${q.hero % 4}")
+        let h = pose_person(mut g.s, mesh, o)
+        let m = Mat.new(q.p, ident, v(1.0, 1.0, 1.0))
+        g.s.add(Draw { mesh, m, bone: h.base, vel: q.vel })
+        if q.item > 0 && q.item.to_u64() < g.book.things.len() { let t = q.item.to_u64(); let kind = g.book.things[t].kind; let hm = g.book.things[t].mesh; let own = kind == 4 || kind == 5 || kind == 6; let big: f32 = if own { 1.0 } else { 0.30 / fmax(0.1, g.s.meshes[hm.to_u64()].r) }; let tint = g.book.things[t].tint; g.s.add(Draw { mesh: hm, m: m.then(h.right).then(Mat.new(V3 {}, Quat.euler(0.0, -1.15, 0.0), v(big, big, big))), tint, vel: q.vel }) }
+    }
+}
+/// Smooths the other players between the snapshots that arrive for them.
+pub fn Game.tick_guests(mut g: Game, dt: f32) {
+    let i: u64 = 0
+    while i < g.guests.len() {
+        let q = g.guests[i]
+        q.seen += dt
+        if q.seen > 12.0 { let l = g.guests.len() - 1; g.guests[i] = g.guests[l]; g.guests.truncate(l); continue }
+        let aim = q.to.mad(q.vel, fmin(q.seen, 0.25))
+        q.p = if q.p.dist(aim) > 14.0 { aim } else { q.p.mix(aim, follow(12.0, dt)) }
+        q.gait += dt * q.vel.level().len() * 0.9
+        let o = q.pose; let k: f32 = follow(12.0, dt); let run = q.vel.level().len()
+        o.t = g.t; o.go = mixf(o.go, run, k); o.gait = q.gait
+        o.air = mixf(o.air, b2f(q.state == 20 || q.state == GLIDE || q.state == SWING), k); o.glide = mixf(o.glide, b2f(q.state == GLIDE || q.state == ZIP), k); o.climb = mixf(o.climb, b2f(q.state == CLIMB || q.state == MANTLE), k); o.swim = mixf(o.swim, b2f(q.state == SWIM), k); o.slide = mixf(o.slide, b2f(q.state == SLIDE), k); o.sit = mixf(o.sit, b2f(q.state == RIDE), k); o.lie = mixf(o.lie, b2f(q.state == DEAD || q.state == REST), k); o.arm = mixf(o.arm, b2f(q.item > 0), k)
+        if q.swing >= 0.0 { q.swing += dt * 2.4; if q.swing > 1.0 { q.swing = -1.0 } }
+        o.swing = q.swing; o.style = 1; q.pose = o
+        g.guests[i] = q
+        i += 1
+    }
+}

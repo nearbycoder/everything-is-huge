@@ -100,14 +100,7 @@ pub fn Scene.put(mut s: Scene, mut world: Solids, prop: Prop, p: V3, solid: bool
     let id: u32 = s.props.len().to_u32()
     if s.spare.len() > 0 { id = s.spare[s.spare.len() - 1]; s.spare.truncate(s.spare.len() - 1); s.props[id.to_u64()] = k } else { s.props.push(k); s.shapes.push([]) }
     if k.r > 48.0 { s.big.push(id) } else { let b = s.block(k.c); s.blocks[b].push(id) }
-    if solid {
-        for i in 0..s.meshes[me].solids.len() {
-            let h = s.meshes[me].solids[i]
-            let t = Shape { p: k.m.point(h.p), q: k.q.mul(h.q), s: if h.kind == 0 { v(h.s.x * k.size.x, h.s.y * k.size.y, h.s.z * k.size.z) } else { v(h.s.x * k.size.x, h.s.y * k.size.y, h.s.z * k.size.x) }, tag: h.tag | tag, owner, ..h }
-            let n = world.add(t)
-            s.shapes[id.to_u64()].push(n)
-        }
-    }
+    if solid { s.harden(mut world, id, tag, if owner < 0 { id.to_i32() } else { owner }) }
     id
 }
 pub fn Scene.take(mut s: Scene, mut world: Solids, id: u32) {
@@ -119,6 +112,40 @@ pub fn Scene.take(mut s: Scene, mut world: Solids, id: u32) {
     if s.props[i].r > 48.0 { for a in 0..s.big.len() { if s.big[a] == id { let l = s.big.len() - 1; s.big[a] = s.big[l]; s.big.truncate(l); break } } }
     else { let b = s.block(s.props[i].c); let n = s.blocks[b].len(); for a in 0..n { if s.blocks[b][a] == id { s.blocks[b][a] = s.blocks[b][n - 1]; s.blocks[b].truncate(n - 1); break } } }
     s.spare.push(id)
+}
+
+/// Takes a prop away for a while. Unlike `take`, its number stays its own, so it can come back and saves can name it.
+pub fn Scene.hide(mut s: Scene, mut world: Solids, id: u32) {
+    let i = id.to_u64()
+    if !s.props[i].live { return }
+    for n in s.shapes[i] { world.drop(n) }
+    s.shapes[i].clear(); s.props[i].live = false
+}
+pub fn Scene.unhide(mut s: Scene, mut world: Solids, id: u32) {
+    let i = id.to_u64()
+    if s.props[i].live { return }
+    s.props[i].live = true
+    s.harden(mut world, id, 0, id.to_i32())
+}
+/// Moves a hidden prop somewhere else and brings it back.
+pub fn Scene.replant(mut s: Scene, mut world: Solids, id: u32, p: V3, q: Quat) {
+    let i = id.to_u64()
+    s.hide(mut world, id)
+    let b = s.block(s.props[i].c); let n = s.blocks[b].len()
+    for a in 0..n { if s.blocks[b][a] == id { s.blocks[b][a] = s.blocks[b][n - 1]; s.blocks[b].truncate(n - 1); break } }
+    s.props[i].q = q; s.props[i].m = Mat.new(p, q, s.props[i].size)
+    s.props[i].c = s.props[i].m.point(s.meshes[s.props[i].mesh.to_u64()].c)
+    let c = s.block(s.props[i].c); s.blocks[c].push(id)
+    s.unhide(mut world, id)
+}
+fn Scene.harden(mut s: Scene, mut world: Solids, id: u32, tag: u32, owner: i32) {
+    let k = s.props[id.to_u64()]; let me = k.mesh.to_u64()
+    for i in 0..s.meshes[me].solids.len() {
+        let h = s.meshes[me].solids[i]
+        let t = Shape { p: k.m.point(h.p), q: k.q.mul(h.q), s: if h.kind == 0 { v(h.s.x * k.size.x, h.s.y * k.size.y, h.s.z * k.size.z) } else { v(h.s.x * k.size.x, h.s.y * k.size.y, h.s.z * k.size.x) }, tag: h.tag | tag, owner, ..h }
+        let n = world.add(t)
+        s.shapes[id.to_u64()].push(n)
+    }
 }
 
 /// Is a ball in view?
@@ -163,6 +190,7 @@ fn Scene.lod(s: Scene, me: u64, r: f32, dist: f32) -> u32 {
 }
 fn Scene.show(mut s: Scene, id: u32) {
     let k = s.props[id.to_u64()]
+    if !k.live { return }
     let d = k.c.dist(s.cam.p)
     if k.r / fmax(d, 0.1) < 0.0042 / s.reach { return }
     let mask: u32 = if s.cam.sees(k.c, k.r) { if k.glass { 2 } else { 1 } } else { 0 }

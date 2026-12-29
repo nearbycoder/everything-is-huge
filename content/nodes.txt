@@ -1,0 +1,106 @@
+# What can be harvested. The first column is a mesh, or a pile (see game/src/piles.blood).
+# mesh | name | tool (hand chop mine smash dig) | tool tier | health | drops | regrows after (game hours) | properties
+clover | Clover | chop | 0 | 14 | leaf*3 fiber*2 nectar:0.3 | 20 |
+clover_lucky | Four-leaf Clover | chop | 0 | 14 | clover4 leaf*3 | 90 |
+dandelion | Dandelion | chop | 1 | 46 | petal*5 stem*3 fiber*4 sap*2 pollen*2 | 36 |
+puffball | Dandelion Clock | chop | 1 | 34 | seed*6 stem*2 fiber*3 feather:0.05 | 36 |
+daisy | Daisy | chop | 1 | 40 | petal*6 pollen*3 stem*2 fiber*3 | 36 |
+tulip0 | Tulip | chop | 2 | 80 | petal*8 pollen*4 stem*4 sap*2 nectar*2 | 60 |
+tulip1 | Tulip | chop | 2 | 80 | petal*8 pollen*4 stem*4 sap*2 nectar*2 | 60 |
+tulip2 | Tulip | chop | 2 | 80 | petal*8 pollen*4 stem*4 sap*2 nectar*2 | 60 |
+mushroom_red | Fly Agaric | chop | 1 | 60 | fungus*3 spore*4 venom:0.2 | 30 |
+mushroom_brown | Penny Bun | chop | 0 | 44 | fungus*5 spore | 26 |
+mushroom_glow | Glowcap | chop | 2 | 50 | glowcap*3 spore*2 fungus*2 | 40 |
+rock0 | Pebble | mine | 0 | 26 | pebble*4 flint:0.35 | 40 |
+rock1 | Cobble | mine | 1 | 80 | pebble*8 flint*2 grit*2 | 70 |
+twig | Twig | chop | 0 | 24 | twig*2 bark | 24 |
+fallen_branch | Fallen Branch | chop | 2 | 900 | twig*16 bark*12 sap*6 | 200 |
+oak_leaf0 | Oak Leaf | hand | 0 | 12 | leaf*4 fiber*2 | 18 |
+oak_leaf1 | Oak Leaf | hand | 0 | 12 | leaf*4 fiber*2 | 18 |
+oak_leaf2 | Oak Leaf | hand | 0 | 12 | leaf*4 fiber*2 | 18 |
+acorn | Acorn | smash | 1 | 50 | acorn*2 seed*3 meat:0.3 | 40 |
+strawberry | Strawberry | hand | 0 | 14 | berry*5 seed*3 | 24 |
+plantain | Broadleaf | chop | 0 | 34 | leaf*8 fiber*6 | 26 |
+fern | Fern | chop | 1 | 60 | leaf*10 fiber*8 spore*3 | 40 |
+tomato | Tomato Plant | chop | 1 | 120 | tomato*6 leaf*5 stem*3 | 48 |
+carrot | Carrot | dig | 1 | 60 | carrot*7 greens*2 | 48 |
+cabbage | Cabbage | chop | 1 | 90 | greens*10 slime | 48 |
+pumpkin | Pumpkin | chop | 2 | 160 | pumpkin_c*12 seed*8 | 72 |
+can | Drinks Can | smash | 3 | 160 | steel*3 foil*2 | 120 |
+bottle | Glass Bottle | smash | 2 | 140 | glass*8 | 120 |
+cookie | Cookie | smash | 0 | 40 | cookie*4 crumb*3 choc*2 | 48 |
+sandwich | Sandwich | chop | 0 | 60 | crumb*10 cheese*3 greens*2 | 60 |
+melon | Melon Slice | chop | 0 | 60 | berry*4 sugar*2 seed*4 | 60 |
+applecore | Apple Core | chop | 0 | 40 | apple*4 seed*3 | 48 |
+bananapeel | Banana Peel | chop | 0 | 30 | banana*3 fiber*8 | 48 |
+web | Cobweb | chop | 1 | 30 | silk*4 thread*2 | 48 |
+coin | Penny | hand | 0 | 1 | coin | 300 |
+bigbattery | Dead Battery | mine | 3 | 160 | battery*2 acid*3 steel*3 | 240 |
+castle | Sandcastle | dig | 0 | 200 | sand*18 grit*6 glass:0.5 | 100 |
+toybrick | Toy Brick | hand | 0 | 1 | toybrick | 100 |
+bigbrick | Building Block | mine | 2 | 120 | toybrick*4 plastic*2 | 160 |
+lintpile | Lint Drift | hand | 0 | 26 | lint*6 thread*2 | 30 |
+insulation | Insulation | hand | 1 | 60 | lint*10 glass:0.6 | 50 |
+sock | Lost Sock | chop | 2 | 90 | cloth*5 thread*8 felt*2 | 100 |
+box0 | Cardboard Box | chop | 1 | 160 | card*10 tape*2 | 120 |
+box2 | Cardboard Box | chop | 1 | 120 | card*7 tape | 120 |
+shoebox | Shoebox | chop | 9 | 9999 | card | 999 |
+cereal | Cereal Box | chop | 1 | 110 | cereal*8 card*4 | 72 |
+fruitbowl | Fruit Bowl | hand | 0 | 60 | apple*4 banana*3 berry*4 | 60 |
+catbowl | Cat Bowl | hand | 0 | 30 | kibble*6 | 20 |
+spongeblock | Kitchen Sponge | chop | 1 | 60 | sponge*6 soap*2 | 60 |
+dishsoap | Washing-up Liquid | chop | 1 | 60 | soap*6 plastic*2 | 72 |
+detergent | Detergent | smash | 2 | 90 | soap*8 plastic*3 salt*4 | 72 |
+toothbrush | Toothbrush | chop | 2 | 70 | plastic*3 fiber*6 | 100 |
+pillbottle | Pill Bottle | smash | 2 | 70 | salve*2 plastic*2 salt*3 | 100 |
+duck | Rubber Duck | chop | 3 | 200 | rubber*8 | 200 |
+paintcan | Paint Can | smash | 3 | 200 | dye*6 steel*4 | 150 |
+claw | Claw Hammer | mine | 3 | 300 | steel*8 | 300 |
+screwdriver | Screwdriver | mine | 3 | 200 | steel*5 plastic*3 screw*3 | 300 |
+toolbox | Toolbox | hand | 2 | 120 | screw*8 nut*5 wire*4 spring*2 clip*2 | 120 |
+speaker | Speaker | mine | 3 | 200 | magnet*3 wire*6 plastic*3 | 240 |
+remote | TV Remote | mine | 3 | 120 | chip led*2 battery*2 plastic*2 | 240 |
+xmasbox | Christmas Box | hand | 0 | 120 | bauble*4 led*4 wire*5 candy*3 | 120 |
+lights | Fairy Lights | chop | 2 | 90 | led*6 wire*6 | 120 |
+abc0 | Alphabet Block | chop | 2 | 100 | plank*8 | 100 |
+abc1 | Alphabet Block | chop | 2 | 100 | plank*8 dye | 100 |
+abc2 | Alphabet Block | chop | 2 | 100 | plank*8 | 100 |
+crayon0 | Crayon | chop | 0 | 40 | candlewax*3 dye | 100 | haul=1
+crayon1 | Crayon | chop | 0 | 40 | candlewax*3 dye | 100 | haul=1
+crayon2 | Crayon | chop | 0 | 40 | candlewax*3 dye | 100 | haul=1
+crayon3 | Crayon | chop | 0 | 40 | candlewax*3 dye | 100 | haul=1
+pencil | Pencil | chop | 2 | 120 | plank*8 rubber | 200 | haul=1
+marble | Marble | hand | 9 | 9999 | marble | 200 | haul=1
+juicebox | Juice Box | chop | 1 | 90 | juice*4 straw card*3 | 72 |
+tallweed | Tall Weed | chop | 2 | 140 | stem*10 fiber*12 seed*5 leaf*6 | 60 |
+thistle | Thistle | chop | 2 | 120 | stem*8 fiber*10 pin petal*4 | 60 |
+pipe | Old Pipe | mine | 9 | 9999 | grit | 999 |
+drop_clay | Clay Bank | dig | 1 | 60 | clay*6 | 30 |
+n_grit | Iron Sand | dig | 1 | 60 | grit*5 sand*3 | 30 |
+n_salt | Salt Crust | mine | 1 | 50 | salt*6 | 40 |
+n_crystal | Static Crystal | mine | 3 | 120 | crystal*4 | 60 |
+n_wax | Wax Drip | mine | 1 | 50 | wax*4 candlewax | 50 |
+n_moss | Moss Cushion | hand | 0 | 14 | moss*3 dew | 20 |
+n_sap | Sap Bead | hand | 0 | 10 | sap*4 | 18 |
+n_match | Matchbox | hand | 1 | 40 | match*8 matchbox | 120 |
+n_clip | Paperclips | hand | 0 | 10 | clip*3 | 120 |
+n_button | Lost Button | hand | 0 | 10 | button*2 thread | 100 |
+n_cap | Bottle Cap | hand | 0 | 10 | cap | 60 |
+n_foil | Foil Scrap | hand | 0 | 10 | foil*3 | 60 |
+n_band | Rubber Bands | hand | 0 | 10 | rubber*3 | 80 |
+n_tape | Tape Roll | chop | 1 | 60 | tape*6 card*2 | 120 |
+n_straw | Drinking Straw | hand | 0 | 10 | straw | 60 |
+n_needle | Pincushion | hand | 1 | 30 | needle*2 pin*4 cloth | 160 |
+n_screw | Loose Screws | hand | 0 | 10 | screw*3 nut | 80 |
+n_crumb | Crumbs | hand | 0 | 6 | crumb*3 | 20 |
+n_sugar | Sugar Spill | hand | 0 | 10 | sugar*4 | 30 |
+n_cork | Cork | chop | 1 | 50 | cork*3 | 80 |
+n_egg | Egg Clutch | hand | 0 | 10 | egg*3 | 40 |
+n_dew | Dewdrop | hand | 0 | 4 | dew*2 | 8 |
+n_led | Tangled Wires | hand | 1 | 30 | wire*4 led | 120 |
+n_motor | Broken Toy | mine | 2 | 100 | motor gear*2 screw*2 plastic | 200 |
+n_candy | Dropped Sweet | smash | 0 | 40 | candy*3 sugar*2 | 80 |
+n_cheese | Cheese Crumb | hand | 0 | 14 | cheese*2 | 60 |
+n_feather | Feather | hand | 0 | 10 | feather*2 | 120 |
+n_choc | Chocolate Chips | hand | 0 | 10 | choc*3 | 60 |
+n_paper | Paper Scraps | hand | 0 | 10 | paper*3 | 60 |

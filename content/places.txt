@@ -1,0 +1,198 @@
+# Every place with a name: homes, landmarks, hidden caches and arenas.
+# id | name | kind (talk visit chest guard) | zone | x | y (0 = on the ground, otherwise roughly which floor) | z | what is hidden there | what the card says
+# -- where the other house-sitters live
+potshard | Potshard | talk | lawn | -290 | 0 | 64 | | A flowerpot fell over years ago. Mabel Okafor put a door on it.
+underdeck | Underdeck | talk | deck | -120 | 0 | 28 | | A workshop between the joists. Theo Brandt has labelled every nail.
+vicetown | Vicetown | talk | garage | 436 | 0.5 | -150 | | One tinkerer, one toolbox, forty-one unfinished projects.
+skirting | Skirting Lane | talk | walls | -86 | 14 | -249 | | A kitchen the width of a stud. Something is always simmering.
+perch | The Perch | talk | oak | 424 | 0 | 624 | | A lookout at the foot of the birdhouse pole. Wren sees you long before you see Wren.
+cistern | Cistern Labs | talk | bath | -136 | 14 | -372 | | Behind the toilet, Dr. Ines Vidal is doing science with what is available.
+duckport | Duckport | talk | pool | 152 | 0 | 176 | | Harbour town. Population: one Captain, retired twice.
+humus | Humus | talk | compost | -424 | 0 | 548 | | Juniper Pike keeps beasts here. The beasts would put that the other way round.
+rafters | The Rafters | talk | attic | -176 | 116 | -214 | | Ambrose Finch has been up here for nine years. There are nine years of notes.
+# -- arenas
+arena_marshal | The Parade Ground | guard | play | 118 | 14 | -356 | | Toy soldiers do not usually leave boot prints.
+arena_widow | The Black Trellis | guard | garden | -390 | 0 | 118 | | Every tomato is wrapped, very neatly, in silk.
+arena_oak | Bulldozer's Yard | guard | oak | -60 | 0 | 506 | | The bark is scarred at exactly beetle height.
+arena_vesper | The Paper Palace | guard | front | -150 | 0 | -506 | | It hums. The whole bush hums.
+arena_lint | Under the Dryer | guard | crawl | -196 | 0 | -320 | | It is warm down here. It should not be warm down here.
+arena_digger | Site 7 | guard | garage | 372 | 0.5 | -366 | | HARD HATS MUST BE WORN. Someone small has written the sign. Someone smaller has eaten it.
+arena_hill | The Throne Room Door | guard | hill | -250 | 0 | 426 | | Forty thousand footprints, all in step.
+arena_vicar | The Pulpit | guard | jungle | 868 | 0 | 292 | | Something has been standing very still here for a very long time.
+arena_toad | Gulp's Hollow | guard | jungle | 640 | 0 | 420 | | A croquet hoop. No croquet balls.
+arena_drain | End of the Line | guard | drain | -60 | 0 | -742 | | The rails are only scratches. Hundreds of scratches, all one way.
+arena_sand | The Bottle on the Beach | guard | sand | 214 | 0 | 556 | | Rent paid in glass.
+arena_pool | The Admiral's Lilo | guard | pool | 300 | -2 | 196 | | All hands on deck. The deck is inflatable.
+arena_attic | The Curtain Call | guard | attic | 0 | 116 | -240 | | A curtain rail with nothing on it.
+arena_fridge | Behind the Fridge | guard | kitchen | -56 | 14 | -196 | | The crumbs here are arranged by size.
+arena_root | The Deep Heap | guard | compost | -470 | 0 | 628 | | The heap breathes out. Then, a long time later, in.
+# -- the lawn
+start | Where You Woke Up | visit | lawn | -190 | 0 | 120 | | It was a perfectly ordinary Tuesday.
+shoebox | The Shoebox | visit | lawn | -160 | 0 | 92 | | Size 9. Somebody has lived in it.
+cache_shoebox | Under the Lid | chest | lawn | -151 | 0 | 83 | note0 bandage*2 thread*4 | Tucked where the rain does not reach.
+cantunnel | Can Tunnel | visit | lawn | -214 | 0 | 96 | | Lemonade, once. It still smells of it.
+cache_can | The Ring-pull Stash | chest | lawn | -213 | 0 | 95 | cap*2 cola*2 | Somebody hid the good cola.
+pencilbridge | Pencil Crossing | visit | lawn | -176 | 0 | 136 | | HB. Load-bearing.
+hosemouth | The Hose Mouth | visit | lawn | -96 | 0 | 100 | | A quarter-mile tunnel, if you are two inches tall.
+cache_hose | Hose Cache | chest | lawn | -24 | 0 | 97 | sponge*3 rope*3 grapple | Dry, dark and drip-proof.
+bottleneck | The Greenhouse | visit | lawn | -132 | 0 | 140 | | A bottle on its side. It is ten degrees warmer inside.
+juicebox | Juicebox Landing | visit | lawn | 60 | 0 | 130 | | The straw makes a good flagpole.
+cache_juice | Straw Stash | chest | lawn | 66 | 0 | 137 | straw*3 juice*2 candy*2 | Best before last summer.
+frisbee | The Saucer | visit | lawn | 80 | 0 | 230 | | It came from the sky. The ants have a religion about it.
+tennis | The Green Giant | visit | lawn | 150 | 0 | 90 | | Fuzzy, warm, and slightly chewed.
+cache_tennis | Behind the Ball | chest | lawn | 158 | 0 | 97 | felt*6 rubber*3 | You could lose anything in this fuzz.
+sprinkler1 | Sprinkler North | visit | lawn | 60 | 0 | 250 | | At six it is a fountain. At six and one second it is a flood.
+sprinkler2 | Sprinkler West | visit | lawn | -330 | 0 | 420 | | The ants set their clocks by it.
+branch | Fallen Branch | visit | lawn | 38 | 0 | 398 | | Came down in the big storm. It has a skyline now.
+cache_branch | Knothole | chest | lawn | 52 | 0 | 404 | resin*5 bark*6 glider | A knot, a hollow, and a very good idea folded in foil.
+blanket | The Picnic | visit | lawn | 400 | 0 | 540 | | A feast. Nobody came back for it.
+cache_picnic | Under the Basket | chest | lawn | 428 | 0 | 560 | sandwich*3 cookie*4 coin*4 | Napkins, crumbs, and small change.
+whiterock | White Rock | visit | lawn | -118 | 0 | 268 | | The best view of the lake that does not involve a bird.
+skate | The Long Board | visit | lawn | 480 | 0 | 60 | | Four wheels and no brakes.
+cache_fence | The Gap in the Fence | chest | lawn | 494 | 0 | 312 | fang*3 antidote*3 lantern | A bag, dropped in a hurry, facing this way.
+ball | Mount Bounce | visit | lawn | 140 | 0 | 300 | | Do not stand downhill of it.
+cache_clover | Clover Ring | chest | lawn | -420 | 0 | 392 | clover4*2 nectar*6 charm_clover | Seven clovers in a circle. The eighth is you.
+westpost | The West Post | visit | lawn | -590 | 0 | 300 | | The end of the garden. The fence goes up for ever.
+cache_west | Post Hole | chest | lawn | -596 | 0 | 420 | screw*8 flint*8 | Fence post number eleven has a door.
+# -- the lake
+lake | Lake Puddle | visit | puddle | -40 | 0 | 214 | | It dries up in August. The fish deny it.
+cache_lake | Sunken Tin | chest | puddle | -30 | 0 | 316 | snorkel glass*6 coin*3 | You will want to hold your breath.
+cache_reeds | The Fern Harbour | chest | puddle | 70 | 0 | 372 | rope*4 cork*3 | Somebody meant to build a boat.
+grate | The Overflow | visit | puddle | -40 | 0 | 208 | | You can hear the drain from here. The drain can hear you.
+# -- vegetable beds
+gardengate | The Allotments | visit | garden | -300 | 0 | 150 | | Three beds, one gardener, no survivors among the slugs.
+cache_tomato | Under the Vines | chest | garden | -448 | 0 | 128 | tomato*4 silk*4 antidote*2 | Wrapped in silk. The wrapping was not on purpose.
+trowel | The Trowel | visit | garden | -276 | 0 | 140 | | A monument to a very big mistake.
+rake | The Rake | visit | garden | -262 | 0 | 212 | | Leave it exactly as it is.
+gnome1 | Gerald | visit | garden | -282 | 0 | 356 | | His name is Gerald. You know this somehow.
+cache_gnome | Gerald's Secret | chest | garden | -290 | 0 | 362 | note1 coin*6 | Gerald sees everything. Gerald says nothing.
+canwater | The Watering Can | visit | garden | -500 | 0 | 200 | | Reservoir, echo chamber, and home to one deeply content frog.
+cache_can2 | Behind the Spout | chest | garden | -508 | 0 | 190 | clean*4 sponge*2 seed*8 | Kept cool. Kept secret.
+cache_pumpkin | Pumpkin Cellar | chest | garden | -404 | 0 | 316 | pumpkin_c*5 pie*2 | Someone carved a door. Someone ate the door.
+tulips | Tulip Row | visit | garden | -322 | 0 | 304 | | At sunset the petals glow like lamps.
+# -- the oak
+oak | The Oak | visit | oak | -30 | 0 | 540 | | It was here before the house. It will be here after.
+cache_roots | Between the Roots | chest | oak | -88 | 0 | 572 | acorn*8 resin*4 sword2 | An old camp. The fire is cold. The sword is not blunt.
+cache_oakback | North Root | chest | oak | -34 | 0 | 588 | hardshell*4 mace2 | A beetle's idea of a savings account.
+birdbath | The Birdbath | visit | oak | 90 | 0 | 480 | | A lake on a pillar. There must be a way up.
+cache_bath | Top of the Birdbath | chest | oak | 82 | 24 | 484 | feather*6 glider2 | Nobody without wings was supposed to get here.
+# -- the hill
+hill | The Hill | visit | hill | -224 | 0 | 455 | | Do not make eye contact. Any of the eyes.
+cache_hill | The Pantry | chest | hill | -268 | 0 | 476 | nectar*6 sugar*6 jelly | They will not notice. They will all notice.
+# -- the sandbox
+beach | The Beach | visit | sand | 150 | 0 | 446 | | Beyond the timbers, the dunes.
+castle | Castle Bucket | visit | sand | 214 | 0 | 520 | | Four towers. One tide away from being none.
+cache_castle | The Castle Vault | chest | sand | 201 | 0 | 507 | coin*8 glass*4 brass*2 | A real treasure, in a real vault, made of real sand.
+cache_bucket | Under the Bucket | chest | sand | 274 | 0 | 462 | grit*10 shovel2 | Whoever dug here had help.
+cache_brick | The Red Brick | chest | sand | 146 | 0 | 569 | toybrick*10 note3 | Do not tread on it. You could now live in it.
+# -- compost
+compost | The Heap | visit | compost | -420 | 0 | 590 | | Warm. Rich. Making plans.
+cache_melon | Melon Grotto | chest | compost | -486 | 0 | 562 | compost*10 chili*3 p_warm*2 | Sweet, dark and structurally questionable.
+cache_peel | The Peel | chest | compost | -496 | 0 | 612 | banana*6 fungus*8 | It is only slippery on the outside.
+# -- the pool
+poolwall | The Sea Wall | visit | pool | 158 | 0 | 140 | | Scale it, and there is a whole ocean on the other side.
+cache_ladder | The Bottom Rung | chest | pool | 378 | 0 | 102 | rubber*6 p_breath*3 | Whoever left this could swim. Whoever finds it had better.
+cache_ring | Inside the Ring | chest | pool | 236 | -2 | 160 | sponge*6 sponge_helm | A small dry island with a hole in it.
+# -- the deck
+deck | The Deck | visit | deck | 0 | 12 | 24 | | A plain of planks. Watch for the gaps, they go all the way down.
+table | The Glass Mesa | visit | deck | -90 | 79 | 2 | | Six feet up. Lightly dusted with sugar.
+cache_table | The High Table | chest | deck | -102 | 79 | -10 | cookie*5 coffee*3 spyglass | Bring a rope. Bring a snack. Never mind, there are snacks.
+grill | The Black Furnace | visit | deck | 100 | 12 | -34 | | Cold now. The grease remembers.
+cache_grill | Grease Trap | chest | deck | 118 | 12 | -48 | ash*8 match*6 matchbox*2 | It is not a nice job but somebody hid something.
+cache_joist | The Ninth Joist | chest | deck | 96 | 0 | -30 | screw*8 candlewax*4 hammer2 | Theo knows it is there. Theo is being polite.
+cache_dark | Where the Ball Rolled | chest | deck | -132 | 0 | -44 | marble glowcap*6 note2 | Everything ends up under the deck eventually.
+# -- the kitchen
+catflap | The Cat Flap | visit | kitchen | -140 | 14 | -74 | | A door built for something with whiskers and no patience.
+kitchen | The Lino Sea | visit | kitchen | -120 | 14 | -112 | | You used to cross this in three steps.
+table_k | Tabletop | visit | kitchen | -140 | 44 | -136 | | Breakfast has been laid. Nobody has come down for it.
+cache_cereal | Behind the Cereal | chest | kitchen | -118 | 44 | -142 | cereal*8 sugar*6 energybar*2 | Free toy inside! It is an energy bar. It is still good news.
+counter | The Worktop | visit | kitchen | -190 | 48 | -216 | | A mountain road with a sink in the middle.
+cache_counter | Kettle Point | chest | kitchen | -226 | 48 | -236 | tea*3 coffee*3 p_warm | Always slightly steamed.
+cache_toaster | The Crumb Tray | chest | kitchen | -96 | 48 | -238 | crumb*12 toast*4 wire*3 | Unplugged. Probably.
+bin | The Bin | visit | kitchen | -30 | 14 | -212 | | Approach from upwind.
+cache_bin | Behind the Bin | chest | kitchen | -10 | 14 | -234 | foil*8 card*8 brass*3 | It missed. It missed years ago.
+loosetile | The Loose Tile | visit | kitchen | -40 | 14 | -170 | | Something under here pushes back.
+cache_tile | Under the Tile | chest | kitchen | -33 | 14 | -188 | crystal*6 note4 | Hum it a note and it hums one back.
+bowl | The Bowl | visit | kitchen | -92 | 14 | -90 | | ADMIRAL BISCUIT, it says, in letters taller than you.
+# -- the living room
+rug | The Persian Plain | visit | living | 112 | 14 | -190 | | Savannah. With tassels.
+sofa | Under the Sofa | visit | living | 112 | 14 | -108 | | Four coins, nine crumbs, one civilisation.
+cache_sofa | The Lost Change | chest | living | 146 | 14 | -104 | coin*12 candy*4 button*4 | Finders keepers, and you found it by being two inches tall.
+tv | The Big Black Mirror | visit | living | 112 | 14 | -272 | | Standby. Its red eye follows you.
+cache_tv | Cable Canyon | chest | living | 88 | 14 | -298 | wire*8 chip*2 led*4 | Nobody has ever untangled this. Nobody ever will.
+bookcase | The Stacks | visit | living | 36 | 14 | -276 | | Forty storeys of stories.
+cache_book | Between Two Atlases | chest | living | 24 | 14 | -296 | paper*8 note5 lens | A gap exactly as wide as a secret.
+cache_plant | The Potted Jungle | chest | living | 220 | 14 | -80 | moss*6 salve*4 | Watered weekly by an arm from the ceiling.
+coffee | The Coffee Table | visit | living | 112 | 30 | -166 | | The remote is up here. So is a very old biscuit.
+cache_coffee | Under the Coaster | chest | living | 128 | 30 | -160 | battery*3 choc*4 | The remote has been missing its batteries for a while.
+# -- the hall
+hall | The Hall | visit | living | -50 | 14 | -340 | | A long way in either direction.
+cache_boot | The Left Boot | chest | living | -84 | 14 | -396 | leather*6 thread*8 coin*3 | It smells of adventure. Other people's.
+# -- the bathroom
+dryer | The Dryer | visit | bath | -206 | 14 | -322 | | It is not plugged in. It is not plugged in and it is running.
+washer | The Washing Machine | visit | bath | -206 | 14 | -366 | | It only ever does what it says it will. You trust it.
+cache_washer | Behind the Washer | chest | bath | -244 | 14 | -384 | soap*6 button*6 magnet | The other sock is not here. This is.
+tub | The White Cliffs | visit | bath | -186 | 14 | -290 | | Enamel, sheer on every side.
+cache_duck | The Duck's Berth | chest | bath | -200 | 42 | -262 | soap*4 rubber*4 p_breath*2 | The Duck permits it.
+basin | The Basin | visit | bath | -180 | 14 | -386 | | Somewhere up there is a toothbrush the size of a tree.
+cache_basin | Behind the Mirror | chest | bath | -166 | 52 | -406 | tonic*4 bandage*4 charm_heart | First aid for a person thirty-four times your size.
+sock | The Lost Sock | visit | bath | -196 | 14 | -340 | | One of a pair. Nobody has ever met the other one.
+# -- the playroom
+track | The Loop Line | visit | play | 142 | 14 | -356 | | Round and round and never late.
+dollhouse | Number 1, Dollhouse | visit | play | 34 | 14 | -380 | | For once, something is the right size.
+cache_doll | The Doll's Wardrobe | chest | play | 20 | 14 | -404 | cloth*6 felt*6 button*6 | Everything in your size. Nothing in your century.
+teddy | Mister Buttons | visit | play | 70 | 14 | -376 | | He has seen what the Marshal does at night.
+cache_teddy | Behind Mister Buttons | chest | play | 82 | 14 | -406 | spring*3 gear*4 note6 | He was sitting on it. He would like you to know he did not read it.
+toychest | The Toy Chest | visit | play | 138 | 14 | -380 | | Retired. All of them. Or so they were told.
+cache_bed | Monster HQ | chest | play | 206 | 14 | -372 | motor*2 battery*3 | Under the bed. Closed on weekdays.
+# -- inside the walls
+wallway | The Between | visit | walls | -200 | 14 | -249 | | Every house has another, thinner house inside it.
+cache_wall | The Third Stud | chest | walls | -226 | 14 | -249 | wire*6 lint*8 kebab*3 | A sandwich was plastered in here in 1974. This is not it.
+cache_wall2 | Socket Shrine | chest | walls | -20 | 14 | -249 | crystal*5 brass*4 battery*2 | Do not lick it.
+draught | The Up-draught | visit | walls | -148 | 14 | -249 | | Warm air, straight up, all the way to the roof. Got anything to hang from?
+# -- the crawlspace
+crawl | The Crawlspace | visit | crawl | -60 | 0 | -110 | | The house is above you now. All of it.
+vent | The Dryer Vent | visit | crawl | -238 | 0 | -300 | | Warm breath, and with it, one grey thread.
+cache_crawl | Pipe Junction | chest | crawl | 80 | 0 | -200 | salt*8 p_glow*3 pick3 | The last person here had very good equipment and very bad luck.
+cache_crawl2 | The Far Corner | chest | crawl | 214 | 0 | -396 | crystal*8 bomb*4 | The dark is thicker in the corner.
+cache_crawl3 | The Bell Pit | chest | crawl | -120 | 0 | -390 | brass*6 grit*10 | You found this by falling into it, did you not?
+# -- the attic
+attic | The Attic | visit | attic | -90 | 116 | -220 | | Everything they could not throw away.
+xmas | Christmas, Boxed | visit | attic | 104 | 116 | -268 | | It is always December in here.
+cache_xmas | The Good Baubles | chest | attic | 132 | 116 | -296 | bauble*4 led*8 | Fragile. This Way Up. Neither has been respected.
+dressform | The Lady Without a Head | visit | attic | -110 | 116 | -290 | | Very good posture.
+cache_dress | Her Sewing Kit | chest | attic | -118 | 116 | -308 | needle*4 thread*12 pin*6 | A place for everything, and everything sharp.
+trunk | The Steamer Trunk | visit | attic | 40 | 116 | -174 | | Stickers from ports that have changed their names.
+cache_trunk | False Bottom | chest | attic | 56 | 116 | -200 | silk*8 compass coin*10 | It rattles. That is how you knew.
+cache_eaves | The Eaves | chest | attic | 206 | 116 | -168 | feather*6 p_feather*3 | Where the swallows used to come in.
+# -- the garage
+garage | The Garage | visit | garage | 290 | 0.5 | -110 | | It smells of oil, dust and Sunday afternoons.
+undercar | Under the Car | visit | garage | 326 | 0.5 | -260 | | A steel sky, dripping slowly.
+cache_car | The Sump | chest | garage | 336 | 0.5 | -330 | steel*4 nut*8 launcher2 | It is not a leak. It is a delivery.
+bench_g | The Workbench | visit | garage | 440 | 0.5 | -200 | | Up there, every tool you used to be big enough for.
+cache_bench | Sawdust Drift | chest | garage | 470 | 0.5 | -228 | plank*12 steel*3 | Measured twice. Lost once.
+cache_shelf | Bottom Shelf | chest | garage | 466 | 0.5 | -346 | tape*6 magnet*2 motor | "MISC", says the label, truthfully.
+cache_tyre | Tyre Town | chest | garage | 262 | 0.5 | -132 | rubber*8 spring*2 | Empty for years. The residents left in a hurry, in cars.
+# -- the front
+porch | The Front Step | visit | front | -62 | 0 | -446 | | You stood here, once, and read the note, and rang the bell.
+mailbox | The Mailbox | visit | front | -92 | 0 | -612 | | There is post. There is always post.
+cache_mail | Dead Letters | chest | front | -82 | 0 | -630 | paper*6 coin*6 card*4 | Nine letters of application. All for the same job.
+hydrant | The Red Tower | visit | front | -260 | 0 | -638 | | Painted every spring by somebody who whistles.
+gnome2 | Geraldine | visit | front | 20 | 0 | -488 | | She and Gerald write.
+cache_gnome2 | Geraldine's Reply | chest | front | 28 | 0 | -508 | coin*6 jam*3 charm_eye | "Dear Gerald," it begins.
+cache_wheelie | The Recycling | chest | front | 214 | 0 | -470 | plastic*10 foil*6 glass*4 | Rinsed, sorted and utterly forgotten.
+kerb | The Kerb | visit | front | 90 | 0 | -676 | | Past here there are cars.
+# -- the drain
+drain | The Storm Drain | visit | drain | 20 | 0 | -742 | | Down here, all the rain in the street remembers where it was going.
+cache_drain | The Tidemark | chest | drain | 300 | 0 | -738 | coin*10 brass*4 boots_stick | Everything anyone ever dropped down a grate.
+cache_drain2 | West Outfall | chest | drain | -430 | 0 | -744 | crystal*8 note7 | It has been here a long time. The ink has not run.
+# -- next door
+jungle | Next Door | visit | jungle | 540 | 0 | 312 | | Nobody has mown here since the Hendersons moved out.
+wreck | The Wreck | visit | jungle | 770 | 0 | -140 | | It was going to be restored. It was always going to be restored.
+cache_wreck | The Glovebox | chest | jungle | 744 | 0 | -196 | steel*6 chip*2 arrow_pin*12 | A map of somewhere, folded the wrong way.
+playhouse | The Little House | visit | jungle | 968 | 0 | 150 | | Somebody your size used to be too big for this.
+cache_play | The Tea Set | chest | jungle | 992 | 0 | 108 | feast*2 tea*4 bauble*2 | Set for four. Still set.
+cache_pot | Broken Pot | chest | jungle | 628 | 0 | 270 | clay*12 brickette*8 venom*2 | A wall fell down and a home fell out.
+cache_tyre2 | The Rubber Pond | chest | jungle | 706 | 0 | 98 | slime*6 silk*6 p_swift*2 | Tadpoles have right of way.
+gnome3 | Gerard | visit | jungle | 720 | 0 | 546 | | The other one. We do not talk about Gerard.
+cache_gerard | Gerard's Apology | chest | jungle | 730 | 0 | 566 | core coin*20 | It is a very good apology.

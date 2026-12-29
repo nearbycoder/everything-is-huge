@@ -1,0 +1,234 @@
+/// Furnishes the world. Everything is placed by rule from a fixed seed, so it is the same world for everyone.
+namespace huge
+
+pub struct Dresser { s: Scene, w: Solids, book: Book, r: Rng = Rng { s: 2024 }, winds: Vec<Wind> = [] }
+
+const D90: f32 = 1.5707963
+
+/// Puts one thing somewhere, and makes it harvestable if the tables say so.
+pub fn Dresser.set(mut d: Dresser, name: str, p: V3, q: Quat, size: f32, sway: f32, solid: bool, glass: bool) -> u32 {
+    let mesh = d.s.id(name)
+    let id = d.s.put(mut d.w, Prop { mesh, q, size: v(size, size, size), sway, glass, node: d.book.source(name) }, p, solid, 0, -1)
+    id
+}
+pub fn Dresser.at(mut d: Dresser, name: str, x: f32, y: f32, z: f32, yaw: f32, size: f32) { let _ = d.set(name, v(x, y, z), Quat.yaw(yaw), size, 0.0, true, false) }
+pub fn Dresser.on(mut d: Dresser, name: str, x: f32, z: f32, yaw: f32, size: f32) { let y = d.w.land.height(x, z); d.at(name, x, y, z, yaw, size) }
+pub fn Dresser.glass(mut d: Dresser, name: str, x: f32, y: f32, z: f32, yaw: f32) { let _ = d.set(name, v(x, y, z), Quat.yaw(yaw), 1.0, 0.0, true, true) }
+pub fn Dresser.soft(mut d: Dresser, name: str, x: f32, z: f32, yaw: f32, size: f32, sway: f32) { let y = d.w.land.height(x, z); let _ = d.set(name, v(x, y, z), Quat.yaw(yaw), size, sway, true, false) }
+
+/// Small heaps and finds, made out of the same models as the things you carry.
+pub fn Dresser.pile(mut d: Dresser, name: str, x: f32, y: f32, z: f32) {
+    let k = d.book.source(name)
+    let (mesh, tint, size, mat): (str, str, f32, u32) = match name {
+        "drop_clay" => ("i_heap", "A85A34", 4.6, 4), "n_grit" => ("i_heap", "485060", 4.0, 7), "n_salt" => ("i_shard", "A8A8B0", 2.6, 0), "n_crystal" => ("i_shard", "60A0F0", 3.4, 29)
+        "n_wax" => ("i_drop", "B09848", 3.6, 15), "n_moss" => ("i_lint", "4A8028", 4.4, 11), "n_sap" => ("i_drop", "B07018", 2.4, 26), "n_match" => ("i_matchbox", "808080", 2.6, 0), "n_clip" => ("i_clip", "808080", 2.4, 0)
+        "n_button" => ("i_button", "9A6048", 2.6, 0), "n_cap" => ("i_bottlecap", "808080", 2.4, 0), "n_foil" => ("i_foil", "808080", 3.0, 0), "n_band" => ("i_band", "A05030", 2.8, 0), "n_tape" => ("i_tape", "A09870", 4.0, 0), "n_straw" => ("i_straw", "808080", 4.0, 0)
+        "n_needle" => ("i_pin", "808080", 3.2, 0), "n_screw" => ("i_screw", "808080", 2.6, 0), "n_crumb" => ("i_crumb", "808080", 2.4, 0), "n_sugar" => ("i_cube", "B0B0B0", 2.2, 0), "n_cork" => ("i_cork", "808080", 3.4, 0), "n_egg" => ("i_egg", "808080", 2.2, 0)
+        "n_dew" => ("i_drop", "80B0C8", 2.6, 26), "n_led" => ("i_wire", "A04028", 3.4, 0), "n_motor" => ("i_motor", "808080", 3.4, 0), "n_candy" => ("i_candy", "B03060", 3.4, 0), "n_cheese" => ("i_cheese", "808080", 3.0, 0), "n_feather" => ("i_feather", "909AA8", 5.0, 0)
+        "n_choc" => ("i_drop", "502C18", 2.2, 15), _ => ("i_note", "808080", 3.0, 0)
+    }
+    let m = d.s.id(mesh)
+    let yaw = d.r.range(0.0, TAU)
+    let _ = d.s.put(mut d.w, Prop { mesh: m, q: Quat.yaw(yaw), size: v(size, size, size), tint: tint_of(tint), mat, node: k, glow: if name == "n_crystal" { 0.6 } else { 0.0 } }, v(x, y + 0.05, z), false, 0, -1)
+}
+fn Dresser.strew(mut d: Dresser, name: str, n: u64, x0: f32, z0: f32, x1: f32, z1: f32) { for _ in 0..n { let x = d.r.range(x0, x1); let z = d.r.range(z0, z1); let y = d.w.land.height(x, z); d.pile(name, x, y, z) } }
+/// The same, on a floor indoors.
+fn Dresser.strew_at(mut d: Dresser, name: str, n: u64, x0: f32, z0: f32, x1: f32, z1: f32, y: f32) { for _ in 0..n { let x = d.r.range(x0, x1); let z = d.r.range(z0, z1); let f = d.w.floor(v(x, y + 2.5, z), 6.0); d.pile(name, x, f, z) } }
+fn Dresser.scatter(mut d: Dresser, name: str, n: u64, x0: f32, z0: f32, x1: f32, z1: f32, lo: f32, hi: f32, cover: u64, sway: f32) {
+    for _ in 0..n {
+        for _try in 0..8u64 {
+            let x = d.r.range(x0, x1); let z = d.r.range(z0, z1)
+            if d.w.land.cover_at(x, z, cover) < 0.55 { continue }
+            // Keep a clearing where the story starts.
+            if hyp(x + 190.0, z - 120.0) < 9.0 { continue }
+            let yaw = d.r.range(0.0, TAU); let k = d.r.range(lo, hi)
+            d.soft(name, x, z, yaw, k, sway)
+            break
+        }
+    }
+}
+
+pub fn Dresser.all(mut d: Dresser) { d.meadow(); d.yard(); d.deck(); d.house(); d.attic(); d.crawl(); d.garage(); d.front(); d.jungle() }
+
+fn Dresser.meadow(mut d: Dresser) {
+    d.on("oak", -60.0, 555.0, 0.4, 1.0)
+    for i in 0..230u64 {
+        let a = d.r.range(0.0, TAU); let q = std.f32.sqrt(d.r.next()) * 165.0
+        let h = 125.0 + 78.0 * std.f32.sqrt(fmax(0.0, 1.0 - q * q / 32000.0)) * d.r.range(0.25, 1.35)
+        let yaw = d.r.range(0.0, TAU); let k = d.r.range(1.1, 1.9); let tip = d.r.range(-0.4, 0.4)
+        let _ = d.set("leaf_spray", v(-60.0 + cos(a) * q, h, 555.0 + sin(a) * q), Quat.euler(yaw, tip, 0.0), k, 0.02, false, false)
+    }
+    let x0: f32 = -590.0; let x1: f32 = 480.0
+    d.scatter("clover", 520, x0, 60.0, x1, 680.0, 0.8, 1.7, LAWN, 0.5)
+    d.scatter("clover_lucky", 9, x0, 60.0, x1, 680.0, 1.0, 1.4, LAWN, 0.5)
+    d.scatter("dandelion", 70, x0, 60.0, x1, 680.0, 0.8, 1.35, LAWN, 0.25)
+    d.scatter("puffball", 40, x0, 60.0, x1, 680.0, 0.8, 1.25, LAWN, 0.3)
+    d.scatter("daisy", 66, x0, 60.0, x1, 680.0, 0.7, 1.25, LAWN, 0.3)
+    d.scatter("plantain", 120, x0, 60.0, x1, 680.0, 0.7, 1.4, LAWN, 0.15)
+    d.scatter("rock0", 240, x0, 30.0, x1, 680.0, 0.5, 1.2, LAWN, 0.0)
+    d.scatter("rock1", 70, x0, 30.0, x1, 680.0, 0.5, 1.4, LAWN, 0.0)
+    d.scatter("twig", 170, x0, 60.0, x1, 680.0, 0.7, 1.3, LAWN, 0.0)
+    d.scatter("mushroom_brown", 40, -200.0, 420.0, 120.0, 690.0, 0.7, 1.5, MULCH, 0.0)
+    d.scatter("mushroom_red", 18, -200.0, 420.0, 120.0, 690.0, 0.8, 1.6, MULCH, 0.0)
+    d.scatter("mushroom_brown", 22, x0, 60.0, x1, 680.0, 0.5, 1.0, LAWN, 0.0)
+    d.scatter("acorn", 60, -220.0, 400.0, 110.0, 690.0, 0.9, 1.3, MULCH, 0.0)
+    for k in 0..3u64 { let lay = if k == 0 { LAWN } else { MULCH }; d.scatter("oak_leaf$k", 44, -240.0, 380.0, 140.0, 690.0, 0.8, 1.5, lay, 0.0); d.scatter("oak_leaf$k", 26, x0, 60.0, x1, 680.0, 0.8, 1.2, LAWN, 0.0) }
+    d.strew("n_dew", 90, x0, 70.0, x1, 670.0); d.strew("n_moss", 46, -200.0, 420.0, 90.0, 680.0); d.strew("n_moss", 26, -150.0, -50.0, 150.0, 60.0)
+    d.strew("drop_clay", 34, -130.0, 222.0, 50.0, 378.0); d.strew("n_egg", 14, x0, 80.0, x1, 660.0); d.strew("n_grit", 24, 125.0, 435.0, 295.0, 585.0)
+    d.strew("n_cap", 14, x0, 40.0, x1, 660.0); d.strew("n_clip", 4, -200.0, 70.0, 200.0, 400.0); d.strew("n_button", 8, x0, 70.0, x1, 660.0); d.strew("n_band", 7, -300.0, 70.0, 300.0, 600.0); d.strew("n_foil", 10, -200.0, 64.0, 460.0, 420.0); d.strew("n_straw", 7, -160.0, 70.0, 460.0, 400.0); d.strew("n_feather", 9, x0, 200.0, x1, 680.0); d.strew("n_paper", 12, x0, 64.0, x1, 660.0)
+    for i in 0..26u64 { let a = d.r.range(0.0, TAU); let h = d.r.range(1.0, 26.0); let q = 23.0 + d.r.range(-1.0, 2.0); let x = -60.0 + cos(a) * q; let z = 555.0 + sin(a) * q; let y = d.w.land.height(x, z) + h; let (t, _) = d.w.ray(v(-60.0 + cos(a) * 44.0, y, 555.0 + sin(a) * 44.0), v(-cos(a), 0.0, -sin(a)), 40.0, 0.05, 0); d.pile("n_sap", -60.0 + cos(a) * (44.0 - t), y, 555.0 + sin(a) * (44.0 - t)) }
+    d.on("fallen_branch", 38.0, 398.0, 0.5, 1.0)
+    d.on("rock2", -130.0, 330.0, 1.0, 1.2); d.on("rock2", 40.0, 330.0, 2.2, 0.8); d.on("rock3", -118.0, 268.0, 0.3, 1.0); d.on("rock3", -505.0, 420.0, 1.2, 1.1); d.on("rock2", 420.0, 420.0, 0.2, 1.3)
+}
+
+fn Dresser.yard(mut d: Dresser) {
+    // The vegetable beds.
+    for i in 0..3u64 { d.at("bedframe", -380.0, 0.0, 103.0 + i.to_f32() * 100.0, 0.0, 1.0) }
+    for i in 0..5u64 { d.soft("tomato", -452.0 + i.to_f32() * 36.0, 103.0 + d.r.range(-9.0, 9.0), i.to_f32() * 1.7, 0.95, 0.03) }
+    for i in 0..7u64 { let x = -456.0 + i.to_f32() * 25.0; d.soft("carrot", x, 186.0, i.to_f32(), 1.0, 0.06); d.soft("cabbage", x + 4.0, 220.0, i.to_f32() * 2.1, 1.0, 0.0) }
+    d.soft("pumpkin", -440.0, 305.0, 0.4, 1.0, 0.0); d.soft("pumpkin", -372.0, 298.0, 2.2, 1.15, 0.0)
+    for i in 0..9u64 { let k = i % 3; let x = d.r.range(-345.0, -298.0); let z = d.r.range(276.0, 330.0); d.soft("tulip$k", x, z, i.to_f32() * 2.4, 1.0, 0.12) }
+    for i in 0..12u64 { let x = d.r.range(-462.0, -300.0); let z = 74.0 + (i % 3).to_f32() * 100.0 + d.r.range(0.0, 58.0); d.on("strawberry", x, z, i.to_f32(), 1.2) }
+    for i in 0..14u64 { d.on("stepstone", -278.0 + sin(i.to_f32()) * 4.0, 74.0 + i.to_f32() * 20.0, i.to_f32() * 1.3, 0.9) }
+    d.on("trowel", -276.0, 140.0, 0.6, 1.0); d.on("rake", -262.0, 212.0, 2.8, 1.0); d.on("gnome", -282.0, 356.0, -0.6, 1.0); d.on("wateringcan", -500.0, 200.0, 0.8, 1.0)
+    d.on("pot_fallen", -286.0, 52.0, 0.9, 1.2); d.on("pot", -310.0, 48.0, 0.0, 1.0); d.on("pot", -326.0, 42.0, 0.0, 1.25); d.on("hose", -60.0, 98.0, 0.12, 1.0)
+    // Where you wake: a shoebox, some litter, and a pencil by a gap.
+    d.on("shoebox", -160.0, 92.0, 0.5, 1.2); d.on("can_tunnel", -214.0, 96.0, 0.8, 1.3); d.on("bottle", -132.0, 140.0, 1.2, 1.1); d.on("pencil", -176.0, 136.0, 1.0, 1.2); d.on("coin", -200.0, 131.0, 0.0, 1.0); d.on("crayon2", -196.0, 104.0, 2.0, 1.2); d.on("toybrick", -183.0, 108.0, 0.4, 1.2); d.on("marble", -168.0, 124.0, 0.0, 1.3)
+    d.on("juicebox", 60.0, 130.0, 0.3, 1.0); d.on("can", 90.0, 104.0, 0.0, 1.0); d.on("can_tunnel", 10.0, 150.0, 2.0, 1.4); d.on("bottle", 210.0, 340.0, 0.4, 1.4)
+    // The lake.
+    
+    d.soft("fern", -150.0, 250.0, 0.0, 0.9, 0.12); d.soft("fern", 70.0, 372.0, 1.0, 1.0, 0.12); d.soft("fern", -20.0, 402.0, 2.0, 0.8, 0.12)
+    let _ = d.set("lilo", v(300.0, -3.0, 196.0), Quat.yaw(0.5), 1.0, 0.0, true, false); let _ = d.set("poolring", v(236.0, -3.0, 160.0), Quat {}, 1.0, 0.0, true, false)
+    // The pool.
+    for i in 0..3u64 { let z = 137.0 + i.to_f32() * 53.0; d.at("poolwall", 169.0, 0.0, z, 0.0, 1.0); d.at("poolwall", 431.0, 0.0, z, PI, 1.0) }
+    for i in 0..5u64 { let x = 196.0 + i.to_f32() * 52.0; d.at("poolwall", x, 0.0, 109.0, -D90, 1.0); d.at("poolwall", x, 0.0, 271.0, D90, 1.0) }
+    d.at("poolladder", 372.0, 0.0, 112.0, PI, 1.0)
+    d.on("ball", 140.0, 300.0, 0.0, 1.0); d.on("tennis", 150.0, 90.0, 0.0, 1.0); d.on("frisbee", 80.0, 230.0, 0.3, 1.0); d.on("skateboard", 480.0, 60.0, 0.4, 1.0)
+    // The sandbox.
+    d.at("timber", 118.0, 0.0, 510.0, 0.0, 1.0); d.at("timber", 302.0, 0.0, 510.0, 0.0, 1.0); d.at("timber", 210.0, 0.0, 428.0, D90, 1.12); d.at("timber", 210.0, 0.0, 592.0, D90, 1.12)
+    d.on("castle", 214.0, 520.0, 0.3, 1.5); d.on("castle", 160.0, 470.0, 1.2, 0.8); d.on("bucket", 262.0, 470.0, 0.0, 1.0); d.on("spade", 244.0, 486.0, 0.9, 1.0); d.on("bottle", 268.0, 560.0, 2.6, 1.5); d.on("bigbrick", 140.0, 560.0, 0.4, 1.2); d.on("marble", 180.0, 500.0, 0.0, 1.6)
+    // The compost, the hill, the picnic, and tall things on posts.
+    d.on("compostframe", -470.0, 590.0, 0.0, 1.0)
+    d.on("melon", -480.0, 572.0, 0.8, 1.0); d.on("applecore", -452.0, 600.0, 0.2, 1.6); d.on("bananapeel", -490.0, 606.0, 1.4, 1.0); d.on("bananapeel", -440.0, 570.0, 2.9, 0.8); d.on("applecore", -462.0, 556.0, 2.0, 1.3)
+    for i in 0..16u64 { let x = d.r.range(-540.0, -400.0); let z = d.r.range(520.0, 660.0); d.on(if i % 3 == 0 { "mushroom_red" } else { "mushroom_brown" }, x, z, i.to_f32(), 0.9) }
+    d.on("antgate", -250.0, 455.0, 0.0, 1.3)
+    d.on("blanket", 400.0, 540.0, 0.3, 1.0); d.on("basket", 418.0, 552.0, 0.9, 1.0); d.on("sandwich", 392.0, 534.0, 0.2, 1.2); d.on("sandwich", 402.0, 522.0, 1.4, 1.0); d.on("cookie", 384.0, 548.0, 0.0, 1.4); d.on("cookie", 410.0, 532.0, 0.0, 1.2); d.on("melon", 420.0, 520.0, 2.0, 1.0); d.on("juicebox", 376.0, 530.0, 0.4, 1.0)
+    d.strew("n_crumb", 12, 372.0, 512.0, 428.0, 566.0)
+    d.on("birdbath", 90.0, 480.0, 0.0, 1.0); d.on("birdhouse", 440.0, 640.0, 0.3, 1.0); d.on("rock1", 445.0, 632.0, 0.0, 1.0)
+    d.on("grate", -40.0, 210.0, 0.0, 0.3)
+    // Fences.
+    for i in 0..17u64 { d.on("fence", -578.0 + i.to_f32() * 64.6, 692.0, 0.0, 1.0) }
+    for i in 0..16u64 { let z = -270.0 + i.to_f32() * 64.6; let name = if i == 9 { "fence_gap" } else { "fence" }; d.on(name, 502.0, z, D90, 1.0); d.on("fence", -610.0, z, D90, 1.0) }
+    for i in 0..10u64 { let k = i % 2; let x = d.r.range(-580.0, 480.0); d.on(if k == 0 { "toybrick" } else { "crayon1" }, x, d.r.range(80.0, 420.0), i.to_f32(), 1.0) }
+    d.on("sprinkler", -330.0, 420.0, 0.0, 1.0); d.on("sprinkler", 60.0, 250.0, 0.6, 1.0)
+}
+
+fn Dresser.deck(mut d: Dresser) {
+    d.at("deck", 0.0, 0.0, 0.0, 0.0, 1.0)
+    d.at("deckrail", -100.0, 12.0, 56.0, 0.0, 1.0); d.at("deckrail", 100.0, 12.0, 56.0, 0.0, 1.0); d.at("deckrail", -148.0, 12.0, 8.0, D90, 1.0); d.at("deckrail", 148.0, 12.0, 8.0, D90, 1.0)
+    d.at("decksteps", 0.0, 0.0, 66.0, 0.0, 1.0)
+    d.at("patio_table", -90.0, 12.0, -2.0, 0.0, 0.9); d.at("chair", -40.0, 12.0, 14.0, 1.3, 1.0); d.at("chair", -98.0, 12.0, 44.0, 3.0, 1.0)
+    d.at("grill", 118.0, 12.0, -34.0, 0.4, 1.0); d.at("pot", 24.0, 12.0, 44.0, 0.0, 1.3); d.at("pot", -24.0, 12.0, 44.0, 0.0, 1.3); d.at("mug", -96.0, 78.6, 2.0, 0.5, 1.0); d.at("plate", -84.0, 78.6, -8.0, 0.0, 1.0); d.at("cookie", -84.0, 79.4, -8.0, 0.0, 1.0)
+    d.strew("mushroom_glow", 0, 0.0, 0.0, 1.0, 1.0)
+    for i in 0..12u64 { let x = d.r.range(-140.0, 140.0); let z = d.r.range(-54.0, 50.0); d.on("mushroom_glow", x, z, i.to_f32(), d.r.range(0.4, 0.9)) }
+    for i in 0..7u64 { let x = d.r.range(-130.0, 130.0); let z = d.r.range(-48.0, 44.0); let _ = d.set("web", v(x, 3.0, z), Quat.yaw(d.r.range(0.0, PI)), 0.6, 0.02, false, false) }
+    d.strew("n_screw", 8, -140.0, -54.0, 140.0, 50.0); d.strew("n_match", 3, -140.0, -54.0, 140.0, 50.0); d.strew("n_wax", 6, -140.0, -54.0, 140.0, 50.0)
+}
+
+fn Dresser.house(mut d: Dresser) {
+    for m in ["house_walls", "house_inner", "house_floor", "house_ceiling", "house_roof", "garage"] { d.at(m, 0.0, 0.0, 0.0, 0.0, 1.0) }
+    d.glass("house_glass", 0.0, 0.0, 0.0, 0.0)
+    let f: f32 = 14.0
+    d.at("door", -62.0, f, -417.0, 0.0, 1.0); d.at("slider", 77.0, f, -60.5, 0.0, 1.0); d.glass("slider_glass", 77.0, f, -60.5, 0.0)
+    let _ = d.set("catdoor", v(-140.0, f, -63.0), Quat {}, 1.0, 0.0, false, false)
+    // Kitchen. Fronts face -Z as built, so units along the back wall are turned round.
+    d.at("counter", -212.0, f, -227.0, PI, 1.0); d.at("sinkunit", -175.0, f, -227.0, PI, 1.0); d.at("oven", -141.0, f, -226.0, PI, 1.0); d.at("counter", -107.0, f, -227.0, PI, 1.0); d.at("fridge", -70.0, f, -223.0, PI, 1.0)
+    d.at("wallcab", -212.0, f + 54.0, -233.0, PI, 1.0); d.at("wallcab", -107.0, f + 54.0, -233.0, PI, 1.0)
+    d.at("dining", -140.0, f, -130.0, 0.0, 1.0); d.at("dinechair", -158.0, f, -104.0, 0.0, 1.0); d.at("dinechair", -124.0, f, -103.0, 0.2, 1.0); d.at("dinechair", -156.0, f, -157.0, PI, 1.0); d.at("dinechair", -118.0, f, -158.0, 2.7, 1.0)
+    d.at("fruitbowl", -140.0, f + 29.9, -130.0, 0.0, 1.0); d.at("plate", -158.0, f + 29.9, -122.0, 0.0, 1.0); d.at("fork", -165.0, f + 29.9, -122.0, 0.0, 1.0); d.at("spoon", -151.0, f + 29.9, -122.0, 0.1, 1.0); d.at("mug", -122.0, f + 29.9, -122.0, 1.0, 1.0); d.at("cereal", -124.0, f + 29.9, -138.0, 0.5, 1.0)
+    d.at("kettle", -218.0, f + 34.0, -230.0, 0.6, 1.0); d.at("toaster", -102.0, f + 34.0, -230.0, PI, 1.0); d.at("dishsoap", -194.0, f + 34.0, -234.0, 0.0, 1.0); d.at("spongeblock", -199.0, f + 34.0, -222.0, 0.7, 1.0); d.at("cereal", -118.0, f + 34.0, -232.0, 3.0, 1.0)
+    d.at("bin", -22.0, f, -224.0, PI, 1.0); d.at("catbowl", -92.0, f, -82.0, 0.0, 1.0); d.at("loosetile", -40.0, f + 0.5, -178.0, 0.35, 1.0)
+    d.strew_at("n_crumb", 20, -240.0, -205.0, -20.0, -74.0, f); d.strew_at("n_sugar", 6, -240.0, -205.0, -60.0, -74.0, f); d.strew_at("n_cheese", 4, -200.0, -205.0, -30.0, -80.0, f); d.strew_at("n_choc", 5, -230.0, -200.0, -30.0, -80.0, f); d.strew_at("n_cork", 3, -230.0, -205.0, -60.0, -90.0, f); d.strew_at("n_foil", 5, -230.0, -205.0, -30.0, -90.0, f); d.strew_at("n_band", 3, -230.0, -205.0, -30.0, -90.0, f)
+    d.pile("n_sugar", -226.0, f + 34.0, -222.0); d.pile("n_crumb", -100.0, f + 34.0, -220.0); d.pile("n_salt", -112.0, f + 34.0, -220.0)
+    // Living room.
+    d.at("rug", 112.0, f, -170.0, 0.0, 1.0); d.at("sofa", 112.0, f, -112.0, 0.0, 1.0); d.at("tvstand", 112.0, f, -290.0, PI, 1.0); d.at("coffeetable", 112.0, f, -166.0, 0.0, 1.0); d.at("bookcase", 34.0, f, -293.0, PI, 1.0); d.at("armchair", 186.0, f, -170.0, D90, 1.0); d.at("floorlamp", 186.0, f, -100.0, 0.0, 1.0); d.at("houseplant", 212.0, f, -90.0, 0.0, 1.0); d.at("speaker", 70.0, f, -288.0, PI, 1.4); d.at("speaker", 154.0, f, -288.0, PI, 1.4)
+    d.at("remote", 104.0, f + 16.8, -162.0, 0.5, 1.0); d.at("mug", 122.0, f + 16.8, -170.0, 1.0, 1.0); d.at("picture", 180.0, f + 52.0, -301.0, PI, 1.0); d.at("picture", 60.0, f + 52.0, -68.0, 0.0, 0.9)
+    d.strew_at("lintpile", 0, 0.0, 0.0, 1.0, 1.0, f); d.at("lintpile", 96.0, f, -108.0, 0.4, 0.7); d.at("lintpile", 130.0, f, -114.0, 2.0, 0.6); d.at("lintpile", 40.0, f, -250.0, 1.0, 0.5)
+    d.strew_at("n_button", 5, 20.0, -270.0, 220.0, -80.0, f); d.strew_at("n_crumb", 9, 60.0, -200.0, 170.0, -90.0, f); d.strew_at("n_candy", 4, 20.0, -270.0, 220.0, -80.0, f); d.strew_at("n_clip", 4, 20.0, -280.0, 220.0, -80.0, f); d.strew_at("n_paper", 5, 14.0, -285.0, 80.0, -240.0, f); d.strew_at("n_needle", 2, 150.0, -200.0, 220.0, -130.0, f); d.strew_at("n_led", 3, 70.0, -296.0, 160.0, -270.0, f)
+    // Hall.
+    d.at("coatstand", -92.0, f, -398.0, 0.0, 1.0); d.at("shoe", -78.0, f, -404.0, 0.3, 1.2); d.at("shoe", -70.0, f, -400.0, 0.1, 1.2); d.at("umbrella", -98.0, f, -372.0, 0.0, 1.0); d.at("rug", -44.0, f, -372.0, D90, 0.6); d.strew_at("n_paper", 3, -80.0, -400.0, -20.0, -280.0, f)
+    // Bathroom and laundry.
+    d.at("tub", -216.0, f, -278.0, 0.0, 1.0); d.at("toilet", -146.0, f, -398.0, PI, 1.0); d.at("basin", -180.0, f, -401.0, PI, 1.0); d.at("dryer", -226.0, f, -330.0, D90 * 0.0, 1.0); d.at("washer", -226.0, f, -366.0, 0.0, 1.0)
+    d.at("detergent", -222.0, f + 36.0, -366.0, 0.5, 1.0); d.at("laundry", -200.0, f, -398.0, 0.0, 1.0); d.at("sock", -196.0, f, -340.0, 0.6, 1.0); d.at("sock", -190.0, f, -372.0, 2.4, 1.0); d.at("duck", -190.0, f + 27.9, -266.0, 0.8, 1.0); d.at("toothbrush", -186.0, f + 38.8, -398.0, 0.4, 1.0); d.at("pillbottle", -172.0, f + 38.8, -404.0, 0.0, 1.0)
+    d.strew_at("n_crystal", 5, -246.0, -352.0, -204.0, -306.0, f); d.strew_at("n_salt", 8, -240.0, -400.0, -120.0, -270.0, f); d.strew_at("n_button", 4, -230.0, -390.0, -150.0, -300.0, f); d.at("lintpile", -240.0, f, -312.0, 0.0, 0.8); d.at("lintpile", -206.0, f, -352.0, 1.0, 0.6)
+    // Playroom.
+    d.at("bed", 206.0, f, -366.0, 0.0, 1.0); d.at("toychest", 138.0, f, -401.0, PI, 1.0); d.at("dollhouse", 30.0, f, -400.0, PI, 1.0); d.at("teddy", 70.0, f, -396.0, PI, 1.2)
+    for i in 0..12u64 { let a = i.to_f32() / 12.0 * TAU; d.at("track", 118.0 + cos(a) * 23.0, f, -356.0 + sin(a) * 23.0, -a, 1.0) }
+    for i in 0..14u64 { let k = i % 3; let x = d.r.range(20.0, 175.0); let z = d.r.range(-396.0, -318.0); d.at("abc$k", x, f, z, d.r.range(0.0, TAU), 1.4); let c = i % 4; d.at("crayon$c", d.r.range(16.0, 180.0), f, d.r.range(-400.0, -316.0), d.r.range(0.0, TAU), 1.3); d.at(if i % 2 == 0 { "toybrick" } else { "bigbrick" }, d.r.range(16.0, 180.0), f, d.r.range(-400.0, -316.0), d.r.range(0.0, TAU), 1.0); if i < 7 { d.at("marble", d.r.range(20.0, 180.0), f, d.r.range(-396.0, -318.0), 0.0, 1.3) } }
+    d.strew_at("n_motor", 5, 16.0, -400.0, 180.0, -318.0, f); d.strew_at("n_candy", 5, 16.0, -400.0, 180.0, -318.0, f); d.strew_at("n_screw", 5, 16.0, -400.0, 180.0, -318.0, f)
+    // Inside the walls.
+    for i in 0..9u64 { let x = -236.0 + i.to_f32() * 26.0; if x > -166.0 && x < -132.0 { continue }; d.at("lintpile", x, f, -249.0, i.to_f32(), 0.35); if i % 2 == 0 { let _ = d.set("web", v(x + 9.0, f + 6.0, -249.0), Quat.yaw(D90), 0.55, 0.02, false, false) } }
+    d.strew_at("n_led", 6, -240.0, -253.0, -10.0, -246.0, f); d.strew_at("n_screw", 7, -240.0, -253.0, -10.0, -246.0, f); d.strew_at("n_crystal", 4, -120.0, -253.0, -10.0, -246.0, f); d.strew_at("n_needle", 2, -240.0, -253.0, -10.0, -246.0, f)
+}
+
+fn Dresser.attic(mut d: Dresser) {
+    let f: f32 = 116.0
+    d.at("box1", -200.0, f, -200.0, 0.3, 1.0); d.at("box0", -172.0, f, -188.0, 1.2, 1.0); d.at("box2", -200.0, f + 18.0, -200.0, 0.8, 1.0); d.at("box0", -60.0, f, -300.0, 0.2, 1.2); d.at("box1", -34.0, f, -310.0, 0.9, 1.0); d.at("trunk", 40.0, f, -190.0, 2.6, 1.0); d.at("xmasbox", 120.0, f, -280.0, 0.2, 1.0); d.at("lights", 96.0, f, -262.0, 0.6, 1.0); d.at("dressform", -110.0, f, -300.0, 0.6, 1.0); d.at("rug", 60.0, f, -240.0, 0.2, 0.9)
+    for i in 0..9u64 { d.at("insulation", -210.0 + i.to_f32() * 50.0, f, if i % 2 == 0 { -150.0 } else { -330.0 }, i.to_f32() * 0.3, 1.0) }
+    for i in 0..12u64 { let x = d.r.range(-230.0, 210.0); let z = d.r.range(-320.0, -160.0); d.at("lintpile", x, f, z, i.to_f32(), 0.7); let _ = d.set("web", v(x + 12.0, f + 9.0, z), Quat.yaw(i.to_f32()), 0.9, 0.02, false, false) }
+    d.strew_at("n_needle", 5, -130.0, -320.0, -80.0, -270.0, f); d.strew_at("n_button", 8, -220.0, -320.0, 200.0, -160.0, f); d.strew_at("n_paper", 10, -220.0, -320.0, 200.0, -160.0, f); d.strew_at("n_crystal", 6, -220.0, -320.0, 200.0, -160.0, f); d.strew_at("n_feather", 5, -240.0, -280.0, -190.0, -200.0, f); d.strew_at("n_tape", 4, -210.0, -320.0, 0.0, -180.0, f)
+}
+fn Dresser.crawl(mut d: Dresser) {
+    for i in 0..5u64 { let _ = d.set("duct", v(-200.0 + i.to_f32() * 60.0, 6.0, -120.0), Quat {}, 1.0, 0.0, true, false) }
+    for i in 0..46u64 {
+        let x = d.r.range(-245.0, 225.0); let z = d.r.range(-405.0, -78.0)
+        match i % 5 { 0 | 1 => d.on("mushroom_glow", x, z, i.to_f32(), d.r.range(0.6, 1.3)), 2 => d.on("lintpile", x, z, i.to_f32(), 0.8), 3 => d.on("rock1", x, z, i.to_f32(), 0.8), _ => { let _ = d.set("web", v(x, 4.0, z), Quat.yaw(i.to_f32()), 0.7, 0.02, false, false) } }
+    }
+    d.strew("n_crystal", 22, -240.0, -400.0, 220.0, -80.0); d.strew("n_grit", 18, -240.0, -400.0, 220.0, -80.0); d.strew("n_salt", 12, -240.0, -400.0, 220.0, -80.0); d.strew("drop_clay", 12, -240.0, -400.0, 220.0, -80.0); d.strew("n_screw", 10, -240.0, -400.0, 220.0, -80.0)
+}
+fn Dresser.garage(mut d: Dresser) {
+    let f: f32 = 0.5
+    d.at("car", 326.0, f, -260.0, 0.0, 1.0); d.at("workbench", 462.0, f, -210.0, D90, 1.0); d.at("shelving", 466.0, f, -320.0, D90, 1.0); d.at("tyre", 268.0, f, -110.0, 0.0, 1.0); d.at("tyre", 270.0, f + 6.6, -112.0, 0.5, 1.0); d.at("tyre", 300.0, f, -104.0, 1.0, 1.0); d.at("bike", 256.0, f, -190.0, 0.1, 1.0)
+    d.at("toolbox", 438.0, f, -160.0, 0.4, 1.2); d.at("paintcan", 444.0, f, -260.0, 0.0, 1.0); d.at("paintcan", 450.0, f, -268.0, 0.6, 1.0); d.at("paintcan", 432.0, f, -372.0, 0.6, 1.0); d.at("claw", 420.0, f, -190.0, 1.2, 1.0); d.at("screwdriver", 410.0, f, -150.0, 0.3, 1.2); d.at("bigbattery", 424.0, f, -240.0, 0.7, 1.4); d.at("box1", 380.0, f, -100.0, 0.2, 1.1); d.at("box0", 404.0, f, -98.0, 1.4, 1.0)
+    d.strew_at("n_screw", 14, 250.0, -400.0, 470.0, -92.0, f); d.strew_at("n_motor", 6, 370.0, -400.0, 470.0, -92.0, f); d.strew_at("n_led", 8, 250.0, -400.0, 470.0, -92.0, f); d.strew_at("n_tape", 4, 370.0, -400.0, 470.0, -92.0, f); d.strew_at("n_match", 3, 370.0, -400.0, 470.0, -92.0, f); d.strew_at("n_clip", 5, 370.0, -400.0, 470.0, -92.0, f)
+}
+fn Dresser.front(mut d: Dresser) {
+    let x0: f32 = -600.0; let x1: f32 = 230.0
+    d.scatter("clover", 130, x0, -632.0, x1, -450.0, 0.8, 1.5, LAWN, 0.5); d.scatter("dandelion", 26, x0, -632.0, x1, -450.0, 0.8, 1.2, LAWN, 0.25); d.scatter("daisy", 22, x0, -632.0, x1, -450.0, 0.7, 1.2, LAWN, 0.3); d.scatter("rock0", 60, x0, -632.0, x1, -450.0, 0.5, 1.2, LAWN, 0.0); d.scatter("twig", 40, x0, -632.0, x1, -450.0, 0.7, 1.3, LAWN, 0.0); d.scatter("plantain", 24, x0, -632.0, x1, -450.0, 0.7, 1.3, LAWN, 0.15)
+    for i in 0..12u64 { let k = i % 3; d.soft("tulip$k", -240.0 + i.to_f32() * 13.0, -452.0 + d.r.range(-4.0, 4.0), i.to_f32() * 2.0, 1.0, 0.12) }
+    d.on("bush", -190.0, -476.0, 0.0, 1.0); d.on("bush", 60.0, -470.0, 1.0, 1.1); d.on("bush", 130.0, -474.0, 2.0, 1.0); d.on("hornetnest", -150.0, -530.0, 0.0, 1.2); d.on("mailbox", -92.0, -622.0, 0.0, 1.0); d.on("wheelie", 208.0, -452.0, 0.2, 1.0); d.on("hydrant", -260.0, -650.0, 0.0, 1.0); d.on("gnome", 20.0, -500.0, 2.6, 1.0)
+    d.on("can", -20.0, -668.0, 0.0, 1.0); d.on("bottle", 90.0, -690.0, 1.0, 1.2); d.on("can_tunnel", -140.0, -680.0, 0.3, 1.3)
+    d.at("drainlid", 0.0, 1.0, -742.0, 0.0, 1.0); d.at("grate", 170.0, 1.0, -742.0, 0.0, 1.0); d.at("grate", -180.0, 1.0, -742.0, 0.0, 1.0)
+    for i in 0..22u64 { let x = d.r.range(-560.0, 460.0); let z = -742.0 + d.r.range(-9.0, 9.0); d.on(if i % 3 == 0 { "rock1" } else { "mushroom_glow" }, x, z, i.to_f32(), 0.8) }
+    d.strew("n_grit", 16, -560.0, -751.0, 460.0, -733.0); d.strew("n_crystal", 6, -560.0, -751.0, 460.0, -733.0); d.strew("n_cap", 12, -400.0, -752.0, 400.0, -640.0); d.strew("n_dew", 26, x0, -630.0, x1, -450.0); d.strew("n_foil", 6, -300.0, -720.0, 300.0, -645.0)
+    for i in 0..26u64 { let x = -590.0 + i.to_f32() * 64.6; if x > 200.0 && x < 500.0 { continue }; if x > 500.0 { d.on("fence", x, -436.0, 0.0, 1.0) } }
+    let _ = d.set("skyline", v(0.0, 0.0, 0.0), Quat {}, 1.0, 0.0, false, false)
+}
+fn Dresser.jungle(mut d: Dresser) {
+    let x0: f32 = 520.0; let x1: f32 = 1080.0
+    d.scatter("tallweed", 190, x0, -20.0, x1, 680.0, 0.7, 1.4, LAWN, 0.12); d.scatter("thistle", 90, x0, -20.0, x1, 680.0, 0.7, 1.3, LAWN, 0.08); d.scatter("fern", 80, x0, -20.0, x1, 680.0, 0.8, 1.5, LAWN, 0.12); d.scatter("plantain", 90, x0, -20.0, x1, 680.0, 1.0, 1.7, LAWN, 0.15); d.scatter("dandelion", 60, x0, -20.0, x1, 680.0, 1.1, 1.8, LAWN, 0.25); d.scatter("clover", 160, x0, -20.0, x1, 680.0, 1.0, 1.9, LAWN, 0.5); d.scatter("rock1", 60, x0, -20.0, x1, 680.0, 0.7, 1.7, LAWN, 0.0); d.scatter("mushroom_red", 34, x0, -20.0, x1, 680.0, 0.9, 1.7, LAWN, 0.0); d.scatter("twig", 50, x0, -20.0, x1, 680.0, 0.9, 1.6, LAWN, 0.0); d.scatter("daisy", 40, x0, -20.0, x1, 680.0, 1.0, 1.5, LAWN, 0.3); d.scatter("puffball", 30, x0, -20.0, x1, 680.0, 1.0, 1.4, LAWN, 0.3)
+    d.on("wreck", 770.0, -170.0, 0.4, 1.0); d.on("playhouse", 980.0, 120.0, -0.5, 1.0); d.on("tyre", 700.0, 90.0, 0.0, 1.1); d.on("rock2", 830.0, 330.0, 0.0, 1.5); d.on("rock3", 900.0, 400.0, 1.0, 1.4); d.on("pot", 620.0, 260.0, 0.0, 1.5); d.on("bucket", 590.0, 480.0, 0.4, 1.2); d.on("gnome", 720.0, 560.0, 1.0, 1.2); d.on("bush", 1000.0, 520.0, 0.0, 1.4); d.on("bush", 640.0, 620.0, 1.0, 1.2)
+    d.strew("n_dew", 40, x0, 0.0, x1, 660.0); d.strew("n_egg", 18, x0, 0.0, x1, 660.0); d.strew("n_moss", 24, x0, 0.0, x1, 660.0); d.strew("n_feather", 12, x0, 0.0, x1, 660.0); d.strew("n_sap", 20, x0, 0.0, x1, 660.0); d.strew("n_grit", 16, 640.0, -290.0, 900.0, -50.0)
+    for i in 0..17u64 { d.on("fence", 540.0 + i.to_f32() * 64.6, 692.0, 0.0, 1.0); d.on("fence", 1090.0, -420.0 + i.to_f32() * 64.6, D90, 1.0) }
+}
+/// Rooms: boxes of indoor light, darker than the sky and lit by their own lamps.
+pub fn Dresser.rooms(mut d: Dresser) {
+    d.s.rooms.push(Room { lo: v(-256.0, 13.0, -242.0), hi: v(-2.0, 110.0, -64.0), soft: 10.0, c: v(0.42, 0.36, 0.28), shade: 0.80 })
+    d.s.rooms.push(Room { lo: v(2.0, 13.0, -302.0), hi: v(236.0, 110.0, -64.0), soft: 10.0, c: v(0.40, 0.33, 0.25), shade: 0.82 })
+    d.s.rooms.push(Room { lo: v(2.0, 13.0, -416.0), hi: v(236.0, 110.0, -304.0), soft: 6.0, c: v(0.36, 0.36, 0.42), shade: 0.84 })
+    d.s.rooms.push(Room { lo: v(-108.0, 13.0, -416.0), hi: v(0.0, 110.0, -257.0), soft: 6.0, c: v(0.28, 0.24, 0.19), shade: 0.88 })
+    d.s.rooms.push(Room { lo: v(-256.0, 13.0, -416.0), hi: v(-109.0, 110.0, -257.0), soft: 6.0, c: v(0.34, 0.40, 0.42), shade: 0.84 })
+    d.s.rooms.push(Room { lo: v(-256.0, -8.0, -256.5), hi: v(0.0, 116.0, -241.5), soft: 2.0, c: v(0.045, 0.040, 0.050), shade: 0.985 })
+    d.s.rooms.push(Room { lo: v(-258.0, -20.0, -418.0), hi: v(238.0, 12.0, -64.0), soft: 8.0, c: v(0.020, 0.030, 0.045), shade: 0.985 })
+    d.s.rooms.push(Room { lo: v(-262.0, 114.0, -424.0), hi: v(242.0, 210.0, -56.0), soft: 10.0, c: v(0.13, 0.095, 0.06), shade: 0.95 })
+    d.s.rooms.push(Room { lo: v(238.0, -4.0, -418.0), hi: v(482.0, 116.0, -80.0), soft: 14.0, c: v(0.13, 0.13, 0.15), shade: 0.92 })
+    d.s.rooms.push(Room { lo: v(-150.0, -12.0, -62.0), hi: v(150.0, 9.5, 58.0), soft: 12.0, c: v(0.05, 0.055, 0.05), shade: 0.80 })
+    d.s.rooms.push(Room { lo: v(-620.0, -46.0, -758.0), hi: v(1100.0, -1.5, -726.0), soft: 6.0, c: v(0.025, 0.035, 0.045), shade: 0.93 })
+    // Air that moves: the dryer vent, two floor registers, the garage fan, and the draught up the walls.
+    d.winds.push(Wind { lo: v(-290.0, 14.0, -342.0), hi: v(-258.0, 60.0, -318.0), push: v(-6.0, 22.0, 0.0) })
+    d.winds.push(Wind { lo: v(-160.0, -6.0, -256.0), hi: v(-137.0, 150.0, -242.0), push: v(0.0, 19.0, 0.0) })
+    d.winds.push(Wind { lo: v(140.0, 14.0, -262.0), hi: v(156.0, 90.0, -250.0), push: v(0.0, 24.0, 0.0) })
+    d.winds.push(Wind { lo: v(-60.0, 14.0, -96.0), hi: v(-44.0, 90.0, -84.0), push: v(0.0, 24.0, 0.0) })
+    d.at("vent", 148.0, 14.0, -256.0, 0.0, 1.0); d.at("vent", -52.0, 14.0, -90.0, 0.0, 1.0)
+    d.winds.push(Wind { lo: v(-90.0, 10.0, 90.0), hi: v(-70.0, 14.0, 91.0), push: V3 {}, on: false })
+}

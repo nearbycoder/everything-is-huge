@@ -1,0 +1,317 @@
+# What makes what.
+# result*count | station | ingredients | needs (a flag, or -) | seconds
+axe | hand | twig*1 pebble*2 fiber*3 | - | 1
+axe2 | bench | plank*1 flint*2 thread*2 axe | - | 1
+axe3 | anvil | plank*1 steel*2 thread*3 resin*1 axe2 | - | 1
+axe4 | anvil | steel*1 hardshell*2 stinger*2 glue*1 axe3 | - | 1
+axe5 | tinker | brass*2 crystal*3 wire*4 battery*1 axe4 | - | 1
+axe6 | tinker | core*1 crystal*5 steel*4 chip*1 axe5 | - | 1
+pick | hand | twig*1 pebble*2 fiber*3 | - | 1
+pick2 | bench | plank*1 flint*2 thread*2 pick | - | 1
+pick3 | anvil | plank*1 steel*2 thread*3 resin*1 pick2 | - | 1
+pick4 | anvil | steel*1 hardshell*2 stinger*2 glue*1 pick3 | - | 1
+pick5 | tinker | brass*2 crystal*3 wire*4 battery*1 pick4 | - | 1
+pick6 | tinker | core*1 crystal*5 steel*4 chip*1 pick5 | - | 1
+hammer | hand | twig*2 pebble*3 fiber*3 | - | 1
+hammer2 | bench | plank*2 flint*3 thread*2 hammer | - | 1
+hammer3 | anvil | plank*2 steel*3 thread*3 resin*1 hammer2 | - | 1
+hammer4 | anvil | steel*2 hardshell*3 stinger*2 glue*1 hammer3 | - | 1
+hammer5 | tinker | brass*3 crystal*3 wire*4 battery*1 hammer4 | - | 1
+hammer6 | tinker | core*1 crystal*6 steel*4 chip*1 hammer5 | - | 1
+shovel | hand | twig*1 pebble*2 fiber*3 | - | 1
+shovel2 | bench | plank*1 flint*2 thread*2 shovel | - | 1
+shovel3 | anvil | plank*1 steel*2 thread*3 resin*1 shovel2 | - | 1
+shovel4 | anvil | steel*1 hardshell*2 stinger*2 glue*1 shovel3 | - | 1
+shovel5 | tinker | brass*2 crystal*3 wire*4 battery*1 shovel4 | - | 1
+shovel6 | tinker | core*1 crystal*5 steel*4 chip*1 shovel5 | - | 1
+spear | hand | twig*2 flint*1 fiber*4 | - | 1
+spear2 | bench | plank*2 flint*3 thread*2 spear | - | 1
+spear3 | anvil | needle*1 plank*2 thread*3 spear2 | - | 1
+spear4 | anvil | steel*2 hardshell*3 stinger*2 glue*1 spear3 | - | 1
+spear5 | tinker | brass*3 crystal*3 wire*4 battery*1 spear4 | - | 1
+spear6 | tinker | core*1 crystal*6 steel*4 chip*1 spear5 | - | 1
+sword | hand | plank*2 fiber*4 | - | 1
+sword2 | bench | glass*2 plank*1 thread*2 sword | - | 1
+sword3 | anvil | needle*1 button*1 thread*3 sword2 | - | 1
+sword4 | anvil | steel*2 hardshell*3 stinger*2 glue*1 sword3 | - | 1
+sword5 | tinker | brass*3 crystal*3 wire*4 battery*1 sword4 | - | 1
+sword6 | tinker | core*1 crystal*6 steel*4 chip*1 sword5 | - | 1
+dagger | hand | flint*1 fiber*2 | - | 1
+dagger2 | bench | plank*2 flint*3 thread*2 dagger | - | 1
+dagger3 | anvil | fang*2 leather*1 thread*2 dagger2 | - | 1
+dagger4 | anvil | fang*2 venom*3 steel*1 dagger3 | - | 1
+dagger5 | tinker | brass*3 crystal*3 wire*4 battery*1 dagger4 | - | 1
+dagger6 | tinker | core*1 crystal*6 steel*4 chip*1 dagger5 | - | 1
+club | hand | twig*2 fiber*3 | - | 1
+club2 | bench | plank*2 flint*3 thread*2 club | - | 1
+club3 | anvil | plank*3 pin*3 thread*2 club2 | - | 1
+club4 | anvil | horn_great*1 steel*2 leather*2 club3 | - | 1
+club5 | tinker | brass*3 crystal*3 wire*4 battery*1 club4 | - | 1
+club6 | tinker | core*1 crystal*6 steel*4 chip*1 club5 | - | 1
+mace | hand | twig*1 pebble*3 fiber*4 | - | 1
+mace2 | bench | plank*1 acorn*2 thread*2 mace | - | 1
+mace3 | anvil | nut*1 plank*1 leather*1 mace2 | - | 1
+mace4 | anvil | brass*3 nut*2 leather*2 mace3 | - | 1
+mace5 | tinker | brass*3 crystal*3 wire*4 battery*1 mace4 | - | 1
+mace6 | tinker | core*1 crystal*6 steel*4 chip*1 mace5 | - | 1
+sling | hand | twig*2 fiber*6 leaf*1 | - | 1
+bow | hand | twig*3 thread*3 | - | 1
+bow2 | anvil | plank*3 silk*5 glue*1 | - | 1
+bow3 | anvil | steel*2 silk*8 feather*2 | - | 1
+launcher | bench | plank*4 rubber*2 thread*3 | - | 1
+launcher2 | anvil | steel*3 rubber*4 spring*1 | - | 1
+launcher3 | tinker | brass*4 wire*8 battery*2 magnet*1 | - | 1
+staff | anvil | twig*2 glow*3 silk*3 | - | 1
+staff2 | tinker | brass*2 crystal*4 wire*4 | - | 1
+net | bench | plank*1 thread*8 clip*1 | - | 1
+shot*10 | hand | pebble*1 | - | 1
+shot_seed*12 | hand | seed*2 | - | 1
+shot_steel*12 | anvil | steel*1 | - | 1
+shot_spice*8 | bench | spore*2 pebble*1 | - | 1
+arrow*8 | hand | twig*1 fiber*2 | - | 1
+arrow_flint*8 | bench | twig*1 flint*1 thread*1 | - | 1
+arrow_pin*6 | anvil | pin*1 feather*1 | - | 1
+arrow_venom*6 | anvil | twig*1 venom*1 | - | 1
+arrow_fire*6 | anvil | match*1 thread*1 | - | 1
+bolt*6 | anvil | screw*1 | - | 1
+bolt_shock*6 | tinker | screw*1 crystal*1 | - | 1
+bomb*2 | bench | spore*5 acorn*1 thread*1 | - | 1
+bomb_fire*2 | bench | match*4 paper*2 thread*2 | - | 1
+bomb_sugar*2 | bench | sap*4 sugar*1 leaf*1 | - | 1
+bomb_static*2 | tinker | crystal*3 foil*2 battery*1 | - | 1
+bait*2 | hand | sugar*1 nectar*1 | - | 1
+shield | bench | cap*1 rubber*1 leather*1 | - | 1
+shield0 | hand | bark*2 fiber*4 | - | 1
+shield2 | anvil | hardshell*3 leather*2 | - | 1
+shield3 | anvil | coin*1 steel*2 leather*2 | - | 1
+shield4 | tinker | coin*1 crystal*4 wire*4 | - | 1
+leaf_helm | hand | leaf*5 fiber*4 | - | 1
+leaf_chest | hand | leaf*5 fiber*4 | - | 1
+leaf_pads | hand | leaf*5 fiber*4 | - | 1
+acorn_helm | loom | acorn*2 thread*3 | - | 1
+acorn_chest | loom | acorn*2 thread*3 | - | 1
+acorn_pads | loom | acorn*2 thread*3 | - | 1
+felt_helm | loom | felt*4 thread*3 | - | 1
+felt_chest | loom | felt*4 thread*3 | - | 1
+felt_pads | loom | felt*4 thread*3 | - | 1
+button_helm | loom | button*3 leather*2 thread*3 | - | 1
+button_chest | loom | button*3 leather*2 thread*3 | - | 1
+button_pads | loom | button*3 leather*2 thread*3 | - | 1
+beetle_helm | loom | hardshell*4 leather*2 | - | 1
+beetle_chest | loom | hardshell*4 leather*2 | - | 1
+beetle_pads | loom | hardshell*4 leather*2 | - | 1
+spider_helm | loom | silk*6 chitin*3 fang*1 | - | 1
+spider_chest | loom | silk*6 chitin*3 fang*1 | - | 1
+spider_pads | loom | silk*6 chitin*3 fang*1 | - | 1
+hornet_helm | anvil | hardshell*4 stinger*2 wing*2 | - | 1
+hornet_chest | anvil | hardshell*4 stinger*2 wing*2 | - | 1
+hornet_pads | anvil | hardshell*4 stinger*2 wing*2 | - | 1
+safety_helm | anvil | plastic*4 led*1 wire*2 | - | 1
+safety_chest | anvil | plastic*4 led*1 wire*2 | - | 1
+safety_pads | anvil | plastic*4 led*1 wire*2 | - | 1
+sponge_helm | loom | sponge*4 rubber*2 wax*2 | - | 1
+sponge_chest | loom | sponge*4 rubber*2 wax*2 | - | 1
+sponge_pads | loom | sponge*4 rubber*2 wax*2 | - | 1
+static_helm | tinker | crystal*4 brass*3 chip*1 | - | 1
+static_chest | tinker | crystal*4 brass*3 chip*1 | - | 1
+static_pads | tinker | crystal*4 brass*3 chip*1 | - | 1
+torch | hand | match*1 sap*1 | - | 1
+twigtorch | hand | twig*1 sap*2 fiber*2 | - | 1
+lantern | bench | glow*2 wire*1 cap*1 | - | 1
+headlamp | tinker | led*1 battery*1 tape*1 | - | 1
+petalglider | hand | petal*6 twig*2 fiber*4 | - | 1
+glider | bench | foil*3 plank*3 thread*4 | - | 1
+glider2 | anvil | wing*6 silk*4 steel*1 | - | 1
+grapple | bench | clip*1 rope*3 | - | 1
+grapple2 | anvil | clip*2 silk*8 gear*1 | - | 1
+snorkel | bench | straw*1 rubber*1 wax*1 | - | 1
+boots_stick | loom | slime*4 leather*2 | - | 1
+boots_spring | anvil | spring*2 leather*2 | - | 1
+charm_clover | hand | clover4*1 thread*2 | - | 1
+charm_eye | bench | eye*2 wire*1 | - | 1
+charm_magnet | tinker | magnet*1 wire*2 | - | 1
+charm_heart | lab | sugar*8 honey*2 crystal*1 | - | 1
+charm_lung | loom | leather*3 wing*2 rubber*1 | - | 1
+spyglass | anvil | lens*2 straw*1 brass*1 | - | 1
+compass | bench | needle*1 magnet*1 cork*1 | - | 1
+whistle | hand | stem*1 leaf*1 | - | 1
+saddle | loom | felt*2 leather*2 thread*3 | - | 1
+wrench | anvil | steel*2 screw*1 | - | 1
+bedroll | hand | leaf*6 fiber*6 | - | 1
+flare | bench | match*2 foil*1 | - | 1
+thread | hand | fiber*4 | - | 1
+rope | hand | thread*3 | - | 1
+rope*2 | loom | fiber*8 | - | 1
+plank*2 | bench | twig*1 | - | 1
+plank*3 | bench | match*1 | - | 1
+plank*2 | bench | stem*4 sap*1 | - | 1
+resin | fire | sap*3 | - | 1
+resin*2 | smelter | sap*4 | - | 1
+glue | fire | sap*2 chitin*1 | - | 1
+glue*2 | lab | sap*2 soap*1 | - | 1
+cloth | loom | thread*4 | - | 1
+cloth*2 | loom | silk*2 | - | 1
+felt | loom | lint*3 | - | 1
+felt | loom | moss*4 thread*1 | - | 1
+leather | rack | meat*2 salt*1 | - | 1
+leather*2 | rack | bark*1 meat*3 | - | 1
+brickette*2 | fire | clay*2 | - | 1
+brickette*4 | smelter | clay*3 | - | 1
+glass*2 | smelter | sand*4 | - | 1
+lens | anvil | glass*2 sand*2 | - | 1
+steel | smelter | grit*3 | - | 1
+steel*2 | smelter | screw*1 grit*2 | - | 1
+steel | smelter | clip*1 | - | 1
+steel*2 | smelter | nut*1 | - | 1
+brass | smelter | coin*1 grit*1 | - | 1
+brass | smelter | button*2 grit*2 | - | 1
+wire*3 | anvil | coin*1 | - | 1
+wire*2 | anvil | brass*1 | - | 1
+gear | anvil | steel*1 brass*1 | - | 1
+spring | anvil | steel*2 | - | 1
+screw*3 | anvil | steel*1 | - | 1
+nut*2 | anvil | steel*2 | - | 1
+needle | anvil | steel*2 | - | 1
+pin*2 | anvil | steel*1 plastic*1 | - | 1
+clip | anvil | steel*1 | - | 1
+foil*2 | press | steel*1 | - | 1
+paper*2 | press | fiber*4 slime*1 | - | 1
+card | press | paper*3 glue*1 | - | 1
+tape | press | plastic*1 glue*1 | - | 1
+plastic*2 | smelter | toybrick*1 | - | 1
+toybrick*2 | press | plastic*2 | - | 1
+rubber | lab | sap*3 ash*1 | - | 1
+soap | lab | wax*1 ash*2 | - | 1
+candlewax | fire | wax*2 thread*1 | - | 1
+battery | lab | salt*3 steel*1 acid*1 | - | 1
+battery*2 | lab | acid*2 brass*1 salt*2 | - | 1
+led | tinker | glow*1 wire*2 plastic*1 | - | 1
+motor | tinker | magnet*1 wire*4 steel*1 | - | 1
+magnet | tinker | grit*6 battery*1 | - | 1
+chip | tinker | glass*1 wire*3 crystal*1 | - | 1
+ash*2 | fire | stem*2 | - | 1
+compost*2 | hand | leaf*3 moss*1 | - | 1
+compost*3 | mill | crumb*1 leaf*4 | - | 1
+dye*2 | mill | berry*1 | - | 1
+dye*2 | mill | petal*4 | - | 1
+salt*2 | fire | clean*1 sand*1 | - | 1
+spore*2 | mill | fungus*2 | - | 1
+sugar | fire | nectar*3 | - | 1
+sand*2 | mill | pebble*1 | - | 1
+grit*2 | mill | pebble*4 | - | 1
+flint*2 | mill | pebble*6 | - | 1
+pollen*2 | mill | petal*3 seed*1 | - | 1
+crystal | lab | core*1 salt*4 | - | 1
+crystal*2 | lab | lint*6 battery*1 | - | 1
+core | lab | crystal*12 lint_heart*1 | - | 1
+seed*3 | mill | pollen*2 | - | 1
+marble | smelter | glass*4 | - | 1
+matchbox | press | card*2 paper*1 | - | 1
+straw | press | plastic*2 paper*1 | - | 1
+sponge | lab | plastic*1 soap*2 | - | 1
+cork | press | bark*4 glue*1 | - | 1
+button*2 | press | plastic*1 | - | 1
+cap | press | steel*2 | - | 1
+clean | fire | dew*1 | - | 1
+clean*3 | stove | dew*3 | - | 1
+match*4 | bench | plank*1 salt*1 resin*1 | - | 1
+mush_roast | fire | fungus*1 | - | 1
+meat_roast | fire | meat*1 | - | 1
+jerky*2 | rack | meat*2 salt*1 | - | 1
+salad | hand | greens*1 petal*1 seed*1 | - | 1
+salad*2 | hand | leaf*2 berry*1 nectar*1 | - | 1
+stew | fire | fungus*2 clean*1 | - | 1
+stew*2 | stove | fungus*2 carrot*1 clean*1 | - | 1
+chili | stove | tomato*1 meat*2 seed*2 | - | 1
+soup | fire | clean*1 meat*1 | - | 1
+tsoup | fire | tomato*2 clean*1 | - | 1
+roastroot | fire | carrot*1 | - | 1
+pie | stove | pumpkin_c*2 crumb*1 sugar*1 | - | 1
+jam*2 | fire | berry*2 sugar*1 | - | 1
+bread | stove | seed*5 clean*1 | - | 1
+toast | fire | crumb*1 honey*1 | - | 1
+sandwich | hand | bread*1 cheese*1 greens*1 | - | 1
+sandwich*2 | hand | crumb*2 meat_roast*1 tomato*1 | - | 1
+kebab | fire | meat*1 pumpkin_c*1 twig*1 | - | 1
+omelette | fire | egg*2 | - | 1
+omelette*2 | stove | egg*2 cheese*1 | - | 1
+sushi | hand | greens*1 meat*1 seed*1 | - | 1
+fudge*2 | stove | choc*2 sugar*2 | - | 1
+trailmix*2 | hand | seed*3 berry*1 choc*1 | - | 1
+energybar*2 | stove | trailmix*1 honey*1 | - | 1
+candyapple | fire | apple*1 sugar*2 | - | 1
+popcorn*2 | fire | seed*2 | - | 1
+cookie*2 | stove | crumb*1 choc*1 sugar*1 | - | 1
+pizza*2 | stove | bread*1 cheese*1 tomato*1 | - | 1
+feast | stove | pie*1 sandwich*1 meat_roast*2 mead*1 | - | 1
+candy*2 | fire | sugar*2 dye*1 | - | 1
+honey | hand | jelly*1 | - | 1
+juice | hand | berry*2 | - | 1
+juice*2 | press | berry*2 apple*1 | - | 1
+tea | fire | clean*1 leaf*2 | - | 1
+mint | fire | clean*1 greens*1 soap*1 | - | 1
+mead*2 | lab | honey*2 clean*2 | - | 1
+coffee | stove | seed*4 choc*1 clean*1 | - | 1
+cola | hand | clean*1 sugar*2 | - | 1
+salve*2 | hand | moss*2 slime*1 | - | 1
+salve*3 | lab | moss*2 wax*1 | - | 1
+tonic | lab | salve*1 honey*1 petal*2 | - | 1
+antidote | fire | venom*1 moss*2 clean*1 | - | 1
+antidote*2 | lab | venom*1 salt*2 | - | 1
+p_strong*2 | lab | hardshell*1 honey*1 clean*1 | - | 1
+p_tough*2 | lab | chitin*3 resin*1 clean*1 | - | 1
+p_swift*2 | lab | candy*1 legbit*2 clean*1 | - | 1
+p_glow*2 | lab | glow*1 nectar*2 | - | 1
+p_breath*2 | lab | soap*1 slime*2 clean*1 | - | 1
+p_feather*2 | lab | feather*1 pollen*3 clean*1 | - | 1
+p_warm*2 | lab | match*1 wax*1 | - | 1
+p_cool*2 | lab | salt*3 moss*2 | - | 1
+p_calm*2 | lab | petal*4 jelly*1 | - | 1
+p_regen*2 | lab | jelly*1 tonic*1 | - | 1
+bandage*3 | hand | fiber*4 leaf*1 | - | 1
+bandage*4 | loom | cloth*1 | - | 1
+# Second ways of doing things, for whoever has the wrong pile of junk.
+plank*4 | bench | bark*2 resin*1 | - | 1
+thread*3 | loom | fiber*8 | - | 1
+thread*4 | loom | silk*1 | - | 1
+rope*3 | loom | silk*2 fiber*4 | - | 1
+glue*2 | fire | slime*2 crumb*1 | - | 1
+glue*2 | lab | honey*1 clay*1 | - | 1
+felt*2 | loom | feather*1 lint*4 | - | 1
+leather*2 | rack | hardshell*1 slime*2 | - | 1
+cloth*2 | loom | lint*4 thread*2 | - | 1
+glass*3 | smelter | marble*1 | - | 1
+glass*2 | mill | bauble*1 | - | 1
+steel*2 | smelter | pin*4 | - | 1
+steel | smelter | needle*1 | - | 1
+brass*2 | smelter | gear*1 coin*1 | - | 1
+plastic*2 | smelter | straw*2 | - | 1
+plastic*3 | smelter | led*3 | - | 1
+card*2 | press | matchbox*2 | - | 1
+paper*3 | press | bark*1 slime*1 | - | 1
+wax*2 | mill | candlewax*1 | - | 1
+sap*2 | mill | resin*1 | - | 1
+nectar*2 | mill | petal*3 pollen*1 | - | 1
+clay*2 | hand | sand*2 clean*1 | - | 1
+compost*4 | mill | fungus*2 moss*2 | - | 1
+ash*3 | fire | paper*2 | - | 1
+rubber*2 | lab | resin*2 acid*1 | - | 1
+battery | tinker | crystal*2 cap*1 wire*1 | - | 1
+led*2 | tinker | glowcap*2 wire*1 plastic*1 | - | 1
+motor*2 | tinker | gear*3 magnet*1 wire*3 | - | 1
+cola*2 | press | berry*1 sugar*3 clean*1 | - | 1
+jam*2 | stove | tomato*2 sugar*2 | - | 1
+stew*3 | stove | roastroot*2 meat*1 clean*2 | - | 1
+chili*2 | stove | tomato*1 banana*1 meat*2 | - | 1
+soup*2 | stove | greens*2 clean*2 salt*1 | - | 1
+kebab*2 | stove | meat*2 tomato*1 twig*1 | - | 1
+pizza*3 | stove | toast*2 cheese*1 jam*1 | - | 1
+trailmix*3 | hand | cereal*3 choc*1 | - | 1
+energybar | hand | cereal*2 honey*1 | - | 1
+kibble*4 | rack | meat*2 crumb*2 | - | 1
+glowcap*2 | mill | glow*1 fungus*2 | - | 1
+clover4 | lab | leaf*20 crystal*1 | - | 1
+bandage*5 | loom | felt*1 thread*2 | - | 1
+antidote*2 | lab | spore*4 clean*1 salt*1 | - | 1
+shot*12 | mill | brickette*1 | - | 1
+bait*3 | hand | jam*1 crumb*1 | - | 1

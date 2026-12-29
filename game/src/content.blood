@@ -1,0 +1,180 @@
+/// Everything the game knows about things comes from the plain text tables in `content/`. This reads them.
+/// Add a line there and it exists here: no code needed.
+namespace huge
+
+/// The properties a line may carry, as `name=value`. Anything else is a mistake, and a test says so.
+const KEYS: [str; 92] = ["food", "water", "hp", "stam", "note", "dmg", "dur", "speed", "reach", "style",
+    "poison", "shock", "leech", "fire", "slow", "bait", "ammo", "chop", "mine", "smash",
+    "dig", "block", "armor", "slot", "warm", "cool", "climb", "strong", "light", "breath",
+    "glide", "range", "jump", "luck", "sense", "magnet", "life", "lung", "zoom", "map",
+    "whistle", "saddle", "wrench", "bed", "buff", "bufft", "cure", "shape", "tier", "station",
+    "role", "slots", "rate", "beds", "power", "store", "makes", "rest", "size", "seats",
+    "roll", "crush", "float", "fly", "swim", "hop", "web", "chain", "night", "lint",
+    "metal", "boss", "cat", "spit", "strider", "haul", "zone", "x", "y", "z",
+    "r", "kind", "flag", "needs", "count", "xp", "tame", "day", "who", "give", "n", "gift"]
+/// Properties whose value is a word stand for its place in this list.
+const WORDS: [str; 101] = ["", "poke", "slash", "stab", "smash", "shot", "arrow", "bolt", "glow", "crystal",
+    "helm", "chest", "pads", "swift", "strong", "tough", "warm", "cool", "breathe", "feather",
+    "calm", "regen", "foundation", "floor", "wall", "half", "window", "doorway", "door", "roof",
+    "gable", "stairs", "ramp", "pillar", "beam", "fence", "rail", "ladder", "bridge", "bench",
+    "fire", "stove", "loom", "rack", "smelter", "anvil", "mill", "lab", "tinker", "press",
+    "hand", "store", "bed", "water", "plant", "hive", "nest", "make", "drill", "belt",
+    "hopper", "fan", "dock", "crank", "wind", "solar", "battery", "post", "lamp", "turret",
+    "spikes", "bell", "spring", "lift", "zip", "beacon", "stall", "ride", "research", "sap",
+    "chop", "mine", "dig", "carry", "guard", "gather", "mount", "fly", "luck", "silk",
+    "milk", "till", "hatch", "have", "kill", "visit", "build", "tame", "talk", "craft", "use"]
+const ZONES: [str; 20] = ["lawn", "puddle", "garden", "oak", "sand", "compost", "hill", "pool", "deck", "kitchen", "living", "play", "bath", "walls", "crawl", "attic", "garage", "front", "drain", "jungle"]
+const MATS: [str; 30] = ["plastic", "wood", "bark", "soil", "concrete", "fabric", "metal", "card", "brick", "tile", "carpet", "leaf", "stone", "chitin", "skin", "rust", "paper", "sponge", "rubber", "sand", "thatch", "foil", "plaster", "shingle", "asphalt", "glass", "fur", "floor", "glow", "knit"]
+const TEMPERS: [str; 5] = ["shy", "calm", "wary", "fierce", "boss"]
+const KINDS: [str; 18] = ["mat", "food", "drink", "potion", "tool", "weapon", "ranged", "ammo", "bomb", "shield", "armor", "light", "glider", "grapple", "charm", "use", "relic", "net"]
+
+pub fn at_word(list: [str], w: str) -> i32 { for i in 0..list.len() { if list[i] == w { return i.to_i32() } }; -1 }
+/// The number a word stands for. Tests keep every word in the code honest.
+pub fn word(w: str) -> f32 { at_word(WORDS, w).to_f32() }
+
+@derive(Copy)
+pub struct Bit { key: u8, val: f32 }
+@derive(Copy)
+pub struct Heap { item: u32 = 0, n: u32 = 1, chance: f32 = 1.0 }
+
+pub struct Thing { id: str = "", name: str = "", kind: u32 = 0, mesh: u32 = 0, tint: u32 = 0xFF808080, mat: u32 = 0, stack: u32 = 1, tier: u32 = 1, bits: Vec<Bit> = [] }
+pub struct Recipe { out: u32 = 0, n: u32 = 1, station: u32 = 0, needs: Vec<Heap> = [], secs: f32 = 1.0 }
+pub struct Part { id: str = "", name: str = "", group: str = "", mesh: u32 = 0, tint: u32 = 0xFF808080, cost: Vec<Heap> = [], bits: Vec<Bit> = [] }
+pub struct Species { id: str = "", name: str = "", rig: str = "", mesh: u32 = 0, scale: f32 = 1.0, tint: u32 = 0xFF808080, hp: f32 = 10.0, dmg: f32 = 0.0, speed: f32 = 4.0, temper: u32 = 0, zones: u32 = 0, drops: Vec<Heap> = [], food: u32 = 0, role: str = "", group: u32 = 1, bits: Vec<Bit> = [] }
+pub struct Source { mesh: str = "", name: str = "", tool: u32 = 0, tier: u32 = 0, hp: f32 = 10.0, drops: Vec<Heap> = [], back: f32 = 24.0, haul: bool = false }
+pub struct Place { id: str = "", name: str = "", kind: u32 = 0, zone: u32 = 0, p: V3 = V3 {}, r: f32 = 8.0, gift: Vec<Heap> = [] }
+pub struct Quest { id: str = "", name: str = "", who: u32 = 0, after: str = "", goal: u32 = 0, what: str = "", n: u32 = 1, gift: Vec<Heap> = [], flag: str = "" }
+
+pub struct Book {
+    things: Vec<Thing> = []
+    recipes: Vec<Recipe> = []
+    parts: Vec<Part> = []
+    species: Vec<Species> = []
+    sources: Vec<Source> = []
+    places: Vec<Place> = []
+    quests: Vec<Quest> = []
+    names: Map<str, u32> = []
+    wrong: Vec<str> = []
+}
+
+pub fn prop_of(bits: Vec<Bit>, key: str) -> f32 {
+    let k = at_word(KEYS, key)
+    for b in bits { if b.val != 0.0 && b.key.to_i32() == k { return b.val } }
+    0.0
+}
+@inline pub fn Thing.get(t: Thing, key: str) -> f32 { prop_of(t.bits, key) }
+@inline pub fn Part.get(t: Part, key: str) -> f32 { prop_of(t.bits, key) }
+@inline pub fn Species.get(t: Species, key: str) -> f32 { prop_of(t.bits, key) }
+
+/// Splits on a byte and trims the spaces off every piece.
+fn cut_up(line: [u8], by: u8) -> Vec<str> {
+    let out: Vec<str> = []
+    let a: u64 = 0
+    for i in 0..line.len() + 1 {
+        if i < line.len() && line[i] != by { continue }
+        let s = a; let e = i
+        while s < e && line[s] == 32 { s += 1 }
+        while e > s && line[e - 1] == 32 { e -= 1 }
+        out.push(line[s..e].to_str() ?? "")
+        a = i + 1
+    }
+    out
+}
+fn words(s: str, by: u8) -> Vec<str> { let b = std.bytes.of_str(s); cut_up(b.view_of(), by) }
+pub fn number(s: str) -> f32 {
+    let b = s
+    let x: f32 = 0.0; let k: f32 = 0.0; let neg = false
+    for i in 0..b.len() {
+        let c = b.byte(i)
+        if c == 45 { neg = true } else if c == 46 { k = 1.0 } else if c >= 48 && c <= 57 { let d = (c - 48).to_f32(); if k > 0.0 { k *= 0.1; x += d * k } else { x = x * 10.0 + d } }
+    }
+    if neg { -x } else { x }
+}
+fn hexed(s: str) -> u32 {
+    let x: u32 = 0
+    for i in 0..s.len() { let c = s.byte(i); let d: u32 = if c >= 97 { c.to_u32() - 87 } else if c >= 65 { c.to_u32() - 55 } else { c.to_u32() - 48 }; x = x << 4 | (d & 15) }
+    x
+}
+/// Tints in the tables are written red first; the GPU wants red last.
+pub fn tint_of(s: str) -> u32 { let h = hexed(s); 0xFF00_0000 | (h >> 16 & 255) | (h & 0xFF00) | (h & 255) << 16 }
+
+fn Book.bits(mut b: Book, s: str) -> Vec<Bit> {
+    let out: Vec<Bit> = []
+    for w in words(s, 32) {
+        if w.len() == 0 { continue }
+        let kv = words(w, 61)
+        let key = at_word(KEYS, kv[0])
+        if key < 0 || kv.len() < 2 { b.wrong.push("property $w"); continue }
+        let v0 = if kv[1].len() > 0 { kv[1].byte(0) } else { 48 }
+        if (v0 >= 48 && v0 <= 57) || v0 == 45 { out.push(Bit { key: key.to_u8(), val: number(kv[1]) }); continue }
+        let parts = words(kv[1], 58)
+        let n = at_word(WORDS, parts[0])
+        if n < 0 { b.wrong.push("word $w"); continue }
+        out.push(Bit { key: key.to_u8(), val: n.to_f32() })
+        if parts.len() > 1 { out.push(Bit { key: at_word(KEYS, "bufft").to_u8(), val: number(parts[1]) }) }
+    }
+    out
+}
+/// `twig*2 silk:0.3 leaf` becomes two twigs, perhaps a silk, and a leaf.
+fn Book.heaps(mut b: Book, s: str) -> Vec<Heap> {
+    let out: Vec<Heap> = []
+    for w in words(s, 32) {
+        if w.len() == 0 || w == "-" { continue }
+        let k = Heap {}
+        let star = words(w, 42); let colon = words(w, 58)
+        let name = if star.len() > 1 { star[0].clone() } else { colon[0].clone() }
+        if star.len() > 1 { k.n = number(star[1]).to_u32() }
+        if colon.len() > 1 { k.chance = number(colon[1]) }
+        k.item = b.thing(name)
+        out.push(k)
+    }
+    out
+}
+pub fn Book.thing(mut b: Book, id: str) -> u32 {
+    if b.names.get_view_str(id) is .Some(i) { return i.to_owned() }
+    b.wrong.push("thing $id")
+    0
+}
+/// Looks a thing up without complaint; 0 is "nothing".
+pub fn Book.find(b: Book, id: str) -> u32 { if b.names.get_view_str(id) is .Some(i) { i.to_owned() } else { 0 } }
+pub fn Book.part(b: Book, id: str) -> i32 { for i in 0..b.parts.len() { if b.parts[i].id == id { return i.to_i32() } }; -1 }
+pub fn Book.beast(b: Book, id: str) -> i32 { for i in 0..b.species.len() { if b.species[i].id == id { return i.to_i32() } }; -1 }
+pub fn Book.place(b: Book, id: str) -> i32 { for i in 0..b.places.len() { if b.places[i].id == id { return i.to_i32() } }; -1 }
+
+/// Reads one table. `which` says which: items, recipes, parts, species, nodes, places, quests, in that order.
+pub fn Book.read(mut b: Book, mut s: Scene, which: u32, text: [u8]) {
+    if which == 0 { b.things.push(Thing {}) }
+    let a: u64 = 0
+    for i in 0..text.len() + 1 {
+        if i < text.len() && text[i] != 10 { continue }
+        let line = text[a..i]
+        a = i + 1
+        if line.len() < 3 || line[0] == 35 { continue }
+        let f = cut_up(line, 124)
+        let want: u64 = match which { 0 => 10, 1 => 5, 2 => 8, 3 => 16, 4 => 8, 5 => 9, _ => 11 }
+        if f.len() != want { b.wrong.push("columns in table $which: ${f[0]}"); continue }
+        match which {
+            0 => {
+                b.names.insert(f[0].clone(), b.things.len().to_u32())
+                let kind = at_word(KINDS, f[2])
+                if kind < 0 { b.wrong.push("kind ${f[2]}") }
+                b.things.push(Thing { id: f[0].clone(), name: f[1].clone(), kind: std.num.max(0, kind).to_u32(), mesh: s.id(f[3]), tint: tint_of(f[4]), mat: b.mat(f[5]), stack: number(f[6]).to_u32(), tier: number(f[7]).to_u32(), bits: b.bits(f[8]) })
+            }
+            1 => { let o = b.heaps(f[0]); if o.len() > 0 { b.recipes.push(Recipe { out: o[0].item, n: o[0].n, station: b.known_word(f[1]), needs: b.heaps(f[2]), secs: number(f[4]) }) } }
+            2 => b.parts.push(Part { id: f[0].clone(), name: f[1].clone(), group: f[2].clone(), mesh: s.id(f[3]), tint: tint_of(f[4]), cost: b.heaps(f[5]), bits: b.bits(f[6]) })
+            3 => {
+                let zones: u32 = 0
+                for z in words(f[9], 32) { let k = at_word(ZONES, z); if k < 0 { b.wrong.push("zone $z") } else { zones |= 1 << k.to_u32() } }
+                let food = b.heaps(f[11])
+                b.species.push(Species { id: f[0].clone(), name: f[1].clone(), rig: f[2].clone(), mesh: s.id(f[2]), scale: number(f[3]), tint: tint_of(f[4]), hp: number(f[5]), dmg: number(f[6]), speed: number(f[7]), temper: std.num.max(0, at_word(TEMPERS, f[8])).to_u32(), zones, drops: b.heaps(f[10]), food: if food.len() > 0 { food[0].item } else { 0 }, role: f[12].clone(), group: number(f[13]).to_u32(), bits: b.bits(f[14]) })
+            }
+            4 => b.sources.push(Source { mesh: f[0].clone(), name: f[1].clone(), tool: b.known_word(f[2]), tier: number(f[3]).to_u32(), hp: number(f[4]), drops: b.heaps(f[5]), back: number(f[6]), haul: f[7].len() > 0 })
+            5 => { let z = at_word(ZONES, f[3]); if z < 0 { b.wrong.push("zone ${f[3]}") }; b.places.push(Place { id: f[0].clone(), name: f[1].clone(), kind: b.known_word(f[2]), zone: std.num.max(0, z).to_u32(), p: v(number(f[4]), number(f[5]), number(f[6])), gift: b.heaps(f[7]) }) }
+            _ => b.quests.push(Quest { id: f[0].clone(), name: f[1].clone(), who: number(f[2]).to_u32(), after: f[3].clone(), goal: b.known_word(f[4]), what: f[5].clone(), n: number(f[6]).to_u32(), gift: b.heaps(f[7]), flag: f[8].clone() })
+        }
+    }
+}
+fn Book.known_word(mut b: Book, w: str) -> u32 { let k = at_word(WORDS, w); if k < 0 { b.wrong.push("word $w"); 0 } else { k.to_u32() } }
+fn Book.mat(mut b: Book, w: str) -> u32 { if w == "-" { return 0 }; let k = at_word(MATS, w); if k < 0 { b.wrong.push("material $w"); 0 } else { k.to_u32() + 1 } }
+
+pub fn Book.source(b: Book, mesh: str) -> i32 { for i in 0..b.sources.len() { if b.sources[i].mesh == mesh { return i.to_i32() } }; -1 }

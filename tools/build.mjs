@@ -18,5 +18,6 @@ for (const f of readdirSync(src)) {
   if (!existsSync(to) || statSync(to).mtimeMs < statSync(from).mtimeMs) writeFileSync(to, gzipSync(readFileSync(from), { level: 9 }));
 }
 cpSync('web', 'dist/play', { recursive: true });
+cpSync('content', 'dist/play/content', { recursive: true });
 const kb = (f) => `${(statSync(f).size / 1024).toFixed(0)} KB`;
 console.log(`engine ${kb('dist/play/huge.wasm')} (${(gzipSync(readFileSync('dist/play/huge.wasm')).length / 1024).toFixed(0)} KB gzipped)`);

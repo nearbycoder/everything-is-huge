@@ -1,0 +1,230 @@
+/// The household goes about its day. Dottie, the smart home, announces things in good time, because she is polite;
+/// none of them are aimed at you, and all of them can flatten you.
+namespace huge
+
+@derive(Copy)
+pub struct Mown { at: u32, was: u8, back: f32 }
+/// A machine that trundles: the mower outdoors, the vacuum indoors.
+@derive(Copy)
+pub struct Trundler { on: bool = false, p: V3 = V3 {}, yaw: f32 = 0.0, vel: V3 = V3 {}, turn: f32 = 0.0, t: f32 = 0.0, spin: f32 = 0.0 }
+
+/// Everything about the household and the presentation of it that is not worth saving.
+pub struct Show {
+    frame: u32 = 0
+    next_id: u32 = 0
+    spawn: f32 = 0.0
+    power: f32 = 0.0
+    stop: f32 = 0.0
+    fly: bool = false
+    hero: u32 = 0
+    rope: u32 = 0
+    head: u32 = 0
+    blades_: u32 = 0
+    robot: u32 = 0
+    slab: u32 = 0
+    eyes: u32 = 0
+    crops: [u32; 3] = [0, 0, 0]
+    chest: i32 = -1
+    mown: Vec<Mown> = []
+    moved: Vec<u32> = []
+    mower: Trundler = Trundler {}
+    vac: Trundler = Trundler {}
+    said: u32 = 0
+    hour: i32 = -1
+    rain_for: f32 = 0.0
+    storm: bool = false
+    next_rain: f32 = 20.0
+    bolt: f32 = 0.0
+    gust: f32 = 0.0
+    fallers: Vec<Faller> = []
+    next_fall: f32 = 60.0
+    slider: [u32; 2] = [0, 0]
+    chairs: Vec<u32> = []
+    month: u32 = 0
+    mesh_mower: u32 = 0
+    mesh_vac: u32 = 0
+    mesh_drop: u32 = 0
+    secrets: u32 = 0
+    zone: u32 = 99
+    tick: f32 = 0.0
+}
+/// Something somebody dropped, on its way down.
+@derive(Copy)
+pub struct Faller { p: V3 = V3 {}, vy: f32 = 0.0, floor: f32 = 0.0, what: u32 = 0, wait: f32 = 0.0, r: f32 = 2.0 }
+
+fn Game.hear(g: Game) -> bool { g.rules.events > 0.0 }
+
+pub fn Game.household(mut g: Game, dt: f32) {
+    let h = g.sky.hour.to_i32()
+    if h != g.show.hour { let first = g.show.hour < 0; g.show.hour = h; if !first { g.on_the_hour(h) } }
+    g.weather(dt)
+    if !g.hear() { g.show.mower.on = false; g.show.vac.on = false; return }
+    g.trundle_mower(dt); g.trundle_vac(dt); g.sprinkle(dt); g.fumbles(dt)
+}
+fn Game.on_the_hour(mut g: Game, h: i32) {
+    let inside = zone_of(g.me.p) >= 9 && zone_of(g.me.p) <= 16
+    match h {
+        6 => { g.shift_slider(false); if g.hear() { g.dottie("Good morning! It is six o'clock. Opening the garden door.") } }
+        7 => if g.hear() { g.dottie("Watering the lawn for the next hour. Mind your shoes!") }
+        9 => if g.hear() && g.sky.day % 2 == 1 && g.sky.rain < 0.1 {
+            g.dottie("Robomow is out on the lawn until eleven. Please pick up any small objects.")
+            // It sets out from beyond what you can see.
+            let a = g.r.range(0.0, TAU); let p = g.me.p.add(v(cos(a) * 130.0, 0.0, sin(a) * 130.0))
+            p.x = clampf(p.x, -240.0, 460.0); p.z = clampf(p.z, 90.0, 660.0)
+            g.show.mower = Trundler { on: true, p, yaw: g.r.range(0.0, TAU) }
+        }
+        11 => { if g.show.mower.on { g.dottie("Robomow has finished. What lovely stripes!") }; g.show.mower.on = false }
+        14 => if g.hear() { g.dottie("Time to vacuum! Starting in the living room."); g.show.vac = Trundler { on: true, p: v(206.0, 14.0, -276.0), yaw: 2.2 } }
+        16 => { if g.show.vac.on && inside { g.dottie("Vacuuming complete. I found four coins and a raisin.") }; g.show.vac.on = false }
+        18 => if g.hear() && inside { g.dottie("Preheating the oven. Nobody has asked me to. I just like to.") }
+        19 => if g.hear() { g.dottie("Evening watering has begun.") }
+        22 => { g.shift_slider(true); if g.hear() { g.dottie("Goodnight, everyone. Locking the garden door. The cat flap is still open.") } }
+        2 => if g.sky.day % 3 == 0 && g.hear() { g.move_chairs(); if inside { g.dottie("I have rearranged the dining chairs. I hope that is all right.") } }
+        3 => if g.hear() { g.dottie("The dryer is running. I did not start the dryer.") }
+        _ => ()
+    }
+}
+/// The garden door slides shut at night and open again at six.
+fn Game.shift_slider(mut g: Game, closed: bool) {
+    let x: f32 = if closed { 40.0 } else { 77.0 }
+    for i in 0..2u64 { let id = g.show.slider[i]; if id > 0 { let p = g.s.props[id.to_u64()].m.d; if absf(p.x - x) > 1.0 { g.s.replant(mut g.w, id, v(x, p.y, p.z), Quat {}) } } }
+}
+fn Game.move_chairs(mut g: Game) {
+    for id in g.show.chairs.clone() { let p = g.s.props[id.to_u64()].m.d; let q = v(clampf(p.x + g.r.range(-14.0, 14.0), -200.0, -84.0), p.y, clampf(p.z + g.r.range(-7.0, 7.0), -168.0, -92.0)); if q.dist(g.me.p) > 30.0 && !g.blocked(q, 10.0) { let a = g.r.range(-0.5, 0.5); g.s.replant(mut g.w, id, q, Quat.yaw(a)) } }
+}
+
+fn Game.weather(mut g: Game, dt: f32) {
+    let hours = dt * 24.0 / g.sky.length
+    g.show.next_rain -= hours
+    let calm = g.show.rain_for <= 0.0
+    if g.show.next_rain < 1.2 && g.show.next_rain > 1.0 && g.show.said != 1 && g.hear() { g.show.said = 1; g.dottie(if g.show.storm { "Thunderstorm in about an hour. I do hope someone brought the washing in." } else { "Light rain expected shortly." }) }
+    if calm && g.show.next_rain <= 0.0 { g.show.rain_for = g.r.range(1.5, 4.0); g.show.said = 0 }
+    if !calm { g.show.rain_for -= hours; if g.show.rain_for <= 0.0 { g.show.next_rain = g.r.range(16.0, 46.0); g.show.storm = g.r.next() < 0.4 } }
+    let wet = if calm || !g.hear() { 0.0 } else if g.show.storm { 1.0 } else { 0.45 }
+    let grey = if calm { clampf(1.6 - g.show.next_rain, 0.0, 1.0) * 0.8 + 0.18 } else { 0.95 }
+    g.sky.rain = mixf(g.sky.rain, wet, follow(0.25, dt)); g.sky.cloud = mixf(g.sky.cloud, grey, follow(0.12, dt)); g.sky.wind = mixf(g.sky.wind, 1.0 + wet * 1.6, follow(0.3, dt))
+    let p = g.me.p; let zone = zone_of(p); let open = (zone < 9 || zone == 17 || zone == 19) && p.y > -8.0 || zone == 18
+    // Thunder, a while after the light.
+    if g.sky.rain > 0.7 { if g.r.next() < dt * 0.06 { g.sky.flash = 1.0; g.show.bolt = g.r.range(0.5, 2.2) } }
+    if g.show.bolt > 0.0 { g.show.bolt -= dt; if g.show.bolt <= 0.0 { g.tell("sfx|thunder|80|0") } }
+    if g.sky.rain < 0.05 || !open { return }
+    let roof = g.w.ray(p.mad(UP, 2.2), UP, 26.0, 0.1, 0).0 < 25.0
+    // Raindrops as big as your head.
+    let n = (dt * 90.0 * g.sky.rain + g.r.next()).to_u64()
+    for _ in 0..n {
+        let q = p.add(v(g.r.range(-22.0, 22.0), 0.0, g.r.range(-22.0, 22.0))); let y = g.w.floor(q.mad(UP, 14.0), 26.0)
+        g.s.mote(Mote { p: v(q.x, y + 15.0, q.z), vel: v(1.5, -46.0, 0.0), size: 0.09, life: 0.31, c: rgba(0xC0D8E8, 0.55), kind: 3.0, streak: 0.05 })
+        if g.r.next() < 0.4 { g.s.mote(Mote { p: v(q.x, y + 0.06, q.z), size: 0.22, grow: 3.6, life: 0.45, c: rgba(0xD0E4F0, 0.5), kind: 4.0 }); g.s.burst(v(q.x, y + 0.1, q.z), 2, 0xC8E0F0, 3.4, 0.06, 1.0, 20.0, 0.4) }
+    }
+    if !roof {
+        g.me.wet = 1.0
+        if g.me.water < 100.0 { g.me.water = fmin(100.0, g.me.water + dt * 0.4) }
+        if g.r.next() < dt * 0.10 * g.sky.rain && g.me.state != DEAD { g.splash(p.mad(UP, 1.8), 0.9); g.me.vel = g.me.vel.mad(UP, -3.0).mad(v(g.r.range(-1.0, 1.0), 0.0, g.r.range(-1.0, 1.0)), 6.0); g.cam.shake = fmax(g.cam.shake, 0.2) }
+    }
+}
+
+fn Game.trundle_mower(mut g: Game, dt: f32) {
+    if !g.show.mower.on { return }
+    let m = g.show.mower
+    m.t += dt; m.turn -= dt
+    let f = v(-sin(m.yaw), 0.0, -cos(m.yaw)); let speed: f32 = 8.5
+    let next = m.p.mad(f, 12.0)
+    let bad = next.x < -250.0 || next.x > 470.0 || next.z < 78.0 || next.z > 672.0 || g.w.land.turf(next.x, next.z) < 0.06 || g.w.near(v(next.x, g.w.land.height(next.x, next.z) + 5.0, next.z), 3.0).d < 2.0
+    if bad && m.turn < 0.0 { m.turn = g.r.range(1.0, 1.8) }
+    let old = m.p
+    if m.turn > 0.0 { m.yaw += dt * 1.3 } else { m.p = m.p.mad(f, speed * dt); let y = (g.w.land.height(m.p.x, m.p.z) + g.w.land.height(m.p.x + f.x * 7.0, m.p.z + f.z * 7.0) + g.w.land.height(m.p.x - f.x * 7.0, m.p.z - f.z * 7.0)) / 3.0; m.p.y = mixf(m.p.y, y, follow(4.0, dt)); m.yaw += sin(m.t * 0.3) * 0.05 * dt }
+    m.vel = m.p.sub(old).mul(1.0 / fmax(dt, 0.001)); m.spin += dt * 9.0
+    let slow = g.show.frame % 6 == 0
+    if slow { g.mow_quiet(m.p, 8.0) }
+    let d = m.p.dist(g.me.p)
+    if g.show.frame % 10 == 0 { let p = m.p; g.noise("mower", p, 1.4) }
+    if d < 60.0 { g.cam.shake = fmax(g.cam.shake, 0.16 * (1.0 - d / 60.0)); if g.r.next() < dt * 26.0 { let q = m.p.add(v(g.r.range(-7.0, 7.0), 0.8, g.r.range(-7.0, 7.0))); g.s.burst(q, 2, 0x6A9A30, 9.0, 0.24, 1.0, 14.0, 1.1) } }
+    // Safe on top. Not safe underneath.
+    g.w.loose.push(Shape { p: m.p.mad(UP, 5.6), s: v(7.6, 2.4, 8.6), q: Quat.yaw(m.yaw), r: 0.4, owner: -7, tag: 0 }.sealed())
+    let l = Quat.yaw(-m.yaw).rot(g.me.p.sub(m.p))
+    if absf(l.x) < 8.4 && absf(l.z) < 9.6 && l.y < 3.2 && l.y > -2.0 { let from = m.p; if g.hurt_me(64.0, from, "mower") { g.me.vel = g.me.p.sub(from).level().norm().mul(26.0).mad(UP, 12.0) } }
+    if g.me.ground && g.me.floor_of == -7 { g.me.p = g.me.p.add(m.vel.mul(dt)); if g.show.said != 7 { g.show.said = 7; g.goal("use", "mower", 1) } }
+    for i in 0..g.bugs.len() { if g.bugs[i].id != 0 && !g.bugs[i].aloft && g.bugs[i].state != DYING && g.bugs[i].p.away(m.p) < 11.0 && g.bugs[i].p.y < m.p.y + 3.0 && g.bugs[i].boss == 0 { if g.bugs[i].wings { g.bugs[i].aloft = true; g.bugs[i].vel = UP.mul(12.0) } else if g.bugs[i].p.away(m.p) < 7.0 && !g.bugs[i].tame { let from = m.p; g.harm_other(i, 60.0, from) } else { g.bugs[i].state = FLEE; g.bugs[i].clock = 0.0 } } }
+    for i in 0..g.drops.len() { if g.drops[i].p.away(m.p) < 7.0 { g.drops[i].vel = v(g.r.range(-14.0, 14.0), 12.0, g.r.range(-14.0, 14.0)); g.drops[i].still = false } }
+    g.show.mower = m
+}
+fn Game.trundle_vac(mut g: Game, dt: f32) {
+    if !g.show.vac.on { return }
+    let m = g.show.vac
+    m.turn -= dt; m.t += dt
+    let f = v(-sin(m.yaw), 0.0, -cos(m.yaw)); let at = m.p.mad(UP, 2.2)
+    let (t, _) = g.w.ray(at.mad(f, 6.5), f, 5.0, 1.2, 0)
+    if (t < 1.5 || m.p.x + f.x * 9.0 > 232.0 || m.p.x + f.x * 9.0 < -250.0) && m.turn < 0.0 { m.turn = g.r.range(0.5, 1.5) }
+    let old = m.p
+    if m.turn > 0.0 { m.yaw += dt * 1.8 } else { m.p = m.p.mad(f, 10.0 * dt) }
+    m.p.y = 14.0; m.vel = m.p.sub(old).mul(1.0 / fmax(dt, 0.001))
+    let d = m.p.dist(g.me.p)
+    if g.show.frame % 10 == 0 { let p = m.p; g.noise("vacuum", p, 1.2) }
+    g.w.loose.push(Shape { kind: 1, p: m.p.mad(UP, 1.9), s: v(6.4, 1.7, 0.0), owner: -8, tag: 0 }.sealed())
+    // It pulls: harder the closer you are, and only from the front.
+    let to = m.p.sub(g.me.p); let ahead = -to.level().norm().dot(f)
+    if d < 26.0 && ahead > 0.2 && absf(to.y) < 4.0 { let k = 1.0 - d / 26.0; g.me.vel = g.me.vel.mad(to.level().norm(), dt * 62.0 * k * (if g.pad.crouch { 0.4 } else { 1.0 })); if g.r.next() < dt * 30.0 { let q = m.p.mad(f, g.r.range(8.0, 24.0)).add(v(g.r.range(-4.0, 4.0), g.r.range(0.2, 2.0), g.r.range(-4.0, 4.0))); g.s.mote(Mote { p: q, vel: m.p.sub(q).norm().mul(18.0), size: 0.08, life: 0.7, c: rgba(0xC8C0B0, 0.6), kind: 3.0, streak: 0.04 }) } }
+    if d < 7.9 && ahead > 0.1 && g.me.p.y < 16.5 { let from = m.p; if g.hurt_me(24.0, from, "vacuum") { g.me.vel = to.level().norm().mul(-22.0).mad(UP, 8.0) } }
+    if g.me.ground && g.me.floor_of == -8 { g.me.p = g.me.p.add(m.vel.mul(dt)) }
+    for i in 0..g.drops.len() { let q = m.p.sub(g.drops[i].p); let l = q.len(); if l < 22.0 { g.drops[i].vel = g.drops[i].vel.mad(q.norm(), dt * 40.0); g.drops[i].still = false; if l < 6.8 { g.drops[i].age = 9999.0 } } }
+    g.show.vac = m
+}
+fn Game.sprinkle(mut g: Game, dt: f32) {
+    let h = g.sky.hour
+    if !((h > 7.0 && h < 8.0) || (h > 19.0 && h < 20.0)) || g.sky.rain > 0.2 { return }
+    for k in 0..2u64 {
+        let c = if k == 0 { v(-330.0, 0.0, 420.0) } else { v(60.0, 0.0, 250.0) }
+        c.y = g.w.land.height(c.x, c.z) + 2.8
+        if c.dist(g.me.p) > 190.0 { continue }
+        if g.show.frame % 14 == 0 { g.noise("sprinkler", c, 1.3) }
+        let a = g.t * 0.8 + k.to_f32()
+        for j in 0..2u64 {
+            let d = v(cos(a + j.to_f32() * PI), 0.0, sin(a + j.to_f32() * PI))
+            for _ in 0..2u64 { let s = g.r.range(17.0, 38.0); g.s.mote(Mote { p: c, vel: d.mul(s).mad(UP, g.r.range(18.0, 25.0)), size: 0.20, life: 1.7, c: rgba(0xD0E8F4, 0.65), kind: 1.0, fall: 26.0, drag: 0.0 }) }
+            // The far end of the jet is a wall of water that comes round every four seconds.
+            let to = g.me.p.sub(c); let along = to.dot(d)
+            if along > 5.0 && along < 62.0 && absf(to.dot(v(-d.z, 0.0, d.x))) < 2.4 && g.me.p.y < c.y + 12.0 && g.w.ray(g.me.p.mad(UP, 2.2), UP, 9.0, 0.1, 0).0 > 8.5 { g.me.wet = 1.0; g.me.vel = g.me.vel.mad(v(-d.z, 0.0, d.x), dt * 90.0).mad(d, dt * 60.0); g.me.water = fmin(100.0, g.me.water + dt * 4.0); if g.r.next() < dt * 9.0 { let p = g.me.p.mad(UP, 1.4); g.splash(p, 0.6) } }
+        }
+    }
+}
+/// Up in the world of the large, things get dropped.
+fn Game.fumbles(mut g: Game, dt: f32) {
+    let zone = zone_of(g.me.p)
+    g.show.next_fall -= dt
+    if g.show.next_fall <= 0.0 {
+        g.show.next_fall = g.r.range(80.0, 200.0)
+        if (zone == 9 || zone == 10 || zone == 11) && g.me.state != DEAD {
+            let names = ["n_crumb", "n_sugar", "n_cheese", "n_candy", "n_button", "n_choc", "n_cap", "n_clip"]
+            let k = g.r.pick(8)
+            let p = g.me.p.add(v(g.r.range(-5.0, 5.0), 0.0, g.r.range(-5.0, 5.0)))
+            let f = g.w.floor(p.mad(UP, 2.0), 40.0)
+            g.show.fallers.push(Faller { p: v(p.x, f + 62.0, p.z), floor: f, what: k.to_u32(), wait: 1.7 })
+            let lines = ["Butterfingers!", "Oh dear. Something has rolled off the side.", "Who left that so close to the edge?"]
+            let i = g.r.pick(3); g.dottie(lines[i]); let _ = names
+        }
+    }
+    let i: u64 = 0
+    while i < g.show.fallers.len() {
+        let k = g.show.fallers[i]
+        k.wait -= dt
+        // A growing shadow, and then a thump.
+        g.s.mote(Mote { p: v(k.p.x, k.floor + 0.08, k.p.z), size: 2.4 - fmax(0.0, k.wait), life: 0.04, c: rgba(0x100C08, 0.55), kind: 0.0 })
+        if k.wait < 0.0 { k.vy -= 60.0 * dt; k.p.y += k.vy * dt }
+        if k.p.y <= k.floor {
+            let p = v(k.p.x, k.floor, k.p.z)
+            g.shockwave(p, 5.0, 12.0)
+            if g.me.p.away(p) < 2.2 && g.me.p.y < p.y + 3.0 { let _ = g.hurt_me(40.0, p.mad(v(0.1, 0.0, 0.0), 1.0), "dropped") }
+            let what = match k.what { 0 => "crumb", 1 => "sugar", 2 => "cheese", 3 => "candy", 4 => "button", 5 => "choc", 6 => "cap", _ => "clip" }
+            let item = g.book.find(what); for _ in 0..4u64 { g.toss(item, 1, 0.0, p.mad(UP, 0.6), v(g.r.range(-6.0, 6.0), g.r.range(5.0, 9.0), g.r.range(-6.0, 6.0))) }
+            let l = g.show.fallers.len() - 1; g.show.fallers[i] = g.show.fallers[l]; g.show.fallers.truncate(l); continue
+        }
+        g.show.fallers[i] = k
+        i += 1
+    }
+}
+pub fn Game.draw_house(mut g: Game) {
+    if g.show.mower.on { let m = g.show.mower; g.s.add(Draw { mesh: g.show.mesh_mower, m: Mat.new(m.p, Quat.yaw(m.yaw), v(1.0, 1.0, 1.0)), vel: m.vel }); g.s.lamps.push(Lamp { p: m.p.mad(UP, 6.0).mad(v(-sin(m.yaw), 0.0, -cos(m.yaw)), 11.0), r: 14.0, c: v(1.4, 0.3, 0.2).mul(0.6 + 0.4 * sin(g.t * 7.0)) }) }
+    let m = if g.show.vac.on { g.show.vac } else { Trundler { p: v(222.0, 14.0, -282.0), yaw: 0.8 } }
+    if m.p.dist(g.s.cam.p) < 260.0 { g.s.add(Draw { mesh: g.show.mesh_vac, m: Mat.new(m.p, Quat.yaw(m.yaw), v(1.0, 1.0, 1.0)), vel: m.vel }) }
+    for k in g.show.fallers { let mesh = g.show.mesh_drop; if k.wait < 0.0 { g.s.add(Draw { mesh, m: Mat.new(k.p, Quat.euler(g.t * 5.0, g.t * 3.0, 0.0), v(4.0, 4.0, 4.0)) }) } }
+}

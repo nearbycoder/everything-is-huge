@@ -1,0 +1,256 @@
+/// Bodies. People have eighteen bones and are posed from a handful of numbers; insects place every foot on whatever
+/// they are standing on; worms and centipedes follow the path their head took.
+namespace huge
+
+/// Everything that decides how a person stands this instant.
+@derive(Copy)
+pub struct Pose {
+    gait: f32 = 0.0
+    /// How fast, in units a second.
+    go: f32 = 0.0
+    air: f32 = 0.0
+    fall: f32 = 0.0
+    duck: f32 = 0.0
+    climb: f32 = 0.0
+    swim: f32 = 0.0
+    glide: f32 = 0.0
+    sit: f32 = 0.0
+    slide: f32 = 0.0
+    roll: f32 = 0.0
+    lie: f32 = 0.0
+    /// 0 to 1 through a swing, or negative for none.
+    swing: f32 = -1.0
+    style: u32 = 0
+    arm: f32 = 0.0
+    aim: f32 = 0.0
+    guard: f32 = 0.0
+    reach: f32 = 0.0
+    carry: f32 = 0.0
+    hurt: f32 = 0.0
+    wave: f32 = 0.0
+    lean: f32 = 0.0
+    yaw: f32 = 0.0
+    pitch: f32 = 0.0
+    t: f32 = 0.0
+}
+/// Where the hands ended up, so that things can be put in them.
+@derive(Copy)
+pub struct Hands { base: u32 = 0, left: Mat = Mat {}, right: Mat = Mat {}, back: Mat = Mat {} }
+
+fn px(a: f32) -> Quat { Quat.pitch(a) }
+
+/// Poses one of the people meshes and leaves its bones in the scene.
+pub fn pose_person(mut s: Scene, mesh: u32, k: Pose) -> Hands {
+    let q: [Quat; 18] = [Quat {}; 18]
+    let c = cos(k.gait); let e = sin(k.gait)
+    let run = sat(k.go / 15.0); let move_ = sat(k.go / 3.0) * (1.0 - k.air) * (1.0 - k.climb) * (1.0 - k.swim) * (1.0 - k.sit)
+    let stride = (0.42 + 0.62 * run) * move_
+    let still = 1.0 - move_
+    let breathe = sin(k.t * 2.1) * 0.02
+    let hips = v(0.0, 0.0, 0.0)
+    hips.y = -0.03 * move_ + absf(c) * 0.075 * move_ - k.duck * 0.30 - k.sit * 0.42 - k.slide * 0.55
+    // Legs scissor, and the trailing knee folds.
+    let kick = k.air * (1.0 - k.glide) * (1.0 - k.swim)
+    q[8] = px(e * stride + k.duck * 0.95 + kick * 0.55 - k.glide * 0.35 + k.sit * 1.5 + k.slide * 1.25)
+    q[10] = px(-e * stride + k.duck * 0.70 - kick * 0.25 - k.glide * 0.2 + k.sit * 1.5 + k.slide * 0.75)
+    q[9] = px(-fmax(0.0, c * 1.0 - 0.1) * (0.5 + 0.9 * run) * move_ - 0.12 * move_ - k.duck * 1.55 - kick * 0.95 - k.glide * 0.4 - k.sit * 1.45 - k.slide * 0.25)
+    q[11] = px(-fmax(0.0, -c * 1.0 - 0.1) * (0.5 + 0.9 * run) * move_ - 0.12 * move_ - k.duck * 1.35 - kick * 0.55 - k.glide * 0.55 - k.sit * 1.45 - k.slide * 0.9)
+    q[12] = px(-0.25 * e * stride + k.duck * 0.5 - k.glide * 0.6); q[13] = px(0.25 * e * stride + k.duck * 0.5 - k.glide * 0.6)
+    let twist = e * 0.16 * move_
+    q[0] = Quat.euler(-twist, -k.slide * -0.55, k.lean * 0.5)
+    q[1] = Quat.euler(twist * 1.2, -0.10 * run * move_ - 0.05 * move_ - k.duck * 0.45 + breathe - k.slide * 0.2, k.lean * 0.3)
+    q[2] = Quat.euler(twist * 1.2 + k.yaw * 0.25, -0.14 * run * move_ + breathe + k.hurt * 0.5, 0.0)
+    q[3] = Quat.euler(-twist * 1.4 + k.yaw * 0.6, 0.12 * run * move_ + k.duck * 0.5 + k.pitch * 0.55 + k.glide * 0.7 + k.slide * 0.3, -k.lean * 0.5)
+    // Arms swing against the legs and hang a little loose.
+    let sway = 0.05 * sin(k.t * 1.7) * still
+    q[4] = Quat.euler(0.0, -e * stride * 0.95 + sway, 0.10 + 0.05 * run)
+    q[6] = Quat.euler(0.0, e * stride * 0.95 - sway, -0.10 - 0.05 * run)
+    q[5] = px(0.18 + (0.35 + 0.95 * run) * move_); q[7] = px(0.18 + (0.35 + 0.95 * run) * move_)
+    if k.air > 0.01 {
+        let up = k.air * (1.0 - k.glide)
+        let flail = sin(k.t * 14.0) * 0.18 * k.fall
+        q[4] = q[4].nlerp(Quat.euler(0.0, 0.5 + flail, 0.75 + 0.35 * k.fall), up); q[6] = q[6].nlerp(Quat.euler(0.0, 0.3 - flail, -0.75 - 0.35 * k.fall), up)
+        q[4] = q[4].nlerp(Quat.euler(0.0, 2.75, 0.28), k.glide); q[6] = q[6].nlerp(Quat.euler(0.0, 2.75, -0.28), k.glide)
+        q[5] = q[5].nlerp(px(0.25), k.glide); q[7] = q[7].nlerp(px(0.25), k.glide)
+    }
+    if k.climb > 0.01 {
+        let r = e * 0.5; let w = k.climb
+        q[4] = q[4].nlerp(Quat.euler(0.0, 2.35 + r, 0.25), w); q[6] = q[6].nlerp(Quat.euler(0.0, 2.35 - r, -0.25), w)
+        q[5] = q[5].nlerp(px(0.55 - r * 0.7), w); q[7] = q[7].nlerp(px(0.55 + r * 0.7), w)
+        q[8] = q[8].nlerp(Quat.euler(0.0, 0.95 - r, 0.35), w); q[10] = q[10].nlerp(Quat.euler(0.0, 0.95 + r, -0.35), w)
+        q[9] = q[9].nlerp(px(-1.35 + r * 0.6), w); q[11] = q[11].nlerp(px(-1.35 - r * 0.6), w)
+        q[3] = q[3].nlerp(px(0.35), w)
+    }
+    if k.swim > 0.01 {
+        let w = k.swim; let a = k.t * 4.2
+        let deep = sat(k.go / 4.0)
+        q[0] = q[0].nlerp(px(-1.25 * deep), w); q[3] = q[3].nlerp(px(0.9 * deep), w)
+        q[4] = q[4].nlerp(Quat.euler(0.0, 1.5 + 1.2 * sin(a), 0.6 + 0.4 * cos(a)), w); q[6] = q[6].nlerp(Quat.euler(0.0, 1.5 + 1.2 * sin(a), -0.6 - 0.4 * cos(a)), w)
+        q[8] = q[8].nlerp(px(0.35 * sin(a * 2.0)), w); q[10] = q[10].nlerp(px(-0.35 * sin(a * 2.0)), w)
+        q[9] = q[9].nlerp(px(-0.3 - 0.2 * cos(a * 2.0)), w); q[11] = q[11].nlerp(px(-0.3 + 0.2 * cos(a * 2.0)), w)
+    }
+    if k.carry > 0.01 { q[4] = q[4].nlerp(Quat.euler(0.0, 2.85, 0.35), k.carry); q[6] = q[6].nlerp(Quat.euler(0.0, 2.85, -0.35), k.carry); q[5] = q[5].nlerp(px(0.2), k.carry); q[7] = q[7].nlerp(px(0.2), k.carry) }
+    if k.sit > 0.01 { q[4] = q[4].nlerp(Quat.euler(0.0, 0.75, 0.1), k.sit); q[6] = q[6].nlerp(Quat.euler(0.0, 0.75, -0.1), k.sit); q[5] = q[5].nlerp(px(0.6), k.sit); q[7] = q[7].nlerp(px(0.6), k.sit) }
+    // The right hand holds things up and ready.
+    if k.arm > 0.01 { q[7] = q[7].nlerp(px(1.15), k.arm * 0.8); q[6] = q[6].nlerp(Quat.euler(0.15, e * stride * 0.4 - 0.05, -0.16), k.arm * 0.7) }
+    if k.aim > 0.01 {
+        q[6] = q[6].nlerp(Quat.euler(-0.15, 1.35 + k.pitch, -0.12), k.aim); q[7] = q[7].nlerp(px(0.25), k.aim)
+        q[4] = q[4].nlerp(Quat.euler(-0.55, 1.35 + k.pitch, 0.1), k.aim); q[5] = q[5].nlerp(px(0.5), k.aim)
+        q[2] = q[2].nlerp(Quat.euler(-0.3, k.pitch * 0.2, 0.0), k.aim * 0.6)
+    }
+    if k.guard > 0.01 { q[4] = q[4].nlerp(Quat.euler(-0.75, 1.15, 0.2), k.guard); q[5] = q[5].nlerp(px(0.9), k.guard); q[1] = q[1].nlerp(Quat.euler(-0.25, -0.2, 0.0), k.guard * 0.7) }
+    if k.reach > 0.01 { q[6] = q[6].nlerp(Quat.euler(0.1, 1.3, -0.05), k.reach); q[7] = q[7].nlerp(px(0.3), k.reach) }
+    if k.wave > 0.01 { q[6] = q[6].nlerp(Quat.euler(0.0, 2.7, -0.5 + 0.3 * sin(k.t * 9.0)), k.wave); q[7] = q[7].nlerp(px(0.4), k.wave) }
+    if k.swing >= 0.0 {
+        // Wind up, snap through, settle.
+        let x = k.swing
+        let back = ease(0.0, 0.28, x) * (1.0 - ease(0.30, 0.48, x)); let thru = ease(0.28, 0.48, x) * (1.0 - ease(0.66, 1.0, x))
+        let w = ease(0.0, 0.10, x) * (1.0 - ease(0.82, 1.0, x))
+        let a = Quat {}; let b = Quat {}; let chest = Quat {}
+        match k.style {
+            // A chop from above, a sweep across each way, and a thrust.
+            0 => { a = Quat.euler(-0.1 + 0.3 * thru, 0.9 + back * 2.0 - thru * 0.35, -0.35); b = px(0.5 + back * 1.0 - thru * 0.35); chest = Quat.euler(back * -0.5 + thru * 0.45, back * 0.25 - thru * 0.45, 0.0) }
+            1 => { a = Quat.euler(-1.3 * back + 1.25 * thru, 1.25, -0.9 * back + 0.35 * thru); b = px(0.25 + 0.6 * back); chest = Quat.euler(-0.75 * back + 0.75 * thru, -0.12, 0.0) }
+            2 => { a = Quat.euler(1.25 * back - 1.45 * thru, 1.2, 0.3 * back - 0.6 * thru); b = px(0.8 * back + 0.15); chest = Quat.euler(0.7 * back - 0.8 * thru, -0.1, 0.0) }
+            _ => { a = Quat.euler(-0.2, 0.5 - 0.7 * back + 1.0 * thru, -0.15); b = px(0.9 + 0.7 * back - 0.8 * thru); chest = Quat.euler(-0.55 * back + 0.6 * thru, -0.25 * thru, 0.0) }
+        }
+        q[6] = q[6].nlerp(a, w); q[7] = q[7].nlerp(b, w); q[2] = q[2].nlerp(chest, w); q[1] = q[1].nlerp(Quat.euler(0.0, -0.18 * thru + 0.1 * back, 0.0), w * 0.8)
+    }
+    // Hair and scarf trail behind.
+    let flap = sin(k.t * 11.0) * 0.12 * sat(k.go / 8.0)
+    q[16] = px(-0.35 * run - 0.4 * k.fall + flap * 0.5); q[17] = Quat.euler(flap, -0.25 - 0.9 * sat(k.go / 12.0) - 0.7 * k.fall + flap, 0.0)
+    let base = s.rig()
+    let m: [Mat; 18] = [Mat {}; 18]
+    let me = mesh.to_u64()
+    let whole_ = Quat {}
+    if k.lie > 0.01 { whole_ = px(1.45 * k.lie) }
+    if k.roll > 0.0 { whole_ = px(-TAU * k.roll) }
+    let n = std.num.min(18u64, s.meshes[me].pivots.len())
+    for i in 0..n {
+        let piv = s.meshes[me].pivots[i]; let up = s.meshes[me].parents[i]
+        let to = if i == 0 { piv.add(hips) } else { piv }
+        let local = Mat.about(q[i], piv, to)
+        m[i] = if up < 0 || i == 0 { if k.lie > 0.01 || k.roll > 0.0 { Mat.about(whole_, v(0.0, 0.8, 0.0), v(0.0, mixf(0.8, 0.35, k.lie), 0.0)).then(local) } else { local } } else { m[up.to_u64()].then(local) }
+        s.bone(m[i])
+    }
+    let hl = s.meshes[me].pivots[14]; let hr = s.meshes[me].pivots[15]
+    Hands { base, left: m[14].then(Mat { d: hl, ..Mat {} }), right: m[15].then(Mat { d: hr, ..Mat {} }), back: m[2].then(Mat { d: v(0.0, 1.25, 0.24), ..Mat {} }) }
+}
+
+/// The shortest turn from one direction to another.
+pub fn Quat.between(a: V3, b: V3) -> Quat {
+    let u = a.norm(); let w = b.norm()
+    let d = u.dot(w)
+    if d < -0.9995 { return Quat.turn(u.side(), PI) }
+    let c = u.cross(w)
+    Quat { x: c.x, y: c.y, z: c.z, w: 1.0 + d }.unit()
+}
+/// Where the knee goes when a two-part leg reaches from hip to foot, bending towards `pole`.
+pub fn knee(hip: V3, foot: V3, l1: f32, l2: f32, pole: V3) -> V3 {
+    let d = foot.sub(hip); let far = clampf(d.len(), absf(l1 - l2) + 0.001, (l1 + l2) * 0.999)
+    let u = d.norm()
+    let a = (l1 * l1 - l2 * l2 + far * far) / (2.0 * far)
+    let h = std.f32.sqrt(fmax(0.0, l1 * l1 - a * a))
+    hip.mad(u, a).mad(pole.flat(u).norm(), h)
+}
+
+@derive(Copy)
+pub struct Crawl {
+    gait: f32 = 0.0, go: f32 = 0.0, t: f32 = 0.0, fly: f32 = 0.0, rear: f32 = 0.0, bite: f32 = 0.0, look: f32 = 0.0, dead: f32 = 0.0, tuck: f32 = 0.0
+    beat: f32 = 60.0, spread: f32 = 1.0, near: bool = false, shell: bool = false, hop: f32 = 0.0
+}
+/// Poses a bug: `m` is where its body is, `q` its turn and `size` its scale.
+pub fn pose_bug(mut s: Scene, w: Solids, mesh: u32, m: Mat, q: Quat, size: f32, k: Crawl) -> u32 {
+    let base = s.rig()
+    let me = mesh.to_u64()
+    let count = s.meshes[me].pivots.len()
+    let b: [Mat; 40] = [Mat {}; 40]
+    let still = 1.0 - sat(k.go * 2.0)
+    let up = m.b.norm()
+    let nod = sin(k.t * 1.9) * 0.05 * still
+    // Body, head and tail.
+    let body = Quat.euler(0.0, k.rear * 0.55 - k.bite * 0.25, sin(k.gait) * 0.03 * sat(k.go))
+    let lift = v(0.0, k.rear * 0.10 + absf(sin(k.gait * 2.0)) * 0.012 * sat(k.go) - k.tuck * 0.12, -k.bite * 0.22)
+    let hub = s.meshes[me].pivots[0]
+    b[0] = Mat.about(body, hub, hub.add(lift))
+    for i in 1..std.num.min(9u64, count) {
+        let piv = s.meshes[me].pivots[i]; let p = std.num.max(0, s.meshes[me].parents[i]).to_u64()
+        let side: f32 = if i % 2 == 1 { -1.0 } else { 1.0 }
+        let t = match i {
+            1 => Quat.euler(k.look * 0.6, nod - k.rear * 0.35 + k.bite * 0.5, 0.0)
+            2 => Quat.euler(sin(k.gait) * 0.06, -nod * 0.8 + k.fly * -0.12, 0.0)
+            3 | 4 => Quat.euler(side * 0.12 * sin(k.t * 3.1 + side), 0.18 * sin(k.t * 4.3 + side * 1.7) * (0.4 + still), 0.0)
+            _ => {
+                let beat = sin(k.t * k.beat + (if i > 6 { 0.6 } else { 0.0 }))
+                if k.shell && i < 7 { Quat.euler(side * 0.35 * k.fly, 0.5 * k.fly, side * 0.95 * k.fly) }
+                else if k.shell { Quat.euler(side * 0.9 * k.fly, 0.0, side * (0.2 + 0.75 * beat) * k.fly) }
+                else { Quat.euler(side * (1.0 - k.fly) * -k.spread * 0.55, 0.0, side * mixf(k.spread * (0.55 + 0.5 * sin(k.t * 1.3)), 0.15 + 0.85 * beat, k.fly)) }
+            }
+        }
+        b[i] = b[p].then(Mat.about(t, piv, piv))
+    }
+    let pairs = if count > 9 { (count - 9) / 6 } else { 0 }
+    let inv = q.conj()
+    for i in 0..pairs { for z in 0..2u64 {
+        let ui = 9 + i * 4 + z * 2; let fi = 9 + pairs * 4 + i * 2 + z
+        let hip0 = s.meshes[me].pivots[ui]; let knee0 = s.meshes[me].pivots[ui + 1]; let foot0 = s.meshes[me].pivots[fi]
+        let side: f32 = if z == 0 { -1.0 } else { 1.0 }
+        // Alternate tripods: half the legs carry while the other half step.
+        let beat = k.gait + (if (i + z) % 2 == 0 { 0.0 } else { PI }) + i.to_f32() * 0.35
+        let phase = beat / TAU - std.f32.floor(beat / TAU)
+        let walk = sat(k.go * 1.5)
+        let reach: f32 = 0.17 * walk
+        let foot = foot0
+        if phase < 0.6 { foot.z += mixf(-reach, reach, phase / 0.6) } else { let a = (phase - 0.6) / 0.4; foot.z += mixf(reach, -reach, a); foot.y += sin(a * PI) * 0.16 * walk }
+        foot.x *= 1.0 - k.tuck * 0.55; foot.z *= 1.0 - k.tuck * 0.4
+        let hip = b[0].point(hip0)
+        if k.fly > 0.01 { foot = foot.mix(v(hip0.x + side * 0.20, hip0.y - 0.26, hip0.z * 1.2 + 0.10), k.fly) }
+        else if k.dead > 0.01 { foot = foot.mix(v(hip0.x + side * 0.12, hip0.y - 0.20, hip0.z), k.dead) }
+        else if k.near {
+            let at = m.point(foot)
+            let g = w.near(at.mad(up, size * 0.35), size * 0.9)
+            if g.d < size * 0.85 { let put = at.mad(up, size * 0.35).mad(g.n, -g.d + (foot.y) * size); foot = inv.rot(put.sub(m.d)).mul(1.0 / size) }
+        }
+        if i == 0 && k.rear > 0.01 { foot = foot.mix(v(hip.x + side * 0.22, hip.y + 0.18 - k.bite * 0.3, hip.z - 0.42 - k.bite * 0.2), k.rear) }
+        let l1 = knee0.dist(hip0); let l2 = foot0.dist(knee0)
+        let kn = knee(hip, foot, l1, l2, v(side * 0.55, 1.0, 0.0))
+        let end = kn.mad(foot.sub(kn).norm(), l2)
+        b[ui] = Mat.about(Quat.between(knee0.sub(hip0), kn.sub(hip)), hip0, hip)
+        b[ui + 1] = Mat.about(Quat.between(foot0.sub(knee0), end.sub(kn)), knee0, kn)
+        b[fi] = b[ui + 1]
+    } }
+    for i in 0..std.num.min(count, 40) { s.bone(b[i]) }
+    base
+}
+/// Poses something long along the path its head has taken. `trail` holds places and up directions, newest first.
+pub fn pose_chain(mut s: Scene, mesh: u32, head: V3, size: f32, trail: Vec<V3>, ups: Vec<V3>, gap: f32, legs: bool, t: f32, go: f32, gait: f32) -> u32 {
+    let base = s.rig()
+    let me = mesh.to_u64()
+    let count = s.meshes[me].pivots.len()
+    let segs: u64 = if legs { 12 } else { count }
+    let k = 1.0 / size
+    let z0 = s.meshes[me].pivots[0].z
+    let b: [Mat; 40] = [Mat {}; 40]
+    for i in 0..segs {
+        let piv = s.meshes[me].pivots[i]
+        let along = (piv.z - z0) * size
+        // Stretch and squeeze runs down a worm as it goes.
+        if !legs { along *= 1.0 - 0.10 * sin(gait * 0.7) * sat(go) }
+        let f = along / gap; let a = std.num.min(f.to_u64(), trail.len() - 1); let c = std.num.min(a + 1, trail.len() - 1)
+        let part = f - std.f32.floor(f)
+        let p = trail[a].mix(trail[c], part); let up = ups[a].mix(ups[c], part).norm()
+        let ahead = if a > 0 { trail[a - 1] } else { head }
+        let dir = ahead.sub(trail[c])
+        if dir.len() < 0.0001 { dir = v(0.0, 0.0, -1.0) }
+        let q = Quat.look(dir, up)
+        b[i] = Mat.about(q, piv.level(), p.sub(head).mul(k))
+        s.bone(b[i])
+    }
+    if legs { for i in 12..count {
+        let piv = s.meshes[me].pivots[i]; let p = std.num.max(0, s.meshes[me].parents[i]).to_u64()
+        let side: f32 = if piv.x < 0.0 { -1.0 } else { 1.0 }
+        let a = gait * 1.6 + p.to_f32() * 0.9 + (if side > 0.0 { PI } else { 0.0 })
+        s.bone(b[p].then(Mat.about(Quat.euler(sin(a) * 0.5 * sat(go), 0.0, side * fmax(0.0, cos(a)) * 0.35 * sat(go)), piv, piv)))
+    } }
+    base
+}

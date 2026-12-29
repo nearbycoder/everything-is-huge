@@ -1,0 +1,155 @@
+/// Quests, places, and how the game decides what happens next.
+namespace huge
+
+pub struct Tale { open: Vec<Task> = [], done: Vec<str> = [], check: f32 = 0.0, boss: i32 = -1, found: u32 = 0, wave: u32 = 0, wave_t: f32 = 0.0, end: u32 = 0 }
+@derive(Copy)
+pub struct Task { quest: u32 = 0, n: u32 = 0 }
+
+fn listed(what: str, id: str) -> bool {
+    if what == id { return true }
+    for w in words(what, 44) { if w == id { return true } }
+    false
+}
+/// Tells every open quest that something happened.
+pub fn Game.goal(mut g: Game, kind: str, id: str, n: u32) {
+    let k = at_word(WORDS, kind)
+    let i: u64 = 0
+    while i < g.tale.open.len() {
+        let q = g.tale.open[i].quest.to_u64()
+        if g.book.quests[q].goal.to_i32() == k && listed(g.book.quests[q].what, id) {
+            g.tale.open[i].n += n
+            let now = g.tale.open[i].n; let want = g.book.quests[q].n
+            g.tell("step|${g.book.quests[q].id}|$now")
+            if now >= want { g.finish(q); continue }
+        }
+        i += 1
+    }
+}
+fn Game.finish(mut g: Game, q: u64) {
+    for i in 0..g.tale.open.len() { if g.tale.open[i].quest.to_u64() == q { let l = g.tale.open.len() - 1; g.tale.open[i] = g.tale.open[l]; g.tale.open.truncate(l); break } }
+    let id = g.book.quests[q].id.clone()
+    g.tale.done.push(id.clone()); g.tell("done|$id")
+    let f = g.book.quests[q].flag.clone(); if f != "-" { g.flag(f) }
+    let gift = g.book.quests[q].gift.clone()
+    for h in gift { let left = g.give(h.item, h.n, 0.0); if left > 0 { let p = g.me.p; g.toss(h.item, left, 0.0, p.mad(UP, 1.5), UP.mul(5.0)) } }
+    g.me.xp += 18.0; let p = g.me.p; g.noise("quest", p, 1.0)
+    g.offer()
+}
+fn Game.is_done(g: Game, id: str) -> bool { if id == "-" { return true }; for d in g.tale.done { if d == id { return true } }; false }
+/// Opens every quest whose time has come. The story opens by itself; favours wait to be asked for.
+pub fn Game.offer(mut g: Game) {
+    if g.rules.mode == 5 || g.rules.mode == 1 { return }
+    for q in 0..g.book.quests.len() { if g.book.quests[q].who == 99 && g.can_open(q) { g.open_quest(q) } }
+}
+fn Game.can_open(g: Game, q: u64) -> bool {
+    if g.is_done(g.book.quests[q].id) || !g.is_done(g.book.quests[q].after) { return false }
+    for t in g.tale.open { if t.quest.to_u64() == q { return false } }
+    true
+}
+pub fn Game.open_quest(mut g: Game, q: u64) { if !g.can_open(q) { return }; g.tale.open.push(Task { quest: q.to_u32() }); g.tell("quest|${g.book.quests[q].id}") }
+
+/// Things that are true rather than things that happen: what is in the bag, and where you are.
+pub fn Game.tick_tale(mut g: Game, dt: f32) {
+    g.tale.check -= dt
+    if g.tale.check > 0.0 { return }
+    g.tale.check = 0.4
+    let i: u64 = 0
+    while i < g.tale.open.len() {
+        let q = g.tale.open[i].quest.to_u64()
+        if WORDS[g.book.quests[q].goal.to_u64()] == "have" {
+            let n: u32 = 0
+            for w in words(g.book.quests[q].what, 44) { n += g.count(g.book.find(w)) }
+            if n != g.tale.open[i].n { g.tale.open[i].n = n; g.tell("step|${g.book.quests[q].id}|$n") }
+            if n >= g.book.quests[q].n { g.finish(q); continue }
+        }
+        i += 1
+    }
+    let me = g.me.p; let zone = zone_of(me.mad(UP, 0.5))
+    if zone != g.show.zone { g.show.zone = zone; let seen = "zone${zone}"; let first = !g.has_flag(seen); g.flag(seen); g.tell("zone|${ZONES[zone.to_u64()]}|${b2f(first).to_i32()}"); if first { g.me.xp += 15.0; g.goal("visit", ZONES[zone.to_u64()], 1) } }
+    for p in 0..g.book.places.len() {
+        let at = g.book.places[p].p; let r = g.book.places[p].r
+        if absf(at.y - me.y) > r + 4.0 || at.away(me) > r { continue }
+        let id = g.book.places[p].id.clone(); let key = "p_$id"
+        if !g.has_flag(key) { g.flag(key); g.tale.found += 1; g.tell("found|$id"); g.me.xp += 8.0; let q = g.me.p; g.noise("found", q, 0.9) }
+        g.goal("visit", id, 1)
+        if WORDS[g.book.places[p].kind.to_u64()] == "guard" { let who = g.book.places[p].gift.len(); let _ = who; g.arena(id, at) }
+    }
+    if g.rules.mode == 5 { g.trial(0.4) }
+}
+fn Game.arena(mut g: Game, place: str, at: V3) {
+    let boss = match place { "arena_marshal" => "b_marshal", "arena_widow" => "b_widow", "arena_oak" => "b_bulldozer", "arena_vesper" => "b_vesper", "arena_lint" => "b_lint", "arena_digger" => "b_digger", "arena_hill" => "b_antqueen", "arena_vicar" => "b_mantis", "arena_toad" => "b_toad", "arena_drain" => "b_cent", "arena_sand" => "b_crab", "arena_pool" => "b_diver", "arena_attic" => "b_moth", "arena_fridge" => "b_roach", "arena_root" => "b_worm", _ => "" }
+    if boss.len() == 0 { return }
+    if boss == "b_lint" && !g.has_flag("beat_b_marshal") && g.rules.mode == 0 { if g.show.said != 5 { g.show.said = 5; g.tell("hint|Something very large is breathing under here. Best come back with better tools, and a reason.") }; return }
+    g.wake_boss(boss, at)
+}
+/// Boss rush: one after another, with a breather between.
+fn Game.trial(mut g: Game, dt: f32) {
+    let order = ["b_marshal", "b_bulldozer", "b_widow", "b_antqueen", "b_vesper", "b_digger", "b_mantis", "b_lint"]
+    for b in g.bugs { if b.boss > 0 { return } }
+    g.tale.wave_t -= dt
+    if g.tale.wave_t > 0.0 { return }
+    if g.tale.wave.to_u64() >= order.len() { if g.tale.end == 0 { g.tale.end = 1; g.tell("ending|trial") }; return }
+    let p = g.me.p.mad(g.me.faced(), 18.0); p.y = g.w.floor(p.mad(UP, 6.0), 20.0) + 0.2
+    let id = order[g.tale.wave.to_u64()]; g.wake_boss(id, p); g.tale.wave += 1; g.tale.wave_t = 8.0
+}
+
+/// The E key on whatever is in front.
+pub fn Game.use_it(mut g: Game) {
+    let a = g.look_at; let i = a.id.to_u64(); let p = g.me.p
+    if g.me.state == RIDE { g.dismount(); return }
+    if g.me.state == DEAD { return }
+    match a.kind {
+        1 => {
+            let n = g.s.props[i].node.to_u64()
+            if g.book.sources[n].haul && g.book.sources[n].mesh != "marble" { g.lift(a.id); return }
+            let hand = g.book.sources[n].tier == 0 && WORDS[g.book.sources[n].tool.to_u64()] == "hand"
+            if hand { g.noise("pick", p, 0.8); g.me.pose.reach = 1.0; g.reap(a.id) } else { let t = g.held().to_u64(); let f = g.me.faced(); g.strike_prop(a.id, t, f) }
+        }
+        2 => {
+            if g.bugs[i].tame {
+                if g.pad.crouch || g.bugs[i].size < 1.5 { g.bugs[i].order = (g.bugs[i].order + 1) % 3; g.bugs[i].home = g.bugs[i].p; let n = g.bugs[i].name.clone(); let what = match g.bugs[i].order { 0 => "will follow you", 1 => "will wait here", _ => "will work and guard here" }; g.toast("$n $what"); return }
+                if !g.mount(i) { g.bugs[i].order = (g.bugs[i].order + 1) % 3; g.bugs[i].home = g.bugs[i].p }
+            } else if !g.feed(i) { let k = g.bugs[i].kind.to_u64(); let f = g.book.species[k].food; let name = g.book.species[k].name.clone(); if f > 0 { let what = g.book.things[f.to_u64()].name.clone(); g.toast("$name would do a lot for: $what") } else { g.toast("$name wants nothing you have") } }
+        }
+        3 => g.use_built(i)
+        4 => g.talk(i)
+        5 => g.open_place(i)
+        _ => ()
+    }
+}
+fn Game.open_place(mut g: Game, i: u64) {
+    if g.sites[std.num.min(i, 511u64)] == 0 { return }
+    let id = g.book.places[i].id.clone()
+    let gift = g.book.places[i].gift.clone()
+    g.sites[std.num.min(i, 511u64)] = 0; g.flag("o_$id")
+    let p = g.book.places[i].p.mad(UP, 0.6)
+    for h in gift { g.toss(h.item, h.n, 0.0, p, v(g.r.range(-4.0, 4.0), g.r.range(6.0, 9.0), g.r.range(-4.0, 4.0))) }
+    g.noise("chest", p, 1.0); g.s.burst(p, 26, 0xFFE090, 6.0, 0.12, 2.0, 2.0, 1.2); g.me.xp += 12.0; g.show.secrets += 1; g.tell("cache|$id"); g.goal("use", "cache", 1); g.goal("use", id, 1)
+}
+pub fn Game.draw_places(mut g: Game) {
+    let mesh = g.show.crops[0]; let _ = mesh
+    for i in 0..g.book.places.len() {
+        let p = g.book.places[i].p; let far = p.dist(g.s.cam.p)
+        if far > 90.0 || g.book.places[i].gift.len() == 0 || g.sites[std.num.min(i, 511u64)] == 0 { continue }
+        let id = g.show.chest_mesh(g)
+        g.s.add(Draw { mesh: id, m: Mat.new(p, Quat.yaw(i.to_f32() * 2.3), v(1.0, 1.0, 1.0)), glow: 0.06 })
+        if g.r.next() < 0.05 { g.s.mote(Mote { p: p.add(v(g.r.range(-0.8, 0.8), 1.0, g.r.range(-0.6, 0.6))), vel: UP.mul(0.8), size: 0.09, life: 1.4, c: rgba(0xFFE8A0, 0.9), kind: 5.0, lit: 1.0 }) }
+    }
+}
+fn Show.chest_mesh(s: Show, g: Game) -> u32 { if g.s.index.get_view_str("b_chest") is .Some(i) { i.to_owned() } else { 0 } }
+
+/// The last choice: the dial on the back of the dryer.
+pub fn Game.ending(mut g: Game, big: bool) {
+    if !g.has_flag("ready_end") { return }
+    g.flag(if big { "end_big" } else { "end_small" }); g.tale.end = if big { 1 } else { 2 }
+    g.tell("ending|${if big { "big" } else { "small" }}")
+}
+pub fn Game.revive(mut g: Game) {
+    if g.rules.once { g.tell("gameover|1"); return }
+    let k = std.mem.replace(mut g.me, Player {})
+    if g.rules.keep { } else { let p = k.p; for i in 0..g.bag.len() { let s = g.bag[i]; if s.item > 0 && g.book.things[s.item.to_u64()].kind == 0 { g.toss(s.item, s.n, s.dur, p.mad(UP, 1.0), v(g.r.range(-3.0, 3.0), 6.0, g.r.range(-3.0, 3.0))); g.bag[i] = Slot {} } } }
+    k.p = k.bed; k.p.y = g.w.floor(k.bed.mad(UP, 2.0), 30.0) + 0.1; k.vel = V3 {}; k.state = WALK; k.clock = 0.0; k.hp = k.max_hp(g) * 0.7; k.food = fmax(35.0, k.food); k.water = fmax(35.0, k.water); k.stam = 100.0; k.air = 100.0; k.venom = 0.0; k.safe = 3.0; k.top = k.p.y; k.warm = 20.0; k.ride_bug = -1; k.ride_car = -1
+    g.me = move k; g.cam.at = g.me.p
+    for i in 0..g.bugs.len() { if !g.bugs[i].tame && g.bugs[i].foe == 0 { g.bugs[i].foe = -1; g.bugs[i].state = IDLE; g.bugs[i].clock = 0.0 } }
+    g.stat.falls += 1
+}

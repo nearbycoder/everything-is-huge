@@ -1,0 +1,626 @@
+/// You. Two inches tall, and able to run, jump, climb, haul yourself over things, slide, roll, swim, glide and swing.
+/// The body is two balls, one at the shins and one at the chest, pushed out of whatever they touch.
+namespace huge
+
+pub const WALK: u32 = 0
+pub const SLIDE: u32 = 1
+pub const MANTLE: u32 = 2
+pub const CLIMB: u32 = 3
+pub const SWIM: u32 = 4
+pub const GLIDE: u32 = 5
+pub const SWING: u32 = 6
+pub const ZIP: u32 = 7
+pub const RIDE: u32 = 8
+pub const ROLL: u32 = 9
+pub const DEAD: u32 = 10
+pub const REST: u32 = 11
+
+const GRAVITY: f32 = 34.0
+const JUMP: f32 = 13.2
+
+pub struct Player {
+    p: V3 = V3 { x: -190.0, y: 6.0, z: 120.0 }
+    vel: V3 = V3 {}
+    yaw: f32 = 0.0
+    state: u32 = 0
+    clock: f32 = 0.0
+    ground: bool = false
+    floor: V3 = V3 { y: 1.0 }
+    floor_tag: u32 = 0
+    floor_of: i32 = -1
+    loose: i32 = -1
+    coyote: f32 = 0.0
+    wants: f32 = 0.0
+    wall: V3 = V3 {}
+    from: V3 = V3 {}
+    to: V3 = V3 {}
+    hook: V3 = V3 {}
+    rope: f32 = 0.0
+    top: f32 = 0.0
+    hop: bool = false
+    dodge_cool: f32 = 0.0
+    safe: f32 = 0.0
+    body: u32 = 0
+    size: f32 = 1.0
+    // How you are.
+    hp: f32 = 100.0
+    food: f32 = 80.0
+    water: f32 = 80.0
+    stam: f32 = 100.0
+    air: f32 = 100.0
+    warm: f32 = 20.0
+    tired: f32 = 0.0
+    rest: f32 = 0.0
+    hurt: f32 = 0.0
+    bleed: f32 = 0.0
+    venom: f32 = 0.0
+    xp: f32 = 0.0
+    level: u32 = 1
+    bed: V3 = V3 { x: -190.0, y: 6.0, z: 120.0 }
+    // The swing of an arm.
+    swing: f32 = -1.0
+    swing_len: f32 = 0.45
+    combo: u32 = 0
+    combo_t: f32 = 0.0
+    struck: bool = false
+    heavy: bool = false
+    charge: f32 = 0.0
+    guard: f32 = 0.0
+    guard_t: f32 = 9.0
+    aim: f32 = 0.0
+    pull: f32 = 0.0
+    gait: f32 = 0.0
+    step: f32 = 0.0
+    ride_bug: i32 = -1
+    ride_car: i32 = -1
+    haul: Haul = Haul {}
+    zip_a: V3 = V3 {}
+    zip_b: V3 = V3 {}
+    pose: Pose = Pose {}
+    wet: f32 = 0.0
+}
+/// A heavy thing carried overhead: a pencil, say, on its way to becoming a bridge.
+@derive(Copy)
+pub struct Haul { on: bool = false, prop: u32 = 0, mesh: u32 = 0, size: f32 = 1.0, yaw: f32 = 0.0 }
+
+/// The camera, and the shake it is given.
+@derive(Copy)
+pub struct Eye { yaw: f32 = 2.4, pitch: f32 = -0.12, far: f32 = 6.4, want: f32 = 6.4, at: V3 = V3 {}, shake: f32 = 0.0, kick: f32 = 0.0, tan: f32 = 0.6, side: f32 = 0.0, free: bool = false, q: Quat = Quat {} }
+
+/// The height of the water here and which way it runs, or a very low number if there is none.
+pub fn Game.water_at(g: Game, p: V3) -> f32 {
+    for k in g.s.pools {
+        let dx = (p.x - k.c.x) / k.hx; let dz = (p.z - k.c.z) / k.hz
+        let inside = if k.round { dx * dx + dz * dz < 1.0 } else { absf(dx) < 1.0 && absf(dz) < 1.0 }
+        if inside && p.y < k.c.y + 6.0 && p.y > k.c.y - 60.0 && g.w.land.height(p.x, p.z) < k.c.y { return k.c.y }
+    }
+    -999.0
+}
+/// Fans, vents and gusts.
+pub fn Game.wind_at(g: Game, p: V3) -> V3 {
+    let o = V3 {}
+    for k in g.winds {
+        if !k.on || p.x < k.lo.x || p.y < k.lo.y || p.z < k.lo.z || p.x > k.hi.x || p.y > k.hi.y || p.z > k.hi.z { continue }
+        o = o.add(k.push)
+    }
+    o
+}
+
+fn Player.faced(k: Player) -> V3 { v(-sin(k.yaw), 0.0, -cos(k.yaw)) }
+pub fn Player.chest(k: Player) -> V3 { k.p.mad(UP, 1.15 * k.size) }
+fn Player.enter(mut k: Player, state: u32) { k.state = state; k.clock = 0.0 }
+fn heading(d: V3) -> f32 { std.f32.atan2(-d.x, -d.z) }
+
+pub fn Game.move_me(mut g: Game, dt: f32) {
+    let k = std.mem.replace(mut g.me, Player {})
+    let pad = g.pad; let was = g.was
+    k.clock += dt
+    k.dodge_cool = fmax(0.0, k.dodge_cool - dt); k.safe = fmax(0.0, k.safe - dt)
+    if pad.jump && !was.jump { k.wants = 0.14 } else { k.wants = fmax(0.0, k.wants - dt) }
+    let ahead = v(-sin(g.cam.yaw), 0.0, -cos(g.cam.yaw)); let side = v(cos(g.cam.yaw), 0.0, -sin(g.cam.yaw))
+    let wish = ahead.mul(pad.my).mad(side, pad.mx)
+    let push = fmin(1.0, wish.len())
+    if push > 0.05 { wish = wish.norm() } else { wish = V3 {}; push = 0.0 }
+    let sea = g.water_at(k.p.mad(UP, 0.6))
+    let depth = sea - k.p.y
+    let gust = g.wind_at(k.p.mad(UP, 0.8))
+    let fresh = if g.buff("swift") { 1.3 } else { 1.0 }
+    let heavy: f32 = if k.haul.on { 0.62 } else { 1.0 }
+    let endless = g.rules.free
+    if g.rules.free && g.show.fly {
+        // Creative flight.
+        let up: f32 = b2f(pad.jump) - b2f(pad.crouch)
+        let rate: f32 = if pad.sprint { 62.0 } else { 22.0 }
+        k.vel = k.vel.mix(wish.mul(push).mad(UP, up).mul(rate), follow(7.0, dt)); k.state = WALK; k.ground = false; k.top = k.p.y
+        k.travel(g.w, dt)
+        if push > 0.0 { k.yaw = turn_to(k.yaw, heading(wish), follow(9.0, dt)) }
+        g.me = move k
+        return
+    }
+    if k.state == DEAD || k.state == RIDE { g.me = move k; return }
+    if k.state == REST { if push > 0.3 || pad.jump { k.enter(WALK) }; g.me = move k; return }
+    // Deep water takes over from anything but a rope or a zip line.
+    if depth > 1.15 && k.state != SWIM && k.state != ZIP && k.state != MANTLE {
+        let p = k.p
+        if k.vel.y < -7.0 { g.splash(v(p.x, sea, p.z), fmin(2.0, -k.vel.y * 0.08)) }
+        k.vel = k.vel.mul(0.45); k.enter(SWIM)
+    }
+    if pad.hook && !was.hook && k.state != MANTLE && k.state != ZIP { g.throw_hook(mut k) }
+    if pad.dodge && !was.dodge && k.dodge_cool <= 0.0 && (k.state == WALK || k.state == SLIDE) && (k.stam > 12.0 || endless) {
+        let d = if push > 0.0 { wish } else { k.faced().mul(-1.0) }
+        k.vel = d.mul(17.5).mad(UP, if k.ground { 2.0 } else { fmax(k.vel.y, 1.0) }); k.stam -= 15.0; k.tired = 0.7; k.safe = 0.36; k.dodge_cool = 0.62; k.enter(ROLL)
+        k.swing = -1.0; k.yaw = heading(d)
+        let p = k.p; g.noise("roll", p, 0.7); g.puff(p, 5, 0.5)
+    }
+    match k.state {
+        WALK => g.on_foot(mut k, wish, push, gust, fresh * heavy, dt)
+        SLIDE => {
+            let down = v(k.floor.x, 0.0, k.floor.z)
+            k.vel = k.vel.mad(down, 46.0 * dt).mad(wish, 9.0 * dt)
+            let run = k.vel.level().len()
+            let drag: f32 = if (k.floor_tag & (ICY | SLICK)) != 0 { 0.25 } else { 0.95 }
+            k.vel = v(k.vel.x * std.f32.exp(-drag * dt), k.vel.y - GRAVITY * dt, k.vel.z * std.f32.exp(-drag * dt))
+            if run > 27.0 { k.vel = v(k.vel.x * 27.0 / run, k.vel.y, k.vel.z * 27.0 / run) }
+            k.travel(g.w, dt); k.stick(g.w)
+            if run > 1.0 { k.yaw = turn_to(k.yaw, heading(k.vel), follow(12.0, dt)) }
+            if g.r.next() < dt * 24.0 { let p = k.p; g.puff(p, 1, 0.35) }
+            if k.wants > 0.0 && k.coyote > 0.0 { k.leap(mut g, 1.0); k.enter(WALK) } else if (!pad.crouch && k.clock > 0.25) || run < 4.0 { k.enter(WALK) }
+        }
+        ROLL => {
+            k.vel.y -= GRAVITY * dt
+            let s = std.f32.exp(-2.6 * dt); k.vel.x *= s; k.vel.z *= s
+            k.travel(g.w, dt); k.stick(g.w)
+            if k.wants > 0.0 && k.coyote > 0.0 && k.clock > 0.16 { k.leap(mut g, 0.9); k.enter(WALK) } else if k.clock > 0.42 { k.enter(WALK) }
+        }
+        MANTLE => {
+            let long = 0.20 + (k.to.y - k.from.y) * 0.075
+            let t = sat(k.clock / long)
+            // Up first, then over.
+            let up = ease(0.0, 0.72, t); let over = ease(0.45, 1.0, t)
+            k.p = v(mixf(k.from.x, k.to.x, over), mixf(k.from.y, k.to.y, up) + sin(t * PI) * 0.12, mixf(k.from.z, k.to.z, over))
+            k.vel = V3 {}
+            if t >= 1.0 { k.p = k.to; k.enter(WALK); k.ground = true; k.coyote = 0.12; k.top = k.p.y; k.vel = wish.mul(6.0) }
+        }
+        CLIMB => g.on_wall(mut k, pad, was, dt)
+        SWIM => {
+            let deep = pad.crouch
+            let rate = (if pad.sprint && k.stam > 1.0 { 10.5 } else { 6.6 }) * fresh
+            let look = if depth > 2.4 && !pad.jump { sin(g.cam.pitch) * pad.my } else { 0.0 }
+            let up: f32 = b2f(pad.jump) - b2f(deep)
+            let aim = wish.mul(push * rate).add(v(0.0, (up * 6.0 + look * rate), 0.0))
+            // Float with the head out unless diving.
+            let float_ = clampf((depth - 1.35) * 5.0, -5.0, 4.0)
+            if up == 0.0 && absf(look) < 0.15 { aim.y += if depth < 2.6 { float_ } else { 0.5 } }
+            if depth < 1.4 && aim.y > 0.0 { aim.y = float_ }
+            k.vel = k.vel.mix(aim, follow(4.5, dt)).mad(gust, dt)
+            k.travel(g.w, dt)
+            if push > 0.0 { k.yaw = turn_to(k.yaw, heading(wish), follow(6.0, dt)) }
+            k.top = k.p.y
+            if depth < 1.0 { k.enter(WALK) }
+            else if depth < 2.0 && push > 0.2 && g.haul_up(mut k, wish, 2.6) { }
+            else if depth < 1.75 && k.wants > 0.0 { k.vel.y = 11.0; k.wants = 0.0; let p = k.p; g.splash(v(p.x, sea, p.z), 0.6); k.enter(WALK) }
+        }
+        GLIDE => {
+            let lift = g.wearing("glide")
+            let face = turn_to(k.yaw, if push > 0.0 { heading(wish) } else { k.yaw }, follow(2.6, dt))
+            k.pose.lean = mixf(k.pose.lean, clampf((k.yaw - face) * 9.0, -0.7, 0.7), follow(6.0, dt))
+            k.yaw = face
+            let dive = fmax(0.0, -g.cam.pitch - 0.15) * pad.my
+            let sink = -2.5 / fmax(0.5, lift) - dive * 14.0
+            let speed = 12.5 * mixf(0.75, 1.0, push) + dive * 16.0
+            let f = k.faced()
+            k.vel = v(mixf(k.vel.x, f.x * speed, follow(1.8, dt)), mixf(k.vel.y, sink, follow(3.2, dt)), mixf(k.vel.z, f.z * speed, follow(1.8, dt)))
+            k.vel = k.vel.mad(gust, dt * 3.4)
+            if gust.y > 1.0 { k.vel.y = fmax(k.vel.y, fmin(gust.y * 0.6, k.vel.y + gust.y * dt * 3.0)) }
+            k.travel(g.w, dt)
+            k.top = k.p.y
+            if k.ground || !pad.jump || lift <= 0.0 { k.enter(WALK); k.pose.lean = 0.0 }
+            else if k.wall.len() > 0.5 && k.clock > 0.3 && k.floor_tag & SLICK == 0 { k.enter(WALK) }
+        }
+        SWING => {
+            let hand = k.chest(); let to = k.hook.sub(hand); let far = to.len(); let u = to.norm()
+            k.vel.y -= GRAVITY * 0.8 * dt
+            k.vel = k.vel.mad(wish, 15.0 * push * dt)
+            if pad.jump { k.rope = fmax(1.6, k.rope - 17.0 * dt) } else if pad.crouch { k.rope = fmin(k.rope + 12.0 * dt, 46.0) } else { k.rope = fmax(1.6, k.rope - 5.0 * dt) }
+            if far > k.rope { let out = k.vel.dot(u); let need = (far - k.rope) * 9.0; if out < need { k.vel = k.vel.mad(u, need - out) } }
+            k.vel = k.vel.limit(34.0).mul(std.f32.exp(-0.12 * dt))
+            k.travel(g.w, dt); k.top = k.p.y
+            let flat = k.vel.level(); if flat.len() > 1.0 { k.yaw = turn_to(k.yaw, heading(flat), follow(7.0, dt)) }
+            if !pad.hook || far < 1.9 {
+                k.enter(WALK); k.vel.y = fmax(k.vel.y, 0.0) * 1.05 + 5.0
+                if far < 2.6 { let _ = g.haul_up(mut k, to.level().norm(), 3.4) }
+            }
+        }
+        ZIP => {
+            let run = k.zip_b.sub(k.zip_a); let l = fmax(1.0, run.len())
+            k.rope += (15.0 + fmax(0.0, -run.y / l) * 16.0) * dt
+            let t = fmin(1.0, k.rope / l)
+            k.p = k.zip_a.mix(k.zip_b, t).mad(UP, -2.45 - sin(t * PI) * l * 0.03)
+            k.vel = run.mul(17.0 / l); k.yaw = heading(run); k.top = k.p.y
+            if t >= 1.0 || k.wants > 0.0 { k.enter(WALK); k.wants = 0.0; k.vel.y = 5.0 }
+        }
+        _ => ()
+    }
+    // Never outside the world, and never beneath it.
+    k.p.x = clampf(k.p.x, X0 + 6.0, X1 - 6.0); k.p.z = clampf(k.p.z, Z0 + 6.0, Z1 - 6.0)
+    let low = g.w.land.height(k.p.x, k.p.z)
+    if k.p.y < low - 0.4 { k.p.y = low; k.vel.y = fmax(0.0, k.vel.y) }
+    g.me = move k
+}
+
+fn Player.leap(mut k: Player, mut g: Game, power: f32) {
+    let spring = if g.wearing("jump") > 0.0 || g.buff("feather") { 1.25 } else { 1.0 }
+    k.vel.y = fmax(k.vel.y * 0.3, 0.0) + JUMP * power * spring * (if k.haul.on { 0.75 } else { 1.0 })
+    k.wants = 0.0; k.coyote = 0.0; k.ground = false; k.top = k.p.y; k.hop = false
+    let p = k.p
+    g.noise("jump", p, 0.5); g.puff(p, 3, 0.3)
+}
+/// Moves in short steps so that nothing is ever skipped through.
+fn Player.travel(mut k: Player, w: Solids, dt: f32) {
+    let steps = std.num.min(12u64, (k.vel.len() * dt / 0.22).to_u64() + 1)
+    let h = dt / steps.to_f32()
+    k.ground = false; k.wall = V3 {}; k.floor = UP; k.floor_tag = 0; k.floor_of = -1; k.loose = -1
+    for _ in 0..steps {
+        k.p = k.p.mad(k.vel, h)
+        let a = w.push_out(k.p.mad(UP, 0.40), 0.38)
+        k.p = a.p.mad(UP, -0.40)
+        let b = w.push_out(k.p.mad(UP, 1.50), 0.36)
+        k.p = b.p.mad(UP, -1.50)
+        if a.grounded { k.ground = true; k.floor = a.floor; k.floor_tag = a.tag; k.floor_of = a.owner; k.loose = a.loose; k.coyote = 0.12 }
+        for o in [a, b] {
+            if !o.hit { continue }
+            if o.grounded { let into = k.vel.dot(o.floor); if into < 0.0 { k.vel = k.vel.mad(o.floor, -into) } }
+            if o.n.len() > 0.5 { let into = k.vel.dot(o.n); if into < 0.0 { k.vel = k.vel.mad(o.n, -into) }; if absf(o.n.y) < 0.5 { k.wall = o.n; if k.floor_of < 0 { k.floor_of = o.owner }; k.floor_tag |= o.tag } }
+        }
+    }
+}
+/// Keeps feet on a floor that falls away gently.
+fn Player.stick(mut k: Player, w: Solids) {
+    if k.ground || k.coyote <= 0.0 || k.vel.y > 1.0 { return }
+    let (t, h) = w.ray(k.p.mad(UP, 0.42), v(0.0, -1.0, 0.0), 0.95, 0.30, 0)
+    if t < 0.95 && h.n.y > 0.55 { k.p.y -= fmax(0.0, t - 0.12); k.ground = true; k.floor = h.n; k.floor_tag = h.tag; k.floor_of = h.owner; k.coyote = 0.12; if k.vel.y < 0.0 { k.vel.y = 0.0 } }
+}
+
+fn Game.on_foot(mut g: Game, mut k: Player, wish: V3, push: f32, gust: V3, scale: f32, dt: f32) {
+    let pad = g.pad; let was = g.was
+    k.coyote = fmax(0.0, k.coyote - dt)
+    let depth = g.water_at(k.p.mad(UP, 0.6)) - k.p.y
+    let wading = sat(depth) * 0.5
+    let sprint = pad.sprint && push > 0.6 && (k.stam > 0.5 || g.rules.free) && !k.haul.on && k.guard < 0.5 && k.aim < 0.5
+    let duck = pad.crouch && k.ground
+    let rate: f32 = (if sprint { 15.5 } else if duck { 4.0 } else { 9.6 }) * scale * (1.0 - wading) * (1.0 - 0.5 * fmax(k.guard, k.aim))
+    if sprint && k.ground { if !g.rules.free { k.stam -= 7.5 * dt; k.tired = 0.5 } }
+    let flat = k.vel.level(); let goal = wish.mul(rate * push)
+    let grip: f32 = if !k.ground { 2.6 } else if (k.floor_tag & ICY) != 0 { 1.3 } else if push > 0.0 { 11.0 } else { 13.0 }
+    if k.ground || push > 0.0 { flat = flat.mix(goal, follow(grip, dt)) } else { flat = flat.mul(std.f32.exp(-0.5 * dt)) }
+    k.vel = v(flat.x, k.vel.y, flat.z)
+    // A held jump rises further, and falling is a little faster than rising.
+    let g_ = GRAVITY * (if k.vel.y > 0.0 && !pad.jump { 1.7 } else if k.vel.y < 0.0 { 1.12 } else { 1.0 }) * (if g.buff("feather") && k.vel.y < 0.0 { 0.35 } else { 1.0 })
+    k.vel.y = fmax(-62.0, k.vel.y - g_ * dt)
+    k.vel = k.vel.mad(gust, dt * (if k.ground { 0.6 } else { 1.6 }))
+    let before = k.vel.y; let aloft = !k.ground
+    // Steep ground will not hold anyone: they slip.
+    k.travel(g.w, dt); k.stick(g.w)
+    if k.ground {
+        if aloft && before < -6.0 { g.land_hard(mut k, before) }
+        k.top = k.p.y; k.hop = false
+        if (k.floor_tag & BOUNCY) != 0 && before < -4.0 { k.vel.y = fmin(34.0, -before * 0.55 + 15.0); k.ground = false; k.coyote = 0.0; let p = k.p; g.noise("boing", p, 1.0) }
+        if k.floor.y < 0.62 { k.vel = k.vel.add(v(k.floor.x, 0.0, k.floor.z).mul(38.0 * dt)) }
+    } else { k.top = fmax(k.top, k.p.y) }
+    let locked = k.aim > 0.3 || k.guard > 0.3
+    if locked { k.yaw = turn_to(k.yaw, g.cam.yaw, follow(16.0, dt)) } else if push > 0.0 && k.swing < 0.0 { k.yaw = turn_to(k.yaw, heading(wish), follow(if k.ground { 12.0 } else { 7.0 }, dt)) }
+    if k.wants > 0.0 && k.coyote > 0.0 { k.leap(mut g, 1.0); return }
+    if k.wants > 0.0 && !k.ground && !k.hop && g.buff("feather") { k.leap(mut g, 0.95); k.hop = true; return }
+    if pad.crouch && !was.crouch && k.ground && k.vel.level().len() > 8.5 { let f = k.vel.level().norm(); k.vel = k.vel.mad(f, 6.5); k.enter(SLIDE); let p = k.p; g.noise("slide", p, 0.6); return }
+    // Walls: haul up over a ledge in reach, or take hold and climb.
+    let toward = if k.wall.len() > 0.5 { -wish.dot(k.wall) } else { 0.0 }
+    if toward > 0.45 && !k.haul.on {
+        if !k.ground || k.wall.y < 0.3 {
+            if (!k.ground || k.clock > 0.1) && g.haul_up(mut k, wish, if k.ground { 1.9 } else { 2.5 }) { return }
+        }
+        if !k.ground && (k.floor_tag & SLICK) == 0 && k.stam > 4.0 { k.vel = V3 {}; k.enter(CLIMB); return }
+    }
+    if !k.ground && pad.jump && !was.jump && k.coyote <= 0.0 && k.clock > 0.05 && k.vel.y < 9.0 && g.wearing("glide") > 0.0 && !k.haul.on {
+        if g.w.ray(k.p.mad(UP, 0.5), v(0.0, -1.0, 0.0), 2.2, 0.2, 0).0 >= 2.2 { k.enter(GLIDE); k.wants = 0.0; let p = k.p; g.noise("glide", p, 0.8) }
+    }
+}
+fn Game.land_hard(mut g: Game, mut k: Player, vy: f32) {
+    let p = k.p
+    let drop = k.top - k.p.y
+    g.noise("land", p, fmin(1.0, -vy * 0.03)); g.puff(p, (-vy * 0.35).to_u64(), 0.5)
+    g.cam.kick = fmin(0.5, -vy * 0.012)
+    // Small things fall well: terminal speed is low and it takes a long way down to hurt.
+    if vy < -40.0 && drop > 26.0 && !g.buff("feather") { let hurt = (-vy - 38.0) * 1.9; g.me.safe = 0.0; k.safe = 0.0; let _ = g.wound(mut k, hurt, V3 {}, "fall") }
+}
+/// Finds a ledge ahead and starts climbing onto it.
+fn Game.haul_up(mut g: Game, mut k: Player, dir: V3, reach: f32) -> bool {
+    let f = dir.level().norm()
+    let over = k.p.mad(f, 0.86).mad(UP, reach + 0.5)
+    // Is there room above our own head to rise?
+    let (t, h) = g.w.ray(over, v(0.0, -1.0, 0.0), reach + 0.2, 0.12, 0)
+    if t >= reach + 0.1 || t < 0.06 || h.n.y < 0.62 { return false }
+    let top = over.y - t - 0.12
+    let rise = top - k.p.y
+    if rise < 0.55 || rise > reach + 0.2 { return false }
+    let stand = v(over.x, top + 0.02, over.z)
+    if g.w.near(stand.mad(UP, 0.48), 0.5).d < 0.26 || g.w.near(stand.mad(UP, 1.45), 0.6).d < 0.30 { return false }
+    if g.w.ray(k.p.mad(UP, 1.4), UP, fmax(0.1, rise - 0.2), 0.2, 0).0 < rise - 0.3 { return false }
+    k.from = k.p; k.to = stand; k.yaw = heading(f); k.vel = V3 {}; k.enter(MANTLE); k.stam = fmax(0.0, k.stam - 2.0)
+    let p = k.p; g.noise("grab", p, 0.6)
+    true
+}
+fn Game.on_wall(mut g: Game, mut k: Player, pad: Pad, was: Pad, dt: f32) {
+    let mid = k.p.mad(UP, 0.95)
+    let n = g.w.lean(mid, 1.6)
+    let h = g.w.near(mid, 1.5)
+    if h.d >= 1.45 || (h.tag & SLICK) != 0 || k.stam <= 0.0 { k.enter(WALK); k.vel = n.mul(1.5); if k.stam <= 0.0 { k.tired = 1.2 }; return }
+    if n.y > 0.72 { k.enter(WALK); k.vel = V3 {}; return }
+    // Move in the wall's own plane.
+    let r = UP.cross(n).norm(); let u = n.cross(r)
+    let flip: f32 = if v(cos(g.cam.yaw), 0.0, -sin(g.cam.yaw)).dot(r) < -0.2 { -1.0 } else { 1.0 }
+    let go = u.mul(pad.my).mad(r, pad.mx * flip)
+    let easy: f32 = if g.wearing("climb") > 0.0 { 0.5 } else { 1.0 }
+    let rate: f32 = if pad.sprint { 8.4 } else { 5.0 }
+    k.vel = k.vel.mix(go.limit(1.0).mul(rate), follow(14.0, dt))
+    let off = clampf(h.d - 0.42, -0.4, 1.0)
+    k.p = k.p.mad(k.vel, dt).mad(h.n, -off * follow(18.0, dt))
+    let b = g.w.push_out(k.p.mad(UP, 1.5), 0.34); k.p = b.p.mad(UP, -1.5)
+    let a = g.w.push_out(k.p.mad(UP, 0.4), 0.34); k.p = a.p.mad(UP, -0.4)
+    k.top = k.p.y
+    if !g.rules.free { k.stam -= (if go.len() > 0.2 { if pad.sprint { 11.0 } else { 5.5 } } else { 1.2 }) * easy * dt; k.tired = 0.5 }
+    k.yaw = turn_to(k.yaw, heading(n.mul(-1.0)), follow(12.0, dt)); k.wall = n
+    if pad.my > 0.2 && g.haul_up(mut k, n.mul(-1.0), 2.3) { return }
+    if a.grounded && pad.my < -0.1 { k.enter(WALK); k.vel = V3 {}; return }
+    if pad.crouch { k.enter(WALK); k.vel = n.mul(2.0); return }
+    if k.wants > 0.0 {
+        k.wants = 0.0
+        if pad.my < -0.2 || (pad.my < 0.2 && absf(pad.mx) < 0.2) { k.vel = n.mul(9.5).mad(UP, 9.5); k.yaw = heading(n) } else { k.vel = u.mul(pad.my * 13.0).mad(r, pad.mx * flip * 11.0).mad(n, 1.0) }
+        k.stam -= 9.0; k.enter(WALK); k.top = k.p.y
+        let p = k.p; g.noise("jump", p, 0.5)
+    }
+}
+fn Game.throw_hook(mut g: Game, mut k: Player) {
+    let far = g.wearing("range")
+    if far <= 0.0 { g.toast("You need a grapple. A paperclip and some rope would do it."); return }
+    let dir = g.s.cam.f; let from = g.s.cam.p.mad(dir, g.cam.far * 0.8)
+    let (t, h) = g.w.ray(from, dir, far + 4.0, 0.05, SEE_THROUGH)
+    let at = from.mad(dir, t)
+    let p = k.p
+    if h.d > 50.0 || at.dist(k.chest()) > far { g.noise("miss", p, 0.6); return }
+    k.hook = at; k.rope = at.dist(k.chest()) * 0.94; k.enter(SWING); k.ground = false
+    if k.vel.y < 3.0 { k.vel.y = 5.0 }
+    g.noise("hook", p, 0.9); g.s.burst(at, 6, 0xC0B090, 4.0, 0.07, 1.0, 14.0, 0.5)
+}
+pub fn Game.puff(mut g: Game, p: V3, n: u64, size: f32) { g.s.burst(p, n, 0x9A8A70, 1.8, size, 0.0, -0.4, 0.6) }
+pub fn Game.splash(mut g: Game, p: V3, k: f32) {
+    g.noise("splash", p, fmin(1.0, k))
+    g.s.burst(p, (14.0 * k).to_u64() + 4, 0xC8E4F0, 7.0 * k, 0.10, 1.0, 26.0, 0.8)
+    g.s.mote(Mote { p: p.mad(UP, 0.05), size: 0.5, grow: 2.6, life: 0.9, c: rgba(0xD8EEF8, 0.6), kind: 4.0 })
+}
+
+/// Hurts the player, unless they rolled, blocked, or are being let off.
+pub fn Game.hurt_me(mut g: Game, amount: f32, from: V3, kind: str) -> bool {
+    let k = std.mem.replace(mut g.me, Player {})
+    let hit = g.wound(mut k, amount, from, kind)
+    g.me = move k
+    hit
+}
+fn Game.wound(mut g: Game, mut k: Player, amount: f32, from: V3, kind: str) -> bool {
+    if k.state == DEAD || k.safe > 0.0 || g.rules.free || g.rules.hurt <= 0.0 { return false }
+    let dir = if from.len() > 0.0 { k.p.sub(from).level().norm() } else { V3 {} }
+    let p = k.p; let much = amount * g.rules.hurt
+    if from.len() > 0.0 && k.guard > 0.4 && dir.dot(k.faced()) < -0.15 {
+        let hold = g.wearing("block")
+        if k.guard_t < 0.20 { g.noise("parry", p, 1.0); g.s.burst(p.mad(UP, 1.2).mad(k.faced(), 0.6), 14, 0xFFE8A0, 9.0, 0.05, 2.0, 8.0, 0.4); k.stam = fmin(100.0, k.stam + 12.0); g.cam.shake = 0.3; g.stagger(from); return false }
+        let cost = much * 0.7
+        if k.stam > cost * 0.5 { k.stam -= cost; k.tired = 0.8; much *= 1.0 - hold / 100.0; g.noise("block", p, 0.9); k.vel = k.vel.mad(dir, 5.0) }
+    }
+    let armor = g.wearing("armor") * (if g.buff("tough") { 1.0 } else { 0.6 }) + (if g.buff("tough") { 12.0 } else { 0.0 })
+    if kind != "fall" && kind != "hunger" && kind != "cold" && kind != "air" { much *= 40.0 / (40.0 + armor * 1.4) }
+    k.hp -= much
+    if from.len() > 0.0 { k.vel = k.vel.mad(dir, 7.0).mad(UP, 3.0); k.safe = 0.35; k.swing = -1.0 }
+    if kind != "hunger" && kind != "cold" && kind != "venom" { k.hurt = 1.0; g.cam.shake = fmax(g.cam.shake, fmin(1.0, much * 0.03)); g.noise("hurt", p, 0.9) }
+    if kind == "venom_bite" { k.venom = fmax(k.venom, 6.0) }
+    if k.state == CLIMB || k.state == SWING || k.state == GLIDE { k.enter(WALK) }
+    if k.hp <= 0.0 { k.hp = 0.0; k.enter(DEAD); k.haul.on = false; g.tell("dead|$kind") }
+    true
+}
+
+/// Hunger, thirst, breath, warmth and the rest of having a body.
+pub fn Game.live(mut g: Game, dt: f32) {
+    let k = std.mem.replace(mut g.me, Player {})
+    k.hurt = fmax(0.0, k.hurt - dt * 2.4)
+    let i: u64 = 0
+    while i < g.buffs.len() { g.buffs[i].left -= dt; if g.buffs[i].left <= 0.0 { let l = g.buffs.len() - 1; g.buffs[i] = g.buffs[l]; g.buffs.truncate(l) } else { i += 1 } }
+    if k.state == DEAD { g.me = move k; return }
+    let full = k.max_hp(g)
+    let hours = dt * 24.0 / g.sky.length
+    let work: f32 = if k.vel.level().len() > 12.0 { 1.5 } else { 1.0 }
+    k.food = clampf(k.food - hours * 3.6 * g.rules.hunger * work, 0.0, 100.0)
+    let hot = k.warm > 31.0
+    k.water = clampf(k.water - hours * (if hot { 8.5 } else { 5.0 }) * g.rules.thirst * work, 0.0, 100.0)
+    k.tired = fmax(0.0, k.tired - dt)
+    let most = 100.0 + g.wearing("lung")
+    if k.tired <= 0.0 && k.state != CLIMB { k.stam = fmin(most, k.stam + dt * (if k.ground { 27.0 } else { 9.0 }) * (if k.food < 12.0 || k.water < 12.0 { 0.5 } else { 1.0 })) }
+    // Warmth: the air, a fire, clothes, rain.
+    let around = g.air_at(k.p)
+    k.warm += (around - k.warm) * follow(0.16, dt)
+    let p = k.p
+    let chill = fmax(0.0, 8.0 - k.warm) + fmax(0.0, k.warm - 42.0)
+    let starve: f32 = b2f(k.food <= 0.0) * 1.1 + b2f(k.water <= 0.0) * 1.8 + chill * 0.12 * g.rules.cold
+    if starve > 0.0 { let _ = g.wound(mut k, starve * dt, V3 {}, "hunger") }
+    if k.venom > 0.0 { k.venom -= dt; let _ = g.wound(mut k, 3.0 * dt, V3 {}, "venom"); if g.r.next() < dt * 4.0 { g.s.burst(p.mad(UP, 1.2), 1, 0x70B030, 0.8, 0.12, 0.0, -1.0, 0.8) } }
+    // Breath.
+    let sea = g.water_at(p.mad(UP, 1.0))
+    let under = sea > p.y + 1.75
+    if under && !g.buff("breathe") { k.air -= dt * 100.0 / (if g.wearing("breath") > 0.0 { 75.0 } else { 24.0 }); if k.air <= 0.0 { k.air = 0.0; let _ = g.wound(mut k, 14.0 * dt, V3 {}, "air") } } else { k.air = fmin(100.0, k.air + dt * 60.0) }
+    k.wet = if sea > p.y + 0.6 { 1.0 } else { fmax(0.0, k.wet - dt * 0.05) }
+    if k.hp < full && k.food > 35.0 && k.water > 35.0 && k.hurt <= 0.0 { k.hp = fmin(full, k.hp + dt * 0.7 * (if k.state == REST { 6.0 } else { 1.0 })) }
+    if g.buff("regen") { k.hp = fmin(full, k.hp + dt * 4.0) }
+    // Growing up.
+    let need = 60.0 + 45.0 * (k.level - 1).to_f32()
+    if k.xp >= need { k.xp -= need; k.level += 1; k.hp = full + 5.0; g.tell("level|${k.level}"); g.noise("level", p, 1.0); g.s.burst(p.mad(UP, 1.0), 30, 0xFFE080, 6.0, 0.08, 2.0, -2.0, 1.2) }
+    g.me = move k
+}
+pub fn Player.max_hp(k: Player, g: Game) -> f32 { 95.0 + 5.0 * k.level.to_f32() + g.wearing("life") }
+/// How warm it is somewhere, in degrees.
+pub fn Game.air_at(g: Game, p: V3) -> f32 {
+    let t = g.sky.heat
+    let zone = zone_of(p)
+    match zone { 9 | 10 | 11 | 12 | 13 => { t = 21.0 }, 15 => { t = if g.sky.night() { 4.0 } else { 33.0 } }, 14 => { t = 12.0 }, 16 => { t = 14.0 }, 18 => { t = 10.0 }, _ => () }
+    if zone < 9 && g.w.land.turf(p.x, p.z) < 0.2 && !g.sky.night() && g.sky.rain < 0.1 { t += 5.0 }
+    let snug: f32 = 0.0
+    for b in g.built { let q = b.p.dist(p); if q < 14.0 { let h = b.warm; if h > 0.0 { snug = fmax(snug, h * 2.2 * (1.0 - q / 14.0)) } } }
+    t += snug
+    if g.me.wet > 0.3 && t < 24.0 { t -= 5.0 }
+    if g.buff("warm") || g.wearing("warm") > 0.0 { if t < 20.0 { t = mixf(t, 20.0, 0.75) } }
+    if g.buff("cool") || g.wearing("cool") > 0.0 { if t > 26.0 { t = mixf(t, 26.0, 0.75) } }
+    t
+}
+
+/// Puts the camera behind the player, close enough to see and never inside a wall.
+pub fn Game.film(mut g: Game, look_x: f32, look_y: f32, scroll: f32, dt: f32) {
+    let c = g.cam
+    c.yaw -= look_x; c.pitch = clampf(c.pitch - look_y, -1.45, 1.35)
+    c.yaw = c.yaw - TAU * std.f32.floor((c.yaw + PI) / TAU)
+    if scroll != 0.0 && !g.plan.on { c.want = clampf(c.want + scroll, 3.2, 11.0) }
+    let k = g.me.pose
+    let tall: f32 = if g.me.state == SLIDE { 1.05 } else if g.me.state == RIDE { 2.4 } else { 1.85 }
+    let eye = g.me.p.mad(UP, tall)
+    c.at = v(mixf(c.at.x, eye.x, follow(26.0, dt)), mixf(c.at.y, eye.y, follow(13.0, dt)), mixf(c.at.z, eye.z, follow(26.0, dt)))
+    if c.at.dist(eye) > 9.0 { c.at = eye }
+    let aim = fmax(k.aim, b2f(g.plan.on) * 0.0)
+    c.side = mixf(c.side, aim * 0.95 + 0.35, follow(9.0, dt))
+    let riding: f32 = if g.me.state == RIDE { 1.5 } else { 1.0 }
+    let want = mixf(c.want * riding, 2.9, aim)
+    let q = Quat.euler(c.yaw, c.pitch, 0.0)
+    let r = q.rot(v(1.0, 0.0, 0.0)); let back = q.rot(v(0.0, 0.0, 1.0))
+    let (sx, _) = g.w.ray(c.at, r, c.side, 0.22, SEE_THROUGH)
+    let from = c.at.mad(r, sx)
+    let (t, _) = g.w.ray(from, back, want, 0.24, SEE_THROUGH)
+    c.far = if t < c.far { mixf(c.far, t, follow(30.0, dt)) } else { mixf(c.far, t, follow(5.0, dt)) }
+    if c.far > t + 0.3 { c.far = t + 0.3 }
+    c.shake = fmax(0.0, c.shake - dt * 2.2); c.kick *= std.f32.exp(-9.0 * dt)
+    let j = c.shake * c.shake * 0.35
+    let p = from.mad(back, c.far).add(v(noise2(g.t * 31.0, 1.0) * j, noise2(g.t * 29.0, 7.0) * j - c.kick, noise2(g.t * 33.0, 3.0) * j))
+    let fast = sat((g.me.vel.len() - 11.0) / 18.0)
+    let wide = mixf(0.62 + 0.13 * fast, 0.42, aim)
+    if g.pad.zoom && g.wearing("zoom") > 0.0 { wide = 0.14 }
+    c.tan = mixf(c.tan, wide, follow(7.0, dt)); c.q = q
+    g.cam = c
+    if !c.free { g.s.cam = Cam { p, q, tan: c.tan, aspect: g.s.cam.aspect } }
+}
+
+/// Turns state into a stance, and draws the player with everything they are holding.
+pub fn Game.draw_me(mut g: Game, dt: f32) {
+    let k = std.mem.replace(mut g.me, Player {})
+    let o = k.pose
+    let speed = if k.state == CLIMB { k.vel.len() } else { k.vel.level().len() }
+    let on: f32 = follow(12.0, dt)
+    o.t = g.t; o.go = mixf(o.go, speed, follow(14.0, dt))
+    k.gait += dt * (if k.state == CLIMB { speed * 1.5 } else { speed * (1.05 - 0.028 * speed) + 0.0 })
+    o.gait = k.gait
+    let is_air = !k.ground && (k.state == WALK || k.state == GLIDE || k.state == SWING || k.state == ZIP)
+    o.air = mixf(o.air, b2f(is_air), follow(if is_air { 9.0 } else { 18.0 }, dt)); o.fall = mixf(o.fall, b2f(is_air && k.vel.y < -14.0), on)
+    o.glide = mixf(o.glide, b2f(k.state == GLIDE || k.state == ZIP), on); o.climb = mixf(o.climb, b2f(k.state == CLIMB || k.state == MANTLE), follow(16.0, dt))
+    o.swim = mixf(o.swim, b2f(k.state == SWIM), on); o.slide = mixf(o.slide, b2f(k.state == SLIDE), on); o.sit = mixf(o.sit, b2f(k.state == RIDE), on)
+    o.duck = mixf(o.duck, b2f(g.pad.crouch && k.ground && k.state == WALK), on); o.lie = mixf(o.lie, b2f(k.state == DEAD || k.state == REST), follow(6.0, dt))
+    o.roll = if k.state == ROLL { sat(k.clock / 0.40) } else { 0.0 }
+    o.hurt = k.hurt; o.guard = k.guard; o.aim = k.aim; o.carry = mixf(o.carry, b2f(k.haul.on), on)
+    let item = if k.state == SWIM || k.state == CLIMB || k.state == MANTLE || k.haul.on || k.state == GLIDE { 0 } else { g.held() }
+    o.arm = mixf(o.arm, b2f(item > 0 && k.swing < 0.0), on); o.swing = k.swing
+    let turn = turn_to(0.0, g.cam.yaw - k.yaw, 1.0)
+    o.yaw = mixf(o.yaw, clampf(turn, -0.9, 0.9) * (if absf(turn) > 2.0 { 0.0 } else { 1.0 }), follow(6.0, dt)); o.pitch = mixf(o.pitch, clampf(g.cam.pitch, -0.8, 0.9), follow(8.0, dt))
+    if k.state != GLIDE { o.lean *= std.f32.exp(-6.0 * dt) }
+    k.pose = o
+    // Footsteps, on whatever is underfoot.
+    if k.ground && k.state == WALK && speed > 2.0 {
+        let half = std.f32.floor(k.gait / PI)
+        if half != k.step { k.step = half; let p = k.p; let what = g.underfoot(p, k.floor_of); g.noise(what, p, 0.12 + 0.02 * speed); g.stat.steps += 1.0; if speed > 12.0 { g.puff(p, 1, 0.25) } }
+    }
+    let mesh = g.show.hero
+    let tilt = Quat {}
+    if k.state == CLIMB { tilt = Quat.pitch(clampf(-k.wall.y * 1.2, -0.9, 0.6)) }
+    let q = Quat.yaw(k.yaw).mul(tilt)
+    let m = Mat.new(k.p, q, v(k.size, k.size, k.size))
+    let hands = pose_person(mut g.s, mesh, o)
+    let flash = k.hurt * 0.7
+    let see: u32 = if g.cam.far < 1.1 && !g.cam.free { 0 } else { 1 }
+    if see == 1 {
+        g.s.add(Draw { mesh, m, bone: hands.base, flash, vel: k.vel })
+        for i in 0..3u64 { let w = g.worn[i].item; if w > 0 { let t = w.to_u64(); let wm = g.book.things[t].mesh; let tint = g.book.things[t].tint; g.s.add(Draw { mesh: wm, m, tint, bone: hands.base, flash, vel: k.vel }) } }
+        let hold = Draw { mesh: 0, m }
+        if item > 0 {
+            let t = item.to_u64()
+            let kind = g.book.things[t].kind
+            hold.mesh = g.book.things[t].mesh; hold.tint = g.book.things[t].tint; hold.mat = g.book.things[t].mat; hold.vel = k.vel
+            // Tools are held as made; loose things are shrunk to fit a palm.
+            let own = kind == 4 || kind == 5 || kind == 6 || kind == 17 || kind == 11
+            let big: f32 = if own { 1.0 } else { 0.30 / fmax(0.1, g.s.meshes[hold.mesh.to_u64()].r) }
+            let turn2 = if kind == 6 { Quat.euler(0.0, -1.55, 0.0) } else { Quat.euler(0.0, -1.15, 0.0) }
+            hold.m = m.then(hands.right).then(Mat.new(V3 {}, turn2, v(big, big, big)))
+            g.s.add(hold)
+        }
+        if g.worn[6].item > 0 {
+            let t = g.worn[6].item.to_u64(); let sm = g.book.things[t].mesh; let tint = g.book.things[t].tint
+            let at = if k.guard > 0.05 || k.swing >= 0.0 { hands.left.then(Mat.new(v(0.0, 0.0, -0.1), Quat.euler(0.0, -1.2, 0.0), v(1.0, 1.0, 1.0))) } else { hands.back.then(Mat.new(v(0.0, -0.15, 0.12), Quat.yaw(PI), v(0.9, 0.9, 0.9))) }
+            g.s.add(Draw { mesh: sm, m: m.then(at), tint, vel: k.vel })
+        }
+        if k.state == GLIDE && g.worn[5].item > 0 {
+            let t = g.worn[5].item.to_u64(); let gm = g.book.things[t].mesh; let tint = g.book.things[t].tint
+            let at = Mat.new(k.p.mad(UP, 2.25), Quat.euler(k.yaw, -0.12, -k.pose.lean), v(1.0, 1.0, 1.0))
+            g.s.add(Draw { mesh: gm, m: at, tint, vel: k.vel })
+        }
+        if k.haul.on { let at = k.p.mad(UP, 2.35); g.s.add(Draw { mesh: k.haul.mesh, m: Mat.new(at, Quat.yaw(k.yaw + PI * 0.5), v(k.haul.size, k.haul.size, k.haul.size)), vel: k.vel }) }
+        if k.state == SWING { let from = m.then(hands.right).d; g.rope_line(from, k.hook, 0.045, 0xFF90A8B8) }
+    }
+    // A light in the hand, or in the potion.
+    let lum = g.glow_of(item)
+    if lum > 0.0 || g.buff("glow") || g.wearing("light") > 0.0 {
+        let r = fmax(lum, fmax(g.wearing("light") * 16.0, if g.buff("glow") { 18.0 } else { 0.0 }))
+        let flick = 0.92 + 0.08 * noise2(g.t * 9.0, 0.0)
+        g.s.lamps.push(Lamp { p: m.then(hands.right).d.mad(UP, 0.7), r, c: v(1.0, 0.62, 0.26).mul(2.4 * flick) })
+    }
+    g.me = move k
+}
+fn Game.glow_of(g: Game, item: u32) -> f32 { if item == 0 { 0.0 } else { g.book.things[item.to_u64()].get("light") } }
+/// A thin straight rope between two points.
+pub fn Game.rope_line(mut g: Game, a: V3, b: V3, thick: f32, tint: u32) {
+    let d = b.sub(a); let l = d.len()
+    if l < 0.05 { return }
+    let q = Quat.between(UP, d)
+    let id = g.show.rope
+    g.s.add(Draw { mesh: id, m: Mat.new(a, q, v(thick, l, thick)), tint })
+}
+/// The sound a foot makes here.
+fn Game.underfoot(g: Game, p: V3, of: i32) -> str {
+    if g.water_at(p.mad(UP, 0.6)) > p.y + 0.05 { return "step_wet" }
+    if of >= 0 { let z = zone_of(p); return if z >= 9 && z <= 13 { "step_hard" } else { "step_wood" } }
+    if g.w.land.cover_at(p.x, p.z, SAND) > 0.5 { return "step_sand" }
+    if g.w.land.cover_at(p.x, p.z, STONE) > 0.5 { return "step_hard" }
+    "step_grass"
+}
+
+/// Which of the twenty places a point is in.
+pub fn zone_of(p: V3) -> u32 {
+    if p.x > 508.0 { return 19 }
+    if p.z < -720.0 && p.y < -1.0 { return 18 }
+    if p.x > -262.0 && p.x < 242.0 && p.z > -420.0 && p.z < -58.0 {
+        if p.y > 112.0 { return 15 }
+        if p.y < 12.6 { return 14 }
+        if p.z > -257.0 && p.z < -241.0 && p.x < 0.0 { return 13 }
+        if p.x < 0.0 { return if p.z > -241.0 { 9 } else if p.x < -108.0 { 12 } else { 10 } }
+        return if p.z < -304.0 { 11 } else { 10 }
+    }
+    if p.x > 237.0 && p.x < 483.0 && p.z > -420.0 && p.z < -78.0 { return 16 }
+    if p.z < -200.0 { return 17 }
+    if p.x > -155.0 && p.x < 155.0 && p.z > -64.0 && p.z < 64.0 { return 8 }
+    if hyp((p.x + 40.0) * 0.8, p.z - 300.0) < 92.0 { return 1 }
+    if p.x < -270.0 && p.z > 50.0 && p.z < 350.0 { return 2 }
+    if hyp(p.x + 60.0, p.z - 555.0) < 150.0 { return 3 }
+    if p.x > 112.0 && p.x < 308.0 && p.z > 422.0 && p.z < 598.0 { return 4 }
+    if hyp(p.x + 470.0, p.z - 590.0) < 105.0 { return 5 }
+    if hyp(p.x + 250.0, p.z - 455.0) < 62.0 { return 6 }
+    if p.x > 125.0 && p.x < 480.0 && p.z > 64.0 && p.z < 315.0 { return 7 }
+    0
+}

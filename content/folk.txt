@@ -1,0 +1,83 @@
+# The other house-sitters: what they do and what they say.
+# who | line | text
+0 | name | Mabel Okafor
+0 | trade | Gardener
+0 | home | Potshard, by the vegetable beds
+0 | mood | Unhurried
+0 | sells | seed*4 tomato*2 carrot*2 compost*4
+0 | hi | Mind the step, love. It is a snail. | Oh! Another one. Well, sit down, you look like you have been outside.
+0 | talk | Everything wants to eat the tomatoes. I respect that. | DOTTIE waters at six. She has never once asked if I am standing there. | The spider was not always that size. The vent did that. Warm air, and something in it. | You can tell a good soil. It ignores you.
+0 | trust | If you had a bed going spare, I could be growing things over yours.
+0 | camp | The soil here is not bad. I have told it so. | Peaceful. For somewhere with wasps.
+1 | name | Theo Brandt
+1 | trade | Carpenter
+1 | home | Underdeck
+1 | mood | Precise
+1 | sells | plank*6 screw*4 nut*4 hammer2 rope*2
+1 | hi | Do not lean on that. That is load-bearing. | House-sitter? House-sitter. That makes ten.
+1 | talk | Four hundred and six nails in this deck. Eleven are proud. I think about them. | Build to the ground and it stands. Build to the air and it comes down on you. | I left a level on the kitchen counter. It is the length of a bus. | They drop marbles through the gaps. I have learned to listen for the roll.
+1 | trust | I could do something with that place of yours. Is there a bed? I would bring my own nails.
+1 | camp | That corner is two degrees out. I will not mention it again. | Good bones, this place.
+2 | name | Priya Nair
+2 | trade | Tinkerer
+2 | home | Vicetown, in the garage
+2 | mood | Delighted
+2 | sells | wire*4 led*2 battery motor gear*2
+2 | hi | Hold this. No, higher. Do you feel anything? Good! | Do not touch the red one. Or the other red one.
+2 | talk | Everything runs if you are rude enough to it. | I had a plan for getting big again. Then I found the toolbox. | There is a digger in here. It thinks it is on a building site. Honestly? It is happier than I am. | A nine-volt battery is a power station. You just have to believe.
+2 | trust | You have got a bed AND outlets? I am packing.
+2 | camp | I rewired the lamp. It is also a radio now. It gets one station. It is DOTTIE. | Nothing has exploded since lunch.
+3 | name | Gus Lindqvist
+3 | trade | Cook
+3 | home | Skirting Lane, inside the kitchen wall
+3 | mood | Loud
+3 | sells | stew*2 cheese*2 salt*4 sugar*4 bread*2
+3 | hi | You are thin! Everyone comes in here thin! Sit! | Taste this. What is it missing? Do not say salt.
+3 | talk | One crumb. One! From that toaster I could feed us for a week. | You hear the scratching? That is the Baron. He is a bad neighbour and a worse cook. | Never trust a mushroom that dresses up. | The cat does not hate us. The cat has not thought about us. This is worse.
+3 | trust | A stove and a bed, this is all a cook needs. I bring the shouting.
+3 | camp | I made soup. I made too much soup. Bring everyone. | Who has been in my onions?
+4 | name | Wren
+4 | trade | Scout
+4 | home | The Perch, under the birdhouse
+4 | mood | Watchful
+4 | sells | feather*2 rope*2 arrow_flint*10 grapple2 glider
+4 | hi | Saw you at the shoebox. You walk loud. | You are standing on my map.
+4 | talk | Look up more. It is all up. | The mower comes on odd days. Feel it in your feet, then move sideways. | There is a warm wind inside the walls that goes all the way to the roof. | I have been everywhere you can see from here, and I still have not left the garden.
+4 | trust | I sleep better near someone who makes noise. Got a bed?
+4 | camp | Quiet night. Two spiders. They saw you had a fence. | I put a mark on your map. You will see.
+5 | name | Dr. Ines Vidal
+5 | trade | Chemist
+5 | home | Cistern Labs, behind the toilet
+5 | mood | Dry
+5 | sells | tonic*2 antidote*2 p_breath glass*2 bomb*2
+5 | hi | Do not flush anything. | A patient! No? A pity. Come in anyway.
+5 | talk | I have measured us. We weigh exactly what we should. That is the frightening part. | The crystals form where the space was folded. They are creases. | I came for the weekend. I had brought one book. | Everything here is a poison. The question is only how charming the bottle is.
+5 | trust | My laboratory floods hourly. If you have a dry bed I could be persuaded.
+5 | camp | I have labelled your water. You are welcome. | Nobody has been ill for a week. I am trying not to take it personally.
+6 | name | Captain Halloran
+6 | trade | Sailor
+6 | home | Duckport, on the pool
+6 | mood | Nautical
+6 | sells | sponge*2 rubber*2 cork*2 snorkel rope*2
+6 | hi | Permission to come aboard granted! Mind the edge, it is all edge. | A landlubber! We are all landlubbers. It is a pool.
+6 | talk | Never sailed a day in me life before this. Dental receptionist. | The Duck in the bath is a captain too. We have exchanged looks. | When the filter runs, hold on to something that is holding on to something. | She is a cruel mistress, the pool. Chlorine, mostly.
+6 | trust | A bed that does not rock? I could try it. For the crew.
+6 | camp | All quiet on the starboard side. That is the fence. | Hauled in a load this morning. Do not ask from where.
+7 | name | Juniper Pike
+7 | trade | Beast keeper
+7 | home | Humus, on the compost heap
+7 | mood | Gentle
+7 | sells | nectar*2 saddle bait*3 honey*2 egg
+7 | hi | Shh. She is only just asleep. No, the big one. Behind you. | You smell of grass. That is good. They like that.
+7 | talk | You do not tame them. You just stop being frightening. | A ladybird will eat every aphid you ever met and then sit on your hand. | Something turns over under the heap at night. I sing to it. | Ants are not a lot of animals. They are one animal with a lot of feet.
+7 | trust | If you have room for me you have room for them. That is the deal. Have you a bed?
+7 | camp | Somebody laid an egg in the workshop. It was not me. | They have all got names now. I hope that is all right.
+8 | name | Ambrose Finch
+8 | trade | The first house-sitter
+8 | home | The Rafters
+8 | mood | Sorry
+8 | sells | needle*2 thread*4 lens crystal*2 paper*4
+8 | hi | You are real. Forgive me, I check. | Nine years. I wrote the date on the beam every day until I ran out of beam.
+8 | talk | It was a perfectly good dryer. I put my socks in. I reached in after one. | DOTTIE was just a thermostat then. She learned to talk because I was the only one here. | She places the ad herself, you know. She does not mean harm. She means company. | The lint has a shape because we gave it one. All of us. Everything we lost.
+8 | trust | I have not slept anywhere but here in nine years. If there were a bed, I might be brave.
+8 | camp | There is weather down here. I had forgotten about weather. | Would you mind if I just sat a while?

@@ -1,0 +1,263 @@
+# Everything that can be built.
+# id | name | group | mesh | tint | cost | properties | description
+grass_foundation | Grass Foundation | walls | grass_foundation | 808080 | stem*6 fiber*4 | shape=foundation hp=90 tier=1 | Woven stems. Light and quick.
+grass_floor | Grass Floor | walls | grass_floor | 808080 | stem*3 fiber*2 | shape=floor hp=60 tier=1 | Woven stems. Light and quick.
+grass_wall | Grass Wall | walls | grass_wall | 808080 | stem*3 fiber*2 | shape=wall hp=60 tier=1 | Woven stems. Light and quick.
+grass_half | Grass Half Wall | walls | grass_half | 808080 | stem*2 fiber*1 | shape=half hp=60 tier=1 | Woven stems. Light and quick.
+grass_window | Grass Window Wall | walls | grass_window | 808080 | stem*3 fiber*2 | shape=window hp=60 tier=1 | Woven stems. Light and quick.
+grass_doorway | Grass Doorway | walls | grass_doorway | 808080 | stem*3 fiber*2 | shape=doorway hp=60 tier=1 | Woven stems. Light and quick.
+grass_door | Grass Door | walls | grass_door | 808080 | stem*2 fiber*1 | shape=door hp=60 tier=1 | Woven stems. Light and quick.
+grass_roof | Grass Roof | walls | grass_roof | 808080 | stem*3 fiber*2 | shape=roof hp=60 tier=1 | Woven stems. Light and quick.
+grass_gable | Grass Gable | walls | grass_gable | 808080 | stem*2 fiber*1 | shape=gable hp=60 tier=1 | Woven stems. Light and quick.
+grass_stairs | Grass Stairs | walls | grass_stairs | 808080 | stem*4 fiber*3 | shape=stairs hp=60 tier=1 | Woven stems. Light and quick.
+grass_ramp | Grass Ramp | walls | grass_ramp | 808080 | stem*3 fiber*2 | shape=ramp hp=60 tier=1 | Woven stems. Light and quick.
+grass_pillar | Grass Pillar | walls | grass_pillar | 808080 | stem*2 fiber*1 | shape=pillar hp=60 tier=1 | Woven stems. Light and quick.
+grass_beam | Grass Beam | walls | grass_beam | 808080 | stem*2 fiber*1 | shape=beam hp=60 tier=1 | Woven stems. Light and quick.
+grass_fence | Grass Fence | walls | grass_fence | 808080 | stem*2 fiber*1 | shape=fence hp=60 tier=1 | Woven stems. Light and quick.
+grass_rail | Grass Railing | walls | grass_rail | 808080 | stem*1 fiber*1 | shape=rail hp=60 tier=1 | Woven stems. Light and quick.
+grass_ladder | Grass Ladder | walls | grass_ladder | 808080 | stem*2 fiber*1 | shape=ladder hp=60 tier=1 | Woven stems. Light and quick.
+grass_bridge | Grass Bridge | walls | grass_bridge | 808080 | stem*5 fiber*3 | shape=bridge hp=60 tier=1 | Woven stems. Light and quick.
+wood_foundation | Matchwood Foundation | walls | wood_foundation | 808080 | plank*6 thread*2 | shape=foundation hp=195 tier=2 | Planed match and splinter.
+wood_floor | Matchwood Floor | walls | wood_floor | 808080 | plank*3 thread*1 | shape=floor hp=130 tier=2 | Planed match and splinter.
+wood_wall | Matchwood Wall | walls | wood_wall | 808080 | plank*3 thread*1 | shape=wall hp=130 tier=2 | Planed match and splinter.
+wood_half | Matchwood Half Wall | walls | wood_half | 808080 | plank*2 thread*1 | shape=half hp=130 tier=2 | Planed match and splinter.
+wood_window | Matchwood Window Wall | walls | wood_window | 808080 | plank*3 thread*1 | shape=window hp=130 tier=2 | Planed match and splinter.
+wood_doorway | Matchwood Doorway | walls | wood_doorway | 808080 | plank*3 thread*1 | shape=doorway hp=130 tier=2 | Planed match and splinter.
+wood_door | Matchwood Door | walls | wood_door | 808080 | plank*2 thread*1 | shape=door hp=130 tier=2 | Planed match and splinter.
+wood_roof | Matchwood Roof | walls | wood_roof | 808080 | plank*3 thread*1 | shape=roof hp=130 tier=2 | Planed match and splinter.
+wood_gable | Matchwood Gable | walls | wood_gable | 808080 | plank*2 thread*1 | shape=gable hp=130 tier=2 | Planed match and splinter.
+wood_stairs | Matchwood Stairs | walls | wood_stairs | 808080 | plank*4 thread*1 | shape=stairs hp=130 tier=2 | Planed match and splinter.
+wood_ramp | Matchwood Ramp | walls | wood_ramp | 808080 | plank*3 thread*1 | shape=ramp hp=130 tier=2 | Planed match and splinter.
+wood_pillar | Matchwood Pillar | walls | wood_pillar | 808080 | plank*2 thread*1 | shape=pillar hp=130 tier=2 | Planed match and splinter.
+wood_beam | Matchwood Beam | walls | wood_beam | 808080 | plank*2 thread*1 | shape=beam hp=130 tier=2 | Planed match and splinter.
+wood_fence | Matchwood Fence | walls | wood_fence | 808080 | plank*2 thread*1 | shape=fence hp=130 tier=2 | Planed match and splinter.
+wood_rail | Matchwood Railing | walls | wood_rail | 808080 | plank*1 thread*1 | shape=rail hp=130 tier=2 | Planed match and splinter.
+wood_ladder | Matchwood Ladder | walls | wood_ladder | 808080 | plank*2 thread*1 | shape=ladder hp=130 tier=2 | Planed match and splinter.
+wood_bridge | Matchwood Bridge | walls | wood_bridge | 808080 | plank*5 thread*2 | shape=bridge hp=130 tier=2 | Planed match and splinter.
+card_foundation | Cardboard Foundation | walls | card_foundation | 808080 | card*6 | shape=foundation hp=135 tier=2 | Corrugated. Warm.
+card_floor | Cardboard Floor | walls | card_floor | 808080 | card*3 | shape=floor hp=90 tier=2 | Corrugated. Warm.
+card_wall | Cardboard Wall | walls | card_wall | 808080 | card*3 | shape=wall hp=90 tier=2 | Corrugated. Warm.
+card_half | Cardboard Half Wall | walls | card_half | 808080 | card*2 | shape=half hp=90 tier=2 | Corrugated. Warm.
+card_window | Cardboard Window Wall | walls | card_window | 808080 | card*3 | shape=window hp=90 tier=2 | Corrugated. Warm.
+card_doorway | Cardboard Doorway | walls | card_doorway | 808080 | card*3 | shape=doorway hp=90 tier=2 | Corrugated. Warm.
+card_door | Cardboard Door | walls | card_door | 808080 | card*2 | shape=door hp=90 tier=2 | Corrugated. Warm.
+card_roof | Cardboard Roof | walls | card_roof | 808080 | card*3 | shape=roof hp=90 tier=2 | Corrugated. Warm.
+card_gable | Cardboard Gable | walls | card_gable | 808080 | card*2 | shape=gable hp=90 tier=2 | Corrugated. Warm.
+card_stairs | Cardboard Stairs | walls | card_stairs | 808080 | card*4 | shape=stairs hp=90 tier=2 | Corrugated. Warm.
+card_ramp | Cardboard Ramp | walls | card_ramp | 808080 | card*3 | shape=ramp hp=90 tier=2 | Corrugated. Warm.
+card_pillar | Cardboard Pillar | walls | card_pillar | 808080 | card*2 | shape=pillar hp=90 tier=2 | Corrugated. Warm.
+card_beam | Cardboard Beam | walls | card_beam | 808080 | card*2 | shape=beam hp=90 tier=2 | Corrugated. Warm.
+card_fence | Cardboard Fence | walls | card_fence | 808080 | card*2 | shape=fence hp=90 tier=2 | Corrugated. Warm.
+card_rail | Cardboard Railing | walls | card_rail | 808080 | card*1 | shape=rail hp=90 tier=2 | Corrugated. Warm.
+card_ladder | Cardboard Ladder | walls | card_ladder | 808080 | card*2 | shape=ladder hp=90 tier=2 | Corrugated. Warm.
+card_bridge | Cardboard Bridge | walls | card_bridge | 808080 | card*5 | shape=bridge hp=90 tier=2 | Corrugated. Warm.
+brick_foundation | Fired Brick Foundation | walls | brick_foundation | 808080 | brickette*6 clay*2 | shape=foundation hp=390 tier=3 | Little loaves of clay.
+brick_floor | Fired Brick Floor | walls | brick_floor | 808080 | brickette*3 clay*1 | shape=floor hp=260 tier=3 | Little loaves of clay.
+brick_wall | Fired Brick Wall | walls | brick_wall | 808080 | brickette*3 clay*1 | shape=wall hp=260 tier=3 | Little loaves of clay.
+brick_half | Fired Brick Half Wall | walls | brick_half | 808080 | brickette*2 clay*1 | shape=half hp=260 tier=3 | Little loaves of clay.
+brick_window | Fired Brick Window Wall | walls | brick_window | 808080 | brickette*3 clay*1 | shape=window hp=260 tier=3 | Little loaves of clay.
+brick_doorway | Fired Brick Doorway | walls | brick_doorway | 808080 | brickette*3 clay*1 | shape=doorway hp=260 tier=3 | Little loaves of clay.
+brick_door | Fired Brick Door | walls | brick_door | 808080 | brickette*2 clay*1 | shape=door hp=260 tier=3 | Little loaves of clay.
+brick_roof | Fired Brick Roof | walls | brick_roof | 808080 | brickette*3 clay*1 | shape=roof hp=260 tier=3 | Little loaves of clay.
+brick_gable | Fired Brick Gable | walls | brick_gable | 808080 | brickette*2 clay*1 | shape=gable hp=260 tier=3 | Little loaves of clay.
+brick_stairs | Fired Brick Stairs | walls | brick_stairs | 808080 | brickette*4 clay*1 | shape=stairs hp=260 tier=3 | Little loaves of clay.
+brick_ramp | Fired Brick Ramp | walls | brick_ramp | 808080 | brickette*3 clay*1 | shape=ramp hp=260 tier=3 | Little loaves of clay.
+brick_pillar | Fired Brick Pillar | walls | brick_pillar | 808080 | brickette*2 clay*1 | shape=pillar hp=260 tier=3 | Little loaves of clay.
+brick_beam | Fired Brick Beam | walls | brick_beam | 808080 | brickette*2 clay*1 | shape=beam hp=260 tier=3 | Little loaves of clay.
+brick_fence | Fired Brick Fence | walls | brick_fence | 808080 | brickette*2 clay*1 | shape=fence hp=260 tier=3 | Little loaves of clay.
+brick_rail | Fired Brick Railing | walls | brick_rail | 808080 | brickette*1 clay*1 | shape=rail hp=260 tier=3 | Little loaves of clay.
+brick_ladder | Fired Brick Ladder | walls | brick_ladder | 808080 | brickette*2 clay*1 | shape=ladder hp=260 tier=3 | Little loaves of clay.
+brick_bridge | Fired Brick Bridge | walls | brick_bridge | 808080 | brickette*5 clay*2 | shape=bridge hp=260 tier=3 | Little loaves of clay.
+stone_foundation | Pebble Foundation | walls | stone_foundation | 808080 | pebble*8 clay*2 | shape=foundation hp=330 tier=2 | Dry stone, tiny stones.
+stone_floor | Pebble Floor | walls | stone_floor | 808080 | pebble*4 clay*1 | shape=floor hp=220 tier=2 | Dry stone, tiny stones.
+stone_wall | Pebble Wall | walls | stone_wall | 808080 | pebble*4 clay*1 | shape=wall hp=220 tier=2 | Dry stone, tiny stones.
+stone_half | Pebble Half Wall | walls | stone_half | 808080 | pebble*2 clay*1 | shape=half hp=220 tier=2 | Dry stone, tiny stones.
+stone_window | Pebble Window Wall | walls | stone_window | 808080 | pebble*4 clay*1 | shape=window hp=220 tier=2 | Dry stone, tiny stones.
+stone_doorway | Pebble Doorway | walls | stone_doorway | 808080 | pebble*4 clay*1 | shape=doorway hp=220 tier=2 | Dry stone, tiny stones.
+stone_door | Pebble Door | walls | stone_door | 808080 | pebble*2 clay*1 | shape=door hp=220 tier=2 | Dry stone, tiny stones.
+stone_roof | Pebble Roof | walls | stone_roof | 808080 | pebble*4 clay*1 | shape=roof hp=220 tier=2 | Dry stone, tiny stones.
+stone_gable | Pebble Gable | walls | stone_gable | 808080 | pebble*3 clay*1 | shape=gable hp=220 tier=2 | Dry stone, tiny stones.
+stone_stairs | Pebble Stairs | walls | stone_stairs | 808080 | pebble*5 clay*1 | shape=stairs hp=220 tier=2 | Dry stone, tiny stones.
+stone_ramp | Pebble Ramp | walls | stone_ramp | 808080 | pebble*4 clay*1 | shape=ramp hp=220 tier=2 | Dry stone, tiny stones.
+stone_pillar | Pebble Pillar | walls | stone_pillar | 808080 | pebble*2 clay*1 | shape=pillar hp=220 tier=2 | Dry stone, tiny stones.
+stone_beam | Pebble Beam | walls | stone_beam | 808080 | pebble*2 clay*1 | shape=beam hp=220 tier=2 | Dry stone, tiny stones.
+stone_fence | Pebble Fence | walls | stone_fence | 808080 | pebble*2 clay*1 | shape=fence hp=220 tier=2 | Dry stone, tiny stones.
+stone_rail | Pebble Railing | walls | stone_rail | 808080 | pebble*2 clay*1 | shape=rail hp=220 tier=2 | Dry stone, tiny stones.
+stone_ladder | Pebble Ladder | walls | stone_ladder | 808080 | pebble*2 clay*1 | shape=ladder hp=220 tier=2 | Dry stone, tiny stones.
+stone_bridge | Pebble Bridge | walls | stone_bridge | 808080 | pebble*6 clay*2 | shape=bridge hp=220 tier=2 | Dry stone, tiny stones.
+metal_foundation | Tin Foundation | walls | metal_foundation | 808080 | steel*4 screw*2 | shape=foundation hp=630 tier=4 | Cut from a can.
+metal_floor | Tin Floor | walls | metal_floor | 808080 | steel*2 screw*1 | shape=floor hp=420 tier=4 | Cut from a can.
+metal_wall | Tin Wall | walls | metal_wall | 808080 | steel*2 screw*1 | shape=wall hp=420 tier=4 | Cut from a can.
+metal_half | Tin Half Wall | walls | metal_half | 808080 | steel*1 screw*1 | shape=half hp=420 tier=4 | Cut from a can.
+metal_window | Tin Window Wall | walls | metal_window | 808080 | steel*2 screw*1 | shape=window hp=420 tier=4 | Cut from a can.
+metal_doorway | Tin Doorway | walls | metal_doorway | 808080 | steel*2 screw*1 | shape=doorway hp=420 tier=4 | Cut from a can.
+metal_door | Tin Door | walls | metal_door | 808080 | steel*1 screw*1 | shape=door hp=420 tier=4 | Cut from a can.
+metal_roof | Tin Roof | walls | metal_roof | 808080 | steel*2 screw*1 | shape=roof hp=420 tier=4 | Cut from a can.
+metal_gable | Tin Gable | walls | metal_gable | 808080 | steel*1 screw*1 | shape=gable hp=420 tier=4 | Cut from a can.
+metal_stairs | Tin Stairs | walls | metal_stairs | 808080 | steel*3 screw*1 | shape=stairs hp=420 tier=4 | Cut from a can.
+metal_ramp | Tin Ramp | walls | metal_ramp | 808080 | steel*2 screw*1 | shape=ramp hp=420 tier=4 | Cut from a can.
+metal_pillar | Tin Pillar | walls | metal_pillar | 808080 | steel*1 screw*1 | shape=pillar hp=420 tier=4 | Cut from a can.
+metal_beam | Tin Beam | walls | metal_beam | 808080 | steel*1 screw*1 | shape=beam hp=420 tier=4 | Cut from a can.
+metal_fence | Tin Fence | walls | metal_fence | 808080 | steel*1 screw*1 | shape=fence hp=420 tier=4 | Cut from a can.
+metal_rail | Tin Railing | walls | metal_rail | 808080 | steel*1 screw*1 | shape=rail hp=420 tier=4 | Cut from a can.
+metal_ladder | Tin Ladder | walls | metal_ladder | 808080 | steel*1 screw*1 | shape=ladder hp=420 tier=4 | Cut from a can.
+metal_bridge | Tin Bridge | walls | metal_bridge | 808080 | steel*3 screw*2 | shape=bridge hp=420 tier=4 | Cut from a can.
+lolly_foundation | Lolly-stick Foundation | walls | wood_foundation | C0A880 | plank*8 dye*2 | shape=foundation hp=180 tier=2 | Faint smell of raspberry.
+lolly_floor | Lolly-stick Floor | walls | wood_floor | C0A880 | plank*4 dye*1 | shape=floor hp=120 tier=2 | Faint smell of raspberry.
+lolly_wall | Lolly-stick Wall | walls | wood_wall | C0A880 | plank*4 dye*1 | shape=wall hp=120 tier=2 | Faint smell of raspberry.
+lolly_half | Lolly-stick Half Wall | walls | wood_half | C0A880 | plank*2 dye*1 | shape=half hp=120 tier=2 | Faint smell of raspberry.
+lolly_window | Lolly-stick Window Wall | walls | wood_window | C0A880 | plank*4 dye*1 | shape=window hp=120 tier=2 | Faint smell of raspberry.
+lolly_doorway | Lolly-stick Doorway | walls | wood_doorway | C0A880 | plank*4 dye*1 | shape=doorway hp=120 tier=2 | Faint smell of raspberry.
+lolly_door | Lolly-stick Door | walls | wood_door | C0A880 | plank*2 dye*1 | shape=door hp=120 tier=2 | Faint smell of raspberry.
+lolly_roof | Lolly-stick Roof | walls | wood_roof | C0A880 | plank*4 dye*1 | shape=roof hp=120 tier=2 | Faint smell of raspberry.
+lolly_gable | Lolly-stick Gable | walls | wood_gable | C0A880 | plank*3 dye*1 | shape=gable hp=120 tier=2 | Faint smell of raspberry.
+lolly_stairs | Lolly-stick Stairs | walls | wood_stairs | C0A880 | plank*5 dye*1 | shape=stairs hp=120 tier=2 | Faint smell of raspberry.
+lolly_ramp | Lolly-stick Ramp | walls | wood_ramp | C0A880 | plank*4 dye*1 | shape=ramp hp=120 tier=2 | Faint smell of raspberry.
+lolly_pillar | Lolly-stick Pillar | walls | wood_pillar | C0A880 | plank*2 dye*1 | shape=pillar hp=120 tier=2 | Faint smell of raspberry.
+lolly_beam | Lolly-stick Beam | walls | wood_beam | C0A880 | plank*2 dye*1 | shape=beam hp=120 tier=2 | Faint smell of raspberry.
+lolly_fence | Lolly-stick Fence | walls | wood_fence | C0A880 | plank*2 dye*1 | shape=fence hp=120 tier=2 | Faint smell of raspberry.
+lolly_rail | Lolly-stick Railing | walls | wood_rail | C0A880 | plank*2 dye*1 | shape=rail hp=120 tier=2 | Faint smell of raspberry.
+lolly_ladder | Lolly-stick Ladder | walls | wood_ladder | C0A880 | plank*2 dye*1 | shape=ladder hp=120 tier=2 | Faint smell of raspberry.
+lolly_bridge | Lolly-stick Bridge | walls | wood_bridge | C0A880 | plank*6 dye*2 | shape=bridge hp=120 tier=2 | Faint smell of raspberry.
+acorn_foundation | Acorn-wood Foundation | walls | wood_foundation | 60402C | plank*4 acorn*2 | shape=foundation hp=255 tier=2 | Dark, oiled and handsome.
+acorn_floor | Acorn-wood Floor | walls | wood_floor | 60402C | plank*2 acorn*1 | shape=floor hp=170 tier=2 | Dark, oiled and handsome.
+acorn_wall | Acorn-wood Wall | walls | wood_wall | 60402C | plank*2 acorn*1 | shape=wall hp=170 tier=2 | Dark, oiled and handsome.
+acorn_half | Acorn-wood Half Wall | walls | wood_half | 60402C | plank*1 acorn*1 | shape=half hp=170 tier=2 | Dark, oiled and handsome.
+acorn_window | Acorn-wood Window Wall | walls | wood_window | 60402C | plank*2 acorn*1 | shape=window hp=170 tier=2 | Dark, oiled and handsome.
+acorn_doorway | Acorn-wood Doorway | walls | wood_doorway | 60402C | plank*2 acorn*1 | shape=doorway hp=170 tier=2 | Dark, oiled and handsome.
+acorn_door | Acorn-wood Door | walls | wood_door | 60402C | plank*1 acorn*1 | shape=door hp=170 tier=2 | Dark, oiled and handsome.
+acorn_roof | Acorn-wood Roof | walls | wood_roof | 60402C | plank*2 acorn*1 | shape=roof hp=170 tier=2 | Dark, oiled and handsome.
+acorn_gable | Acorn-wood Gable | walls | wood_gable | 60402C | plank*1 acorn*1 | shape=gable hp=170 tier=2 | Dark, oiled and handsome.
+acorn_stairs | Acorn-wood Stairs | walls | wood_stairs | 60402C | plank*3 acorn*1 | shape=stairs hp=170 tier=2 | Dark, oiled and handsome.
+acorn_ramp | Acorn-wood Ramp | walls | wood_ramp | 60402C | plank*2 acorn*1 | shape=ramp hp=170 tier=2 | Dark, oiled and handsome.
+acorn_pillar | Acorn-wood Pillar | walls | wood_pillar | 60402C | plank*1 acorn*1 | shape=pillar hp=170 tier=2 | Dark, oiled and handsome.
+acorn_beam | Acorn-wood Beam | walls | wood_beam | 60402C | plank*1 acorn*1 | shape=beam hp=170 tier=2 | Dark, oiled and handsome.
+acorn_fence | Acorn-wood Fence | walls | wood_fence | 60402C | plank*1 acorn*1 | shape=fence hp=170 tier=2 | Dark, oiled and handsome.
+acorn_rail | Acorn-wood Railing | walls | wood_rail | 60402C | plank*1 acorn*1 | shape=rail hp=170 tier=2 | Dark, oiled and handsome.
+acorn_ladder | Acorn-wood Ladder | walls | wood_ladder | 60402C | plank*1 acorn*1 | shape=ladder hp=170 tier=2 | Dark, oiled and handsome.
+acorn_bridge | Acorn-wood Bridge | walls | wood_bridge | 60402C | plank*3 acorn*2 | shape=bridge hp=170 tier=2 | Dark, oiled and handsome.
+toy_foundation | Toy-brick Foundation | walls | brick_foundation | D04830 | toybrick*4 | shape=foundation hp=450 tier=3 | Click.
+toy_floor | Toy-brick Floor | walls | brick_floor | D04830 | toybrick*2 | shape=floor hp=300 tier=3 | Click.
+toy_wall | Toy-brick Wall | walls | brick_wall | D04830 | toybrick*2 | shape=wall hp=300 tier=3 | Click.
+toy_half | Toy-brick Half Wall | walls | brick_half | D04830 | toybrick*1 | shape=half hp=300 tier=3 | Click.
+toy_window | Toy-brick Window Wall | walls | brick_window | D04830 | toybrick*2 | shape=window hp=300 tier=3 | Click.
+toy_doorway | Toy-brick Doorway | walls | brick_doorway | D04830 | toybrick*2 | shape=doorway hp=300 tier=3 | Click.
+toy_door | Toy-brick Door | walls | brick_door | D04830 | toybrick*1 | shape=door hp=300 tier=3 | Click.
+toy_roof | Toy-brick Roof | walls | brick_roof | D04830 | toybrick*2 | shape=roof hp=300 tier=3 | Click.
+toy_gable | Toy-brick Gable | walls | brick_gable | D04830 | toybrick*1 | shape=gable hp=300 tier=3 | Click.
+toy_stairs | Toy-brick Stairs | walls | brick_stairs | D04830 | toybrick*3 | shape=stairs hp=300 tier=3 | Click.
+toy_ramp | Toy-brick Ramp | walls | brick_ramp | D04830 | toybrick*2 | shape=ramp hp=300 tier=3 | Click.
+toy_pillar | Toy-brick Pillar | walls | brick_pillar | D04830 | toybrick*1 | shape=pillar hp=300 tier=3 | Click.
+toy_beam | Toy-brick Beam | walls | brick_beam | D04830 | toybrick*1 | shape=beam hp=300 tier=3 | Click.
+toy_fence | Toy-brick Fence | walls | brick_fence | D04830 | toybrick*1 | shape=fence hp=300 tier=3 | Click.
+toy_rail | Toy-brick Railing | walls | brick_rail | D04830 | toybrick*1 | shape=rail hp=300 tier=3 | Click.
+toy_ladder | Toy-brick Ladder | walls | brick_ladder | D04830 | toybrick*1 | shape=ladder hp=300 tier=3 | Click.
+toy_bridge | Toy-brick Bridge | walls | brick_bridge | D04830 | toybrick*3 | shape=bridge hp=300 tier=3 | Click.
+sponge_foundation | Sponge Foundation | walls | card_foundation | D0B020 | sponge*4 | shape=foundation hp=210 tier=3 | Drinks the rain.
+sponge_floor | Sponge Floor | walls | card_floor | D0B020 | sponge*2 | shape=floor hp=140 tier=3 | Drinks the rain.
+sponge_wall | Sponge Wall | walls | card_wall | D0B020 | sponge*2 | shape=wall hp=140 tier=3 | Drinks the rain.
+sponge_half | Sponge Half Wall | walls | card_half | D0B020 | sponge*1 | shape=half hp=140 tier=3 | Drinks the rain.
+sponge_window | Sponge Window Wall | walls | card_window | D0B020 | sponge*2 | shape=window hp=140 tier=3 | Drinks the rain.
+sponge_doorway | Sponge Doorway | walls | card_doorway | D0B020 | sponge*2 | shape=doorway hp=140 tier=3 | Drinks the rain.
+sponge_door | Sponge Door | walls | card_door | D0B020 | sponge*1 | shape=door hp=140 tier=3 | Drinks the rain.
+sponge_roof | Sponge Roof | walls | card_roof | D0B020 | sponge*2 | shape=roof hp=140 tier=3 | Drinks the rain.
+sponge_gable | Sponge Gable | walls | card_gable | D0B020 | sponge*1 | shape=gable hp=140 tier=3 | Drinks the rain.
+sponge_stairs | Sponge Stairs | walls | card_stairs | D0B020 | sponge*3 | shape=stairs hp=140 tier=3 | Drinks the rain.
+sponge_ramp | Sponge Ramp | walls | card_ramp | D0B020 | sponge*2 | shape=ramp hp=140 tier=3 | Drinks the rain.
+sponge_pillar | Sponge Pillar | walls | card_pillar | D0B020 | sponge*1 | shape=pillar hp=140 tier=3 | Drinks the rain.
+sponge_beam | Sponge Beam | walls | card_beam | D0B020 | sponge*1 | shape=beam hp=140 tier=3 | Drinks the rain.
+sponge_fence | Sponge Fence | walls | card_fence | D0B020 | sponge*1 | shape=fence hp=140 tier=3 | Drinks the rain.
+sponge_rail | Sponge Railing | walls | card_rail | D0B020 | sponge*1 | shape=rail hp=140 tier=3 | Drinks the rain.
+sponge_ladder | Sponge Ladder | walls | card_ladder | D0B020 | sponge*1 | shape=ladder hp=140 tier=3 | Drinks the rain.
+sponge_bridge | Sponge Bridge | walls | card_bridge | D0B020 | sponge*3 | shape=bridge hp=140 tier=3 | Drinks the rain.
+ice_foundation | Glass-block Foundation | walls | stone_foundation | 90B8C8 | glass*6 resin*2 | shape=foundation hp=270 tier=3 | Lets the morning in.
+ice_floor | Glass-block Floor | walls | stone_floor | 90B8C8 | glass*3 resin*1 | shape=floor hp=180 tier=3 | Lets the morning in.
+ice_wall | Glass-block Wall | walls | stone_wall | 90B8C8 | glass*3 resin*1 | shape=wall hp=180 tier=3 | Lets the morning in.
+ice_half | Glass-block Half Wall | walls | stone_half | 90B8C8 | glass*2 resin*1 | shape=half hp=180 tier=3 | Lets the morning in.
+ice_window | Glass-block Window Wall | walls | stone_window | 90B8C8 | glass*3 resin*1 | shape=window hp=180 tier=3 | Lets the morning in.
+ice_doorway | Glass-block Doorway | walls | stone_doorway | 90B8C8 | glass*3 resin*1 | shape=doorway hp=180 tier=3 | Lets the morning in.
+ice_door | Glass-block Door | walls | stone_door | 90B8C8 | glass*2 resin*1 | shape=door hp=180 tier=3 | Lets the morning in.
+ice_roof | Glass-block Roof | walls | stone_roof | 90B8C8 | glass*3 resin*1 | shape=roof hp=180 tier=3 | Lets the morning in.
+ice_gable | Glass-block Gable | walls | stone_gable | 90B8C8 | glass*2 resin*1 | shape=gable hp=180 tier=3 | Lets the morning in.
+ice_stairs | Glass-block Stairs | walls | stone_stairs | 90B8C8 | glass*4 resin*1 | shape=stairs hp=180 tier=3 | Lets the morning in.
+ice_ramp | Glass-block Ramp | walls | stone_ramp | 90B8C8 | glass*3 resin*1 | shape=ramp hp=180 tier=3 | Lets the morning in.
+ice_pillar | Glass-block Pillar | walls | stone_pillar | 90B8C8 | glass*2 resin*1 | shape=pillar hp=180 tier=3 | Lets the morning in.
+ice_beam | Glass-block Beam | walls | stone_beam | 90B8C8 | glass*2 resin*1 | shape=beam hp=180 tier=3 | Lets the morning in.
+ice_fence | Glass-block Fence | walls | stone_fence | 90B8C8 | glass*2 resin*1 | shape=fence hp=180 tier=3 | Lets the morning in.
+ice_rail | Glass-block Railing | walls | stone_rail | 90B8C8 | glass*1 resin*1 | shape=rail hp=180 tier=3 | Lets the morning in.
+ice_ladder | Glass-block Ladder | walls | stone_ladder | 90B8C8 | glass*2 resin*1 | shape=ladder hp=180 tier=3 | Lets the morning in.
+ice_bridge | Glass-block Bridge | walls | stone_bridge | 90B8C8 | glass*5 resin*2 | shape=bridge hp=180 tier=3 | Lets the morning in.
+bench | Workbench | craft | b_bench | 808080 | plank*2 stem*4 fiber*4 | station=bench hp=80 | The start of everything.
+fire | Campfire | craft | b_fire | 808080 | twig*3 pebble*5 | station=fire light=14 warm=9 hp=60 | Cook, warm up, stare.
+stove | Tea-light Stove | craft | b_stove | 808080 | steel*2 candlewax*1 brickette*4 | station=stove light=10 warm=8 hp=140 | An oven with one very small idea.
+loom | Loom | craft | b_loom | 808080 | plank*6 thread*4 | station=loom hp=90 | 
+rack | Drying Rack | craft | b_rack | 808080 | twig*3 fiber*6 | station=rack hp=50 | 
+smelter | Smelter | craft | b_smelter | 808080 | brickette*8 clay*4 | station=smelter light=8 warm=6 hp=200 | A thimble that breathes fire.
+anvil | Hex-nut Anvil | craft | b_anvil | 808080 | nut*1 plank*4 pebble*4 | station=anvil hp=250 | 
+mill | Pepper Mill | craft | b_mill | 808080 | pebble*8 plank*4 rope*1 | station=mill hp=160 | 
+lab | Bottle-top Lab | craft | b_lab | 808080 | glass*5 wire*1 plank*4 | station=lab hp=90 | 
+tinker | Tinker's Desk | craft | b_tinker | 808080 | steel*4 wire*4 plank*6 led*1 | station=tinker hp=140 | 
+press | Stapler Press | craft | b_press | 808080 | steel*4 spring*1 plank*3 | station=press hp=240 | 
+research | Drawing Board | craft | b_research | 808080 | paper*4 plank*5 pin*2 | role=research hp=80 | Turns finds into ideas.
+chest | Matchbox Chest | home | b_chest | 808080 | plank*4 fiber*2 | role=store slots=20 hp=80 | 
+bigchest | Tea-tin Chest | home | b_bigchest | 808080 | steel*3 plank*6 | role=store slots=48 hp=200 | 
+bed | Leaf Bed | home | b_bed | 808080 | leaf*6 fiber*6 | role=bed hp=40 | Sleep here, wake here.
+bed2 | Matchbox Bed | home | b_bed2 | 808080 | matchbox*1 cloth*2 felt*2 | role=bed rest=1 hp=80 | A drawer with a duvet.
+dew | Dew Catcher | farm | b_dew | 808080 | leaf*3 twig*2 fiber*4 | role=water rate=1 hp=50 | Fills up every morning.
+tank | Water Tank | farm | b_tank | 808080 | straw*1 plastic*3 cap*1 | role=water rate=2.5 hp=140 | 
+planter | Bottle-cap Planter | farm | b_planter | 808080 | cap*1 compost*3 | role=plant beds=1 hp=60 | 
+bigplanter | Raised Bed | farm | b_bigplanter | 808080 | plank*6 compost*6 | role=plant beds=3 hp=110 | 
+hive | Bee Skep | farm | b_hive | 808080 | fiber*12 wax*3 rope*2 | role=hive hp=80 | Bees move in by themselves.
+nest | Creature Nest | farm | b_nest | 808080 | leaf*6 fiber*8 felt*1 | role=nest hp=70 | Where companions stay, and grow.
+collector | Sap Tap | works | b_collector | 808080 | straw*1 plank*4 rope*1 | role=make makes=sap rate=0.5 hp=90 | 
+drill | Clockwork Drill | works | b_drill | 808080 | gear*2 screw*3 steel*4 | role=drill power=-3 rate=0.6 hp=200 | Digs whatever is underneath.
+belt | Rubber Belt | works | b_belt | 808080 | rubber*1 plank*2 gear*1 | role=belt hp=60 | 
+hopper | Thimble Hopper | works | b_hopper | 808080 | steel*2 screw*1 | role=hopper slots=12 hp=120 | Swallows whatever lands near it.
+fan | Desk Fan | works | b_fan | 808080 | motor*1 plastic*4 wire*2 | role=fan power=-2 hp=120 | Blows you, them, and gliders.
+dock | Robot Dock | works | b_dock | 808080 | steel*5 wire*4 chip*1 | role=dock power=-3 hp=200 | A little machine that fetches.
+crank | Hand Crank | power | b_crank | 808080 | gear*2 plank*2 wire*1 | role=crank hp=80 | 
+windmill | Pinwheel Mill | power | b_windmill | 808080 | foil*3 gear*1 pin*1 wire*2 | role=wind power=3 hp=90 | 
+solar | Calculator Solar | power | b_solar | 808080 | glass*3 wire*3 chip*1 | role=solar power=4 hp=80 | 
+battery | Battery Bank | power | b_battery | 808080 | battery*3 wire*3 plastic*2 | role=battery store=60 hp=160 | 
+post | Wire Post | power | b_post | 808080 | plank*1 wire*1 button*1 | role=post hp=50 | 
+lamp | LED Lamp Post | power | b_lamp | 808080 | led*1 wire*1 plank*1 | role=lamp power=-0.3 light=24 hp=50 | 
+glowjar | Glow Jar | home | b_glowjar | 808080 | glow*2 glass*1 | light=16 hp=40 | 
+turret | Rubber Turret | guard | b_turret | 808080 | rubber*3 gear*2 steel*3 | role=turret power=-1 dmg=22 hp=180 | Keeps an eye out. Has no eyes.
+turret2 | Static Turret | guard | b_turret | 4890D8 | crystal*3 wire*6 brass*3 | role=turret power=-3 dmg=48 shock=1 hp=240 | 
+spikes | Thorn Spikes | guard | b_spikes | 808080 | twig*4 fiber*4 | role=spikes dmg=16 hp=120 | 
+bell | Alarm Bell | guard | b_bell | 808080 | brass*2 plank*2 rope*1 | role=bell hp=80 | 
+spring | Mattress Spring | travel | b_spring | 808080 | spring*2 card*2 | role=spring hp=100 | Boing.
+lift | String Lift | travel | b_lift | 808080 | plank*6 rope*3 gear*2 | role=lift hp=160 | 
+zip | Zip Line Post | travel | b_zip | 808080 | plank*3 rope*4 clip*1 | role=zip hp=110 | Two posts make a line.
+beacon | Fold Beacon | travel | b_beacon | 808080 | crystal*4 brass*2 led*1 | role=beacon light=20 hp=160 | Step in here, step out there.
+table | Button Table | decor | b_table | 808080 | button*1 plank*2 | hp=60 | 
+chair | Spool Chair | decor | b_chair | 808080 | plank*2 thread*1 | hp=40 | 
+shelf | Domino Shelf | decor | b_shelf | 808080 | plank*4 | hp=60 role=store slots=10 | 
+rug | Felt Rug | decor | b_rug | 808080 | felt*2 | hp=20 | 
+rug2 | Moss Rug | decor | b_rug | 609040 | moss*5 | hp=20 | 
+rug3 | Royal Rug | decor | b_rug | 903050 | felt*2 dye*2 | hp=20 | 
+banner | Banner | decor | b_banner | 808080 | cloth*1 twig*1 | hp=30 | 
+banner2 | Blue Banner | decor | b_banner | 4060A0 | cloth*1 twig*1 dye*1 | hp=30 | 
+sign | Sign | decor | b_sign | 808080 | plank*2 | hp=30 | 
+statue | Soap Statue | decor | b_statue | 808080 | soap*8 | hp=90 | 
+statue2 | Bronze Statue | decor | b_statue | A06828 | brass*5 | hp=200 | 
+fountain | Dew Fountain | decor | b_fountain | 808080 | pebble*10 straw*1 clay*4 | hp=200 role=water rate=1.5 | 
+stall | Market Stall | decor | b_stall | 808080 | plank*6 cloth*2 | hp=120 role=stall | 
+tent | Handkerchief Tent | decor | b_tent | 808080 | cloth*4 twig*3 | hp=60 role=bed | 
+tent2 | Leaf Tent | decor | b_tent | 608838 | leaf*10 twig*3 | hp=50 role=bed | 
+toadstool | Toadstool Seat | decor | mushroom_brown | 808080 | fungus*4 | hp=40 size=0.35 | 
+potplant | Potted Clover | decor | clover | 808080 | clay*2 leaf*2 | hp=20 size=0.5 | 
+lantern_post | Glowcap Lamp | decor | mushroom_glow | 808080 | glowcap*2 | hp=40 light=14 size=0.5 | 
+coinstack | Penny Plinth | decor | coin | 808080 | coin*2 | hp=200 size=2 | 
+marblelamp | Marble Lamp | decor | marble | 90B0C0 | marble*1 glow*2 | hp=100 light=14 size=2.4 | 
+car | Toy Car | ride | v_car | 808080 | toybrick*4 motor*1 nut*4 battery*1 | speed=26 seats=2 power=1 role=ride hp=200 | Pull back. Let go.
+truck | Tip Truck | ride | v_truck | 808080 | steel*8 motor*1 cap*4 battery*2 | speed=19 seats=2 slots=24 power=1 role=ride hp=200 | Carries the lot.
+skate | Finger Board | ride | v_skate | 808080 | plank*4 nut*4 screw*2 | speed=20 roll=1 role=ride hp=200 | Downhill is a lifestyle.
+roller | Marble Roller | ride | v_roller | 808080 | marble*1 steel*3 gear*2 | speed=22 crush=1 role=ride hp=200 | Flattens grass and arguments.
+train | Clockwork Train | ride | v_train | 808080 | key_wind*1 steel*8 gear*4 | speed=24 seats=4 slots=30 role=ride hp=200 | Goes where the Marshal used to.
+reeltank | Reel Tank | ride | v_tank | 808080 | steel*12 rubber*6 motor*2 battery*3 | speed=13 armor=1 role=ride hp=200 | Two cotton reels and a grudge.
+raft | Cork Raft | ride | v_raft | 808080 | cork*3 leaf*2 twig*1 rope*1 | speed=11 float=1 role=ride hp=200 | It floats. That is the review.
+boat | Walnut Boat | ride | v_boat | 808080 | acorn*3 wax*3 motor*1 battery*1 | speed=19 float=1 role=ride hp=200 | Outboard motor. Tiny wake.
+plane | Paper Plane | ride | v_plane | 808080 | paper*8 foil*2 rubber*2 | speed=26 fly=1 role=ride hp=200 | Folded with great care.
+drone | Mended Drone | ride | v_drone | 808080 | motor*4 battery*3 chip*2 plastic*6 | speed=22 fly=2 role=ride hp=200 | Four fans and no manual.
+balloon | Hot-air Bag | ride | v_balloon | 808080 | cloth*8 rope*4 candlewax*3 | speed=8 fly=3 role=ride hp=200 | Up, slowly. Down, eventually.

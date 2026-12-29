@@ -1,18 +1,21 @@
 <!doctype html><meta charset=utf-8><style>html,body,canvas{margin:0;width:100%;height:100%;display:block;background:#000}</style><canvas id=c></canvas>
 <script type=module>
-import { loadEngine } from './engine.js'; import { createRenderer } from './gpu/renderer.js'; import { fetchPacked, parseGLB } from './gpu/glb.js';
+import { loadEngine, TABLES } from './engine.js'; import { createRenderer } from './gpu/renderer.js'; import { fetchPacked, parseGLB } from './gpu/glb.js';
 const c = document.getElementById('c'); c.width = innerWidth; c.height = innerHeight;
 try {
 const man = await (await fetch('assets/manifest.json')).json(), t0 = performance.now();
-const E = await loadEngine(await (await fetch('huge.wasm')).arrayBuffer(), man); const t1 = performance.now();
+const tables = Object.fromEntries(await Promise.all(TABLES.map(async (t) => [t, await (await fetch(`content/${t}.txt`)).text()])));
+const E = window.E = await loadEngine(await (await fetch('huge.wasm')).arrayBuffer(), man, tables); const t1 = performance.now();
 const R = await createRenderer(c, { quality: 'high' });
 R.dev.addEventListener('uncapturederror', (e) => { console.error('GPU ' + e.error.message.slice(0, 900)); });
 R.setMaterials(man.materials);
 for (const p of E.packs) for (const m of parseGLB(await fetchPacked(`assets/${p}.glb.gz`))) R.addMesh(m);
 await Promise.all(man.materials.map(async (m, i) => R.addMaterial(i, await createImageBitmap(await (await fetch(`assets/tex-${m.name}.webp`)).blob()))));
 const t2 = performance.now(); const n = E.build(); const t3 = performance.now(); R.setLand(E.land()); const t4 = performance.now();
-console.log(`engine ${(t1-t0)|0} build ${(t3-t2)|0} land ${(t4-t3)|0} blades ${n}`);
-window.shot = async (x, y, z, yaw, pitch, hour, frames = 24) => { const i = E.input; let cpu = 0; R.cut(); for (let k = 0; k < frames; k++) { i.set([1/60, x, y, z, yaw, pitch, c.width / c.height, 1, hour]); const a = performance.now(); E.frame(); R.draw({ ...E.view, aspect: c.width / c.height }, E.lists); cpu += performance.now() - a; await R.dev.queue.onSubmittedWorkDone(); await new Promise(requestAnimationFrame); } return { cpu: cpu / frames, ...R.stats, inst: E.lists.instCount }; };
+console.log(`engine ${(t1-t0)|0} build ${(t3-t2)|0} land ${(t4-t3)|0} blades ${n}`); console.log('PROBLEMS', E.text(8)); const HUD = (window.R = R, 0);
+window.shot = async (x, y, z, yaw, pitch, hour, frames = 24) => { const i = E.input; let cpu = 0; R.cut(); for (let k = 0; k < frames; k++) { i.fill(0); i[0] = 1 / 60; i[1] = c.width / c.height; i[2] = 1; i[9] = 1; i[10] = 1; i.set([x, y, z, yaw, pitch, 0.6, hour, 0.4], 11); const a = performance.now(); E.frame(); R.draw({ ...E.view, aspect: c.width / c.height }, E.lists); cpu += performance.now() - a; await R.dev.queue.onSubmittedWorkDone(); await new Promise(requestAnimationFrame); } return { cpu: cpu / frames, ...R.stats, inst: E.lists.instCount }; };
+// Plays for a while with the given controls, then stops: play({ buttons, mx, my, lx, ly, hour }, frames)
+window.play = async (o = {}, frames = 60, draw = true) => { const i = E.input; let cpu = 0; for (let k = 0; k < frames; k++) { i.fill(0); i[0] = 1 / 60; i[1] = c.width / c.height; i[2] = 1; i[3] = o.mx ?? 0; i[4] = o.my ?? 0; i[5] = o.lx ?? 0; i[6] = o.ly ?? 0; i[7] = typeof o.buttons === 'function' ? o.buttons(k) : (o.buttons ?? 0); i[17] = o.hour ?? -1; i[18] = 0.6; const a = performance.now(); E.frame(); const t = E.turf(); if (t) R.setCut(t); cpu += performance.now() - a; if (draw || k > frames - 10) { R.draw({ ...E.view, aspect: c.width / c.height }, E.lists); await R.dev.queue.onSubmittedWorkDone(); } } await new Promise(requestAnimationFrame); return { cpu: +(cpu / frames).toFixed(2), hud: [...E.hud()].slice(0, 48).map((v) => +v.toFixed(2)), news: E.text(0), prompt: E.text(2), inst: E.lists.instCount, gpu: R.stats.gpu, tris: R.stats.tris }; };
 window.sheet = async (names, size, yaw, cols) => { const o = document.createElement('canvas'), list = man.meshes.filter((m) => names.some((n) => m.name === n || (n.endsWith('*') && m.name.startsWith(n.slice(0, -1))))); o.width = cols * size; o.height = Math.ceil(list.length / cols) * size; const g = o.getContext('2d'); g.fillStyle = '#6a7078'; g.fillRect(0, 0, o.width, o.height); let k = 0;
   for (const m of list) { const im = await R.photo(m.name, { center: m.center, half: m.half, size, yaw: yaw + (m.yaw ?? 0), pitch: 0.3 }); const b = await createImageBitmap(im); g.drawImage(b, (k % cols) * size, (k / cols | 0) * size); g.fillStyle = '#fff'; g.fillText(m.name, (k % cols) * size + 4, (k / cols | 0) * size + 12); k++; } return o.toDataURL('image/webp', 0.9); };
 document.title = 'ready';

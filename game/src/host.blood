@@ -1,13 +1,6 @@
-/// The whole surface between Blood and the browser. Flat buffers go in and come out; nothing else crosses.
+/// The whole surface between Blood and the browser. Flat buffers and lines of text go in and come out; nothing else crosses.
 namespace huge
 
-pub struct Game {
-    s: Scene = Scene {}
-    w: Solids = Solids {}
-    sky: Sky = Sky {}
-    t: f32 = 0.0
-    blades: Vec<f32> = []
-}
 const KEY: std.hot.BoxKey<Game> = std.hot.box_key<Game>()
 fn open(h: u64) -> (std.hot.BoxLease<Game>, Game) {
     match std.hot.try_box_ticket<Game>(h, KEY) {
@@ -43,21 +36,47 @@ pub fn eih_meshes(h: u64, names: [u8], data: [f32]) {
     }
     shut(move lease, move g)
 }
+/// One of the text tables in `content/`.
+@export("eih_table")
+pub fn eih_table(h: u64, which: u32, text: [u8]) { let (lease, g) = open(h); g.book.read(mut g.s, which, text); shut(move lease, move g) }
 @export("eih_build")
 pub fn eih_build(h: u64) -> u32 {
     let (lease, g) = open(h)
+    g.erect()
+    let n = (g.blades.len() / 4).to_u32()
+    shut(move lease, move g)
+    n
+}
+pub fn Game.erect(mut g: Game) {
     g.w = Solids.new()
     g.w.land = Land.build()
     g.w.land.sow(mut g.blades, mut g.s.patches)
     g.s.start()
-    let d = Dresser { s: std.mem.replace(mut g.s, Scene {}), w: std.mem.replace(mut g.w, Solids {}) }
-    d.yard()
-    g.s = std.mem.replace(mut d.s, Scene {}); g.w = std.mem.replace(mut d.w, Solids {})
+    let d = Dresser { s: std.mem.replace(mut g.s, Scene {}), w: std.mem.replace(mut g.w, Solids {}), book: std.mem.replace(mut g.book, Book {}) }
+    d.all(); d.rooms()
+    g.s = std.mem.replace(mut d.s, Scene {}); g.w = std.mem.replace(mut d.w, Solids {}); g.book = std.mem.replace(mut d.book, Book {}); g.winds = std.mem.replace(mut d.winds, [])
+    g.base_props = g.s.props.len().to_u32()
     g.s.pools.push(Pool { c: v(-40.0, -4.6, 300.0), hx: 96.0, hz: 80.0, wave: 0.10, clear: 1.6, round: true })
     g.s.pools.push(Pool { c: v(300.0, -3.0, 190.0), hx: 131.0, hz: 81.0, wave: 0.35, clear: 0.45 })
-    let n = (g.blades.len() / 4).to_u32()
-    shut(move lease, move g)
-    n
+    g.s.pools.push(Pool { c: v(0.0, -37.5, -742.0), hx: 610.0, hz: 12.0, wave: 0.12, clear: 1.2 })
+    g.s.pools.push(Pool { c: v(90.0, 24.8, 480.0), hx: 10.0, hz: 10.0, wave: 0.06, clear: 1.4, round: true })
+    g.show.hero = g.s.id("hero0"); g.show.rope = g.s.id("rod"); g.show.head = g.s.id("b_turret_head"); g.show.blades_ = g.s.id("b_blades"); g.show.robot = g.s.id("b_robot"); g.show.slab = g.s.id("wood_floor"); g.show.eyes = g.s.id("linteyes")
+    for i in 0..3u64 { g.show.crops[i] = g.s.id("b_crop$i") }
+    g.show.mesh_mower = g.s.id("mower"); g.show.mesh_vac = g.s.id("vacuum"); g.show.mesh_drop = g.s.id("i_crumb")
+    let slider = g.s.id("slider"); let pane = g.s.id("slider_glass"); let chair = g.s.id("dinechair")
+    for i in 0..g.s.props.len() { let m = g.s.props[i].mesh; if m == slider { g.show.slider[0] = i.to_u32() } else if m == pane { g.show.slider[1] = i.to_u32() } else if m == chair { g.show.chairs.push(i.to_u32()) } }
+    // Give every place its proper height: the tables say roughly where, the world says exactly.
+    for i in 0..g.book.places.len() {
+        let p = g.book.places[i].p
+        let y = if p.y == 0.0 { g.w.land.height(p.x, p.z) } else { g.w.floor(v(p.x, p.y + 1.0, p.z), 14.0) }
+        g.book.places[i].p.y = y; let kind = WORDS[g.book.places[i].kind.to_u64()].clone()
+        g.book.places[i].r = if kind == "guard" { 20.0 } else if kind == "talk" { 13.0 } else if kind == "chest" { 4.5 } else { 9.0 }
+    }
+    g.bag = fill<Slot>(48, Slot {})
+    g.settle_folk()
+    g.sky.hour = 8.2
+    g.me.p.y = g.w.land.height(g.me.p.x, g.me.p.z) + 0.1; g.me.bed = g.me.p; g.cam.at = g.me.p; g.me.top = g.me.p.y
+    g.ready = true
 }
 @export("eih_land")
 pub fn eih_land(h: u64, mut heights: [f32], mut cover: [u8], mut cut: [u8], mut blades: [f32]) {
@@ -69,35 +88,353 @@ pub fn eih_land(h: u64, mut heights: [f32], mut cover: [u8], mut cut: [u8], mut 
     g.blades = []
     shut(move lease, move g)
 }
+/// How tall the grass stands, if any of it has changed since last asked.
+@export("eih_turf")
+pub fn eih_turf(h: u64, mut cut: [u8]) -> u32 {
+    let (lease, g) = open(h)
+    let was = g.w.land.cut_dirty
+    if was { for i in 0..std.num.min(cut.len(), g.w.land.cut.len()) { cut[i] = g.w.land.cut[i] }; g.w.land.cut_dirty = false }
+    shut(move lease, move g)
+    if was { 1 } else { 0 }
+}
+
+/// One step of everything.
+pub fn Game.step(mut g: Game, dt: f32, look_x: f32, look_y: f32, scroll: f32) {
+    g.t += dt; g.show.frame += 1
+    g.w.loose.clear()
+    let hours = dt * 24.0 / g.sky.length
+    g.clock += hours
+    g.sky.tick(dt)
+    g.household(dt)
+    g.tick_built(dt)
+    g.riding(dt)
+    g.move_me(dt)
+    g.act(dt)
+    g.live(dt)
+    g.tick_bugs(dt)
+    g.tick_folk(dt)
+    g.tick_guests(dt)
+    g.tick_shots(dt)
+    g.tick_drops(dt)
+    g.tick_tale(dt)
+    if g.show.frame % 90 == 0 { g.regrow() }
+    for i in 0..g.dents.len() { g.dents[i].t = fmax(0.0, g.dents[i].t - dt * 5.0) }
+    g.s.drift(dt)
+    g.ambience(dt)
+    g.film(look_x, look_y, scroll, dt)
+}
+/// Dust in the light, midges over the lawn, seeds on the wind.
+fn Game.ambience(mut g: Game, dt: f32) {
+    let zone = zone_of(g.s.cam.p); let c = g.s.cam
+    let at = c.p.mad(c.f, g.r.range(2.0, 22.0)).mad(c.r, g.r.range(-12.0, 12.0)).mad(c.u, g.r.range(-6.0, 8.0))
+    if zone >= 9 && zone <= 16 { if g.r.next() < dt * 22.0 { g.s.mote(Mote { p: at, vel: v(g.r.range(-0.3, 0.3), g.r.range(-0.15, 0.2), g.r.range(-0.3, 0.3)), size: 0.035, life: 5.0, c: rgba(0xFFF0D8, 0.55), kind: 5.0, drag: 0.0 }) } }
+    else if g.sky.rain < 0.1 {
+        if g.r.next() < dt * 9.0 { g.s.mote(Mote { p: at, vel: v(1.2 * g.sky.wind, g.r.range(-0.2, 0.3), 0.4), size: 0.045, life: 5.0, c: rgba(0xFFF8D8, 0.6), kind: 5.0, drag: 0.0 }) }
+        if g.r.next() < dt * 0.6 && !g.sky.night() { g.s.mote(Mote { p: at.mad(UP, 3.0), vel: v(2.2 * g.sky.wind, 0.1, 0.8), size: 0.28, life: 9.0, c: rgba(0xFFFFFF, 0.5), kind: 0.0, drag: 0.0, fall: 0.12, spin: g.t }) }
+    }
+}
+/// Everything that moves, put where it can be drawn.
+fn Game.compose(mut g: Game, dt: f32) {
+    g.s.sun = g.sky.dir
+    g.s.begin()
+    // The one thing under the crosshair catches the light.
+    let glint: i64 = if g.look_at.kind == 1 { g.look_at.id.to_i64() } else { -1 }
+    let was: f32 = 0.0
+    if glint >= 0 { was = g.s.props[glint.to_u64()].glow; g.s.props[glint.to_u64()].glow = fmax(was, 0.10 + 0.04 * sin(g.t * 6.0)) }
+    for d in g.dents { if d.t > 0.0 && g.s.props[d.prop.to_u64()].live { let i = d.prop.to_u64(); g.s.props[i].sway = fmax(g.s.props[i].sway, d.t * 0.35) } }
+    g.s.gather()
+    if glint >= 0 { g.s.props[glint.to_u64()].glow = was }
+    g.draw_me(dt); g.draw_bugs(); g.draw_folk(); g.draw_built(); g.draw_drops(); g.draw_shots(); g.draw_places(); g.draw_house()
+    // House lamps after dark.
+    if g.sky.hour > 18.5 || g.sky.hour < 1.0 || zone_of(g.s.cam.p) == 13 {
+        for q in [v(-140.0, 96.0, -130.0), v(186.0, 74.0, -100.0), v(112.0, 50.0, -286.0), v(110.0, 98.0, -360.0), v(-180.0, 96.0, -340.0)] { if q.dist(g.s.cam.p) < 240.0 { g.s.lamps.push(Lamp { p: q, r: 130.0, c: v(1.0, 0.68, 0.36).mul(5.0) }) } }
+    }
+    g.s.lamps.push(Lamp { p: v(-226.0, 32.0, -326.0), r: 46.0, c: v(0.35, 0.65, 1.5).mul(1.6 + 0.5 * sin(g.t * 1.3)) })
+}
 fn put3(mut d: [f32], o: u64, p: V3) { d[o] = p.x; d[o + 1] = p.y; d[o + 2] = p.z }
+/// `input`: 0 dt, 1 aspect, 2 reach, 3 4 move, 5 6 look, 7 buttons, 8 scroll, 9 paused, 10 free camera, 11-13 its place, 14 15 its turn, 16 its lens, 17 an hour to hold, 18 blur
 @export("eih_frame")
 pub fn eih_frame(h: u64, input: [f32], mut view: [f32], mut inst: [f32], mut batch: [u32], mut bones: [f32], mut motes: [f32], mut tiles: [f32], mut turf: [u32], mut counts: [u32]) {
     let (lease, g) = open(h)
-    let dt = input[0]
-    g.t += dt
-    g.sky.hour = input[8]
-    g.sky.tick(dt)
-    g.s.cam = Cam { p: v(input[1], input[2], input[3]), q: Quat.euler(input[4], input[5], 0.0), tan: 0.6, aspect: input[6] }
-    g.s.reach = input[7]
-    g.s.sun = g.sky.dir
-    g.s.begin()
-    g.s.gather()
-    let (n, b) = g.s.pack(mut inst, mut batch)
-    counts[0] = n.to_u32(); counts[1] = b.to_u32()
-    counts[2] = (g.s.bones.len() / 12).to_u32()
+    let dt = clampf(input[0], 0.0, 0.1)
+    let b = input[7].to_u32()
+    g.s.cam.aspect = input[1]; g.s.reach = input[2]
+    g.was = g.pad
+    g.pad = Pad { mx: input[3], my: input[4], jump: (b & 1) != 0, sprint: (b & 2) != 0, crouch: (b & 4) != 0, hit: (b & 8) != 0, aim: (b & 16) != 0, take: (b & 32) != 0, hook: (b & 64) != 0, dodge: (b & 128) != 0, zoom: (b & 256) != 0 }
+    g.cam.free = input[10] > 0.5
+    if input[17] >= 0.0 { g.sky.hour = input[17]; g.sky.paint() }
+    if input[9] < 0.5 {
+        // A blow that lands holds the world still for a moment.
+        let k = if g.show.stop > 0.0 { g.show.stop -= dt; 0.06 } else { 1.0 }
+        let steps: u64 = if dt > 0.024 { if dt > 0.05 { 3 } else { 2 } } else { 1 }
+        for i in 0..steps { if i == 1 { g.was = g.pad }; let share = 1.0 / steps.to_f32(); g.step(dt * k * share, input[5] * share, input[6] * share, if i == 0 { input[8] } else { 0.0 }) }
+        if g.pad.take && !g.was.take && steps == 1 { g.use_it() } else if g.pad.take && steps > 1 && !g.show_taken { g.use_it() }
+        g.show_taken = g.pad.take
+        g.seek(); g.draft()
+    }
+    if g.cam.free { g.s.cam = Cam { p: v(input[11], input[12], input[13]), q: Quat.euler(input[14], input[15], 0.0), tan: input[16], aspect: input[1] } }
+    g.compose(dt)
+    let (n, nb) = g.s.pack(mut inst, mut batch)
+    counts[0] = n.to_u32(); counts[1] = nb.to_u32(); counts[2] = (g.s.bones.len() / 12).to_u32()
     for i in 0..std.num.min(bones.len(), g.s.bones.len()) { bones[i] = g.s.bones[i] }
     counts[3] = g.s.pack_motes(mut motes).to_u32()
     counts[4] = g.s.pack_land(g.w.land, mut tiles, mut counts[8..11]).to_u32()
     counts[5] = g.s.pack_turf(mut turf).to_u32()
     counts[6] = g.s.pools.len().to_u32()
-    put3(mut view, 0, g.s.cam.p); put3(mut view, 3, g.s.cam.r); put3(mut view, 6, g.s.cam.u); put3(mut view, 9, g.s.cam.f)
-    view[12] = g.s.cam.tan; view[13] = g.s.cam.near; view[14] = g.t; view[15] = g.sky.wind
+    g.write_view(mut view, input[18])
+    shut(move lease, move g)
+}
+fn Game.write_view(mut g: Game, mut view: [f32], blur: f32) {
+    let c = g.s.cam
+    put3(mut view, 0, c.p); put3(mut view, 3, c.r); put3(mut view, 6, c.u); put3(mut view, 9, c.f)
+    view[12] = c.tan; view[13] = c.near; view[14] = g.t; view[15] = g.sky.wind
     put3(mut view, 16, g.sky.dir); put3(mut view, 19, g.sky.sun); view[22] = g.sky.cloud
     put3(mut view, 23, g.sky.zenith); view[26] = g.sky.stars; put3(mut view, 27, g.sky.horizon); view[30] = g.sky.fog
     put3(mut view, 31, g.sky.bounce); view[34] = g.sky.rain; view[35] = g.sky.wet
     for i in 0..3u64 { put3(mut view, 36 + i * 4, g.s.cast[i]); view[39 + i * 4] = g.s.cast_r[i] }
-    view[48] = 6.0; view[49] = 0.4; view[50] = 0.0; view[51] = 0.30; view[52] = 1.0; view[53] = 0.35; view[54] = 0.0; view[55] = 1.0
-    view[56] = 0.0; view[57] = 0.0
-    for i in 0..g.s.pools.len() { let p = g.s.pools[i]; let o = 400 + i * 8; put3(mut view, o, p.c); view[o + 3] = p.hx; view[o + 4] = p.hz; view[o + 5] = p.wave; view[o + 6] = p.clear; view[o + 7] = b2f(p.round) }
+    let focus = if g.cam.free { 14.0 } else { g.cam.far + 1.0 + g.me.aim * 9.0 }
+    let sea = g.water_at(c.p); let under = sea > c.p.y
+    view[48] = focus; view[49] = blur; view[50] = b2f(under); view[51] = 0.28; view[52] = if g.me.state == DEAD { 0.25 } else { 1.04 }; view[53] = 0.35; view[54] = g.me.hurt * 0.8 + (if g.me.hp < 25.0 { 0.25 + 0.1 * sin(g.t * 5.0) } else { 0.0 })
+    let zone = zone_of(c.p); let dim: f32 = if zone == 13 || zone == 14 || zone == 18 { 1.7 } else if zone == 15 || zone == 16 { 1.45 } else if zone >= 9 && zone <= 12 { 1.12 } else if zone == 8 && c.p.y < 9.0 { 1.35 } else { 1.0 }
+    g.show_eye = mixf(g.show_eye, dim * (1.0 + 0.9 * (1.0 - g.sky.day_light())), 0.03); view[55] = g.show_eye
+    // The nearest lamps win.
+    let used = fill<bool>(g.s.lamps.len(), false); let n: u64 = 0
+    while n < 24 && n < g.s.lamps.len() {
+        let best: i64 = -1; let score: f32 = 100000.0
+        for i in 0..g.s.lamps.len() { if used[i] { continue }; let k = g.s.lamps[i].p.dist(c.p) - g.s.lamps[i].r; if k < score { score = k; best = i.to_i64() } }
+        if best < 0 { break }
+        let l = g.s.lamps[best.to_u64()]; used[best.to_u64()] = true
+        let o = 256 + n * 8; put3(mut view, o, l.p); view[o + 3] = l.r; put3(mut view, o + 4, l.c); view[o + 7] = 0.0
+        n += 1
+    }
+    view[56] = n.to_f32()
+    let m = std.num.min(12u64, g.s.rooms.len())
+    for i in 0..m { let r = g.s.rooms[i]; let o = 112 + i * 12; put3(mut view, o, r.lo); view[o + 3] = r.soft; put3(mut view, o + 4, r.hi); view[o + 7] = 0.0; put3(mut view, o + 8, r.c); view[o + 11] = r.shade }
+    view[57] = m.to_f32()
+    // Grass gets out of the way: of the player, of the view of the player, and of anything big.
+    for i in 0..48u64 { view[64 + i] = 0.0 }
+    let k: u64 = 0
+    if !g.cam.free {
+        put3(mut view, 64, g.me.p); view[67] = 1.7; k = 1
+        let a = g.me.p.mad(UP, 1.2)
+        for i in 1..4u64 { let q = a.mix(c.p, i.to_f32() * 0.27); put3(mut view, 64 + k * 4, q); view[67 + k * 4] = 1.5 + i.to_f32() * 0.35; k += 1 }
+    }
+    if g.show.mower.on && g.show.mower.p.dist(c.p) < 200.0 { put3(mut view, 64 + k * 4, g.show.mower.p); view[67 + k * 4] = 9.0; k += 1 }
+    for b in g.bugs { if k < 12 && b.size > 1.3 && !b.aloft && b.p.dist(c.p) < 60.0 { put3(mut view, 64 + k * 4, b.p); view[67 + k * 4] = fmin(6.0, b.size * 0.62); k += 1 } }
+    for i in 0..std.num.min(24u64, g.s.pools.len()) { let p = g.s.pools[i]; let o = 448 + i * 8; put3(mut view, o, p.c); view[o + 3] = p.hx; view[o + 4] = p.hz; view[o + 5] = p.wave; view[o + 6] = p.clear; view[o + 7] = b2f(p.round) }
+}
+
+/// The numbers the heads-up display shows.
+@export("eih_hud")
+pub fn eih_hud(h: u64, mut o: [f32]) {
+    let (lease, g) = open(h)
+    let boss = g.boss_name()
+    let need = 60.0 + 45.0 * (g.me.level - 1).to_f32()
+    let cool = if g.held() > 0 { let full = g.book.things[g.held().to_u64()].get("dur"); if full > 0.0 { g.bag[g.hot].dur / full } else { -1.0 } } else { -1.0 }
+    let all = [g.me.hp, g.me.max_hp(g), g.me.food, g.me.water, g.me.stam, 100.0 + g.wearing("lung"), g.me.air, g.me.warm, g.sky.hour, g.sky.day.to_f32(),
+        g.me.p.x, g.me.p.y, g.me.p.z, g.cam.yaw, zone_of(g.me.p.mad(UP, 0.5)).to_f32(), g.me.state.to_f32(), g.hot.to_f32(), g.me.level.to_f32(), g.me.xp / need, g.look_at.kind.to_f32(),
+        g.me.pull, b2f(g.plan.on), g.plan.why.to_f32(), g.plan.sup, if boss >= 0 { g.bugs[boss.to_u64()].hp / g.bugs[boss.to_u64()].full } else { -1.0 }, g.me.venom, g.sky.rain, g.me.hurt, g.s.cam.p.x, g.s.cam.p.y,
+        g.s.cam.p.z, g.me.guard, b2f(g.me.haul.on), g.me.vel.len(), g.me.yaw, g.clock, cool, g.me.aim, g.bugs.len().to_f32(), b2f(g.plan.remove),
+        b2f(g.me.ground), g.cam.pitch, g.me.swing, g.cam.tan, b2f(g.rules.free), b2f(g.sky.night()), g.sky.wind, if boss >= 0 && g.bugs[boss.to_u64()].stun > 0.0 { 1.0 } else { 0.0 }]
+    for i in 0..std.num.min(all.len(), o.len()) { o[i] = all[i] }
     shut(move lease, move g)
+}
+fn slots_json(g: Game, mut s: str, list: [Slot]) { s.push("["); for i in 0..list.len() { if i > 0 { s.push(",") }; let k = list[i]; if k.item == 0 { s.push("0") } else { let full = g.book.things[k.item.to_u64()].get("dur"); let d = if full > 0.0 { whole(k.dur / full * 100.0) } else { -1 }; s.push("[${k.item},${k.n},$d]") } }; s.push("]") }
+/// Text for the page. `which`: 0 what happened, 1 bag and stores, 2 what E would do, 3 a save, 4 friends, 5 quests, 6 a blueprint, 7 map marks, 8 problems in the tables, 9 other things to share
+@export("eih_text")
+pub fn eih_text(h: u64, which: u32, mut out: [u8]) -> u32 {
+    let (lease, g) = open(h)
+    let s = match which { 0 => std.mem.replace(mut g.news, ""), 3 => g.save(), 6 => g.blueprint(), _ => g.page(which) }
+    let n = std.num.min(s.len(), out.len())
+    for i in 0..n { out[i] = s.byte(i) }
+    shut(move lease, move g)
+    n.to_u32()
+}
+fn Game.page(g: Game, which: u32) -> str {
+    let s = ""
+    match which {
+        1 => {
+            s.push("{\"bag\":"); slots_json(g, mut s, g.bag.view_of()); s.push(",\"worn\":"); slots_json(g, mut s, g.worn)
+            s.push(",\"chest\":")
+            let c = g.show.chest
+            if c >= 0 && c.to_u64() < g.built.len() && g.built[c.to_u64()].live { slots_json(g, mut s, g.built[c.to_u64()].store.view_of()) } else { s.push("null") }
+            // What is in chests close by counts when crafting, and is spent from them too.
+            s.push(",\"near\":{")
+            let first = true
+            for b in g.built { if b.live && b.store.len() > 0 && b.p.dist(g.me.p) < 16.0 { for k in b.store { if k.item > 0 { if !first { s.push(",") }; first = false; s.push("\"${k.item}_${b.prop}_${k.n}_${whole(k.dur)}\":[${k.item},${k.n}]") } } } }
+            s.push("},\"stations\":[")
+            let any = false
+            for w in 39..50u64 { if g.near_station(w.to_u32()) { if any { s.push(",") }; any = true; s.push("\"${WORDS[w]}\"") } }
+            s.push("],\"coins\":${g.stock(g.book.find("coin"))}}")
+        }
+        2 => {
+            let a = g.look_at; let i = a.id.to_u64()
+            match a.kind {
+                1 => { let n = g.s.props[i].node.to_u64(); let need = g.book.sources[n].tier; let tool = WORDS[g.book.sources[n].tool.to_u64()].clone(); let verb = if g.book.sources[n].haul && g.book.sources[n].mesh != "marble" { "carry" } else if tool == "hand" { "take" } else { "$tool" }; s.push("$verb|${g.book.sources[n].name}|$need") }
+                2 => { let k = g.bugs[i].kind.to_u64(); let pc = whole(g.bugs[i].hp / g.bugs[i].full * 100.0); let verb = if g.bugs[i].tame { if g.bugs[i].size >= 1.5 && (g.book.species[k].role == "mount" || g.book.species[k].role == "fly") { "ride" } else { "order" } } else if g.held() > 0 && g.held() == g.book.species[k].food { "feed" } else { "look" }; let name = if g.bugs[i].name.len() > 0 { "${g.bugs[i].name} the ${g.book.species[k].name}" } else { g.book.species[k].name.clone() }; let mood = if g.bugs[i].tame { "friend" } else { TEMPERS[g.book.species[k].temper.to_u64()].clone() }; let bond = whole(g.bugs[i].bond * 100.0); s.push("$verb|$name|$pc|$mood|$bond|${g.book.species[k].food}") }
+                3 => { let k = g.built[i].part.to_u64(); let pc = whole(g.built[i].hp / g.built[i].full * 100.0); let sup = whole(g.built[i].sup * 100.0); let verb = if g.built[i].role == RIDER { "ride" } else if g.built[i].role > 0 || g.built[i].shape == DOOR || g.book.parts[k].get("station") > 0.0 { "use" } else { "-" }; let on = if g.built[i].power < 0.0 && !g.built[i].on { "no power" } else { "" }; s.push("$verb|${g.book.parts[k].name}|$pc|$sup|$on") }
+                4 => s.push("talk|${g.folk[i].who}|${g.folk[i].met}")
+                5 => s.push("open|${g.book.places[i].name}")
+                _ => ()
+            }
+        }
+        4 => { s.push("["); let first = true; for b in g.bugs { if b.tame { if !first { s.push(",") }; first = false; let pc = whole(b.hp / b.full * 100.0); s.push("[${b.id},\"${b.name}\",${b.kind},$pc,${b.order},${whole(b.p.dist(g.me.p))}]") } }; s.push("]") }
+        5 => {
+            s.push("{\"open\":["); for i in 0..g.tale.open.len() { if i > 0 { s.push(",") }; s.push("[${g.tale.open[i].quest},${g.tale.open[i].n}]") }
+            s.push("],\"done\":["); for i in 0..g.tale.done.len() { if i > 0 { s.push(",") }; s.push("\"${g.tale.done[i]}\"") }
+            s.push("],\"ask\":["); let first = true; for q in 0..g.book.quests.len() { if g.book.quests[q].who < 9 && g.can_open(q) && g.folk[g.book.quests[q].who.to_u64()].met > 0 { if !first { s.push(",") }; first = false; s.push("$q") } }
+            s.push("],\"folk\":["); for i in 0..g.folk.len() { if i > 0 { s.push(",") }; let t = b2f(g.has_flag("trust$i")).to_i32(); s.push("[${g.folk[i].met},${g.folk[i].job},${whole(g.folk[i].mood)},${whole(g.folk[i].fed)},$t]") }
+            s.push("],\"flags\":["); for i in 0..g.flags.len() { if i > 0 { s.push(",") }; s.push("\"${g.flags[i]}\"") }
+            s.push("],\"beds\":${g.town.beds},\"food\":${whole(g.town.food)},\"stat\":[${g.stat.kills},${g.stat.built},${g.stat.made},${g.stat.taken},${g.stat.tamed},${g.stat.falls},${g.tale.found},${g.show.secrets},${whole(g.stat.steps)}]}")
+        }
+        7 => {
+            // Marks: kind, x, z, height, and a name to look up.
+            s.push("["); let first = true
+            for i in 0..g.book.places.len() { let known = g.has_flag("p_${g.book.places[i].id}"); if known { if !first { s.push(",") }; first = false; let p = g.book.places[i].p; s.push("[\"place\",${whole(p.x)},${whole(p.z)},${whole(p.y)},$i]") } }
+            for i in 0..g.built.len() { if g.built[i].live && (g.built[i].role == BEACON || g.built[i].role == BED || g.built[i].role == RIDER) { if !first { s.push(",") }; first = false; let p = g.built[i].p; let what = if g.built[i].role == BEACON { "beacon" } else if g.built[i].role == BED { "bed" } else { "ride" }; s.push("[\"$what\",${whole(p.x)},${whole(p.z)},${whole(p.y)},$i]") } }
+            for b in g.bugs { if b.boss > 0 { if !first { s.push(",") }; first = false; s.push("[\"boss\",${whole(b.p.x)},${whole(b.p.z)},${whole(b.p.y)},${b.kind}]") } }
+            if g.show.mower.on { if !first { s.push(",") }; first = false; s.push("[\"mower\",${whole(g.show.mower.p.x)},${whole(g.show.mower.p.z)},0,0]") }
+            s.push("]")
+        }
+        8 => { for w in g.book.wrong { s.push("$w\n") }; for w in g.s.missing { s.push("mesh $w\n") } }
+        _ => ()
+    }
+    s
+}
+/// A save (1) or a blueprint (2) coming back in.
+@export("eih_load")
+pub fn eih_load(h: u64, which: u32, text: [u8]) -> i32 {
+    let (lease, g) = open(h)
+    let r = if which == 1 { b2f(g.load(text)).to_i32() } else { g.stamp(text) }
+    if which == 1 { g.offer() }
+    shut(move lease, move g)
+    r
+}
+/// Another player's snapshot: place, speed, turn, stance, face, item, swing.
+@export("eih_guest")
+pub fn eih_guest(h: u64, id: u32, d: [f32]) {
+    let (lease, g) = open(h)
+    let at: i64 = -1
+    for i in 0..g.guests.len() { if g.guests[i].id == id { at = i.to_i64() } }
+    if at < 0 { g.guests.push(Guest { id, p: v(d[0], d[1], d[2]) }); at = g.guests.len().to_i64() - 1 }
+    let i = at.to_u64()
+    g.guests[i].to = v(d[0], d[1], d[2]); g.guests[i].vel = v(d[3], d[4], d[5]); g.guests[i].yaw = d[6]; g.guests[i].state = d[7].to_u32(); g.guests[i].hero = d[8].to_u32(); g.guests[i].item = d[9].to_u32(); g.guests[i].seen = 0.0
+    if d[10] > 0.5 && g.guests[i].swing < 0.0 { g.guests[i].swing = 0.0 }
+    shut(move lease, move g)
+}
+@export("eih_cmd")
+pub fn eih_cmd(h: u64, op: u32, a: i32, b: i32, c: i32) -> i32 {
+    let (lease, g) = open(h)
+    let r = g.command(op, a, b, c)
+    shut(move lease, move g)
+    r
+}
+fn Game.slot_at(g: Game, k: i32) -> Slot { if k < 0 { Slot {} } else if k < 48 { g.bag[k.to_u64()] } else if k >= 100 && k < 109 { g.worn[(k - 100).to_u64()] } else if k >= 200 && g.show.chest >= 0 { let i = g.show.chest.to_u64(); let j = (k - 200).to_u64(); if j < g.built[i].store.len() { g.built[i].store[j] } else { Slot {} } } else { Slot {} } }
+fn Game.set_slot(mut g: Game, k: i32, s: Slot) { if k < 0 { return }; if k < 48 { g.bag[k.to_u64()] = s } else if k >= 100 && k < 109 { g.worn[(k - 100).to_u64()] = s } else if k >= 200 && g.show.chest >= 0 { let i = g.show.chest.to_u64(); let j = (k - 200).to_u64(); if j < g.built[i].store.len() { g.built[i].store[j] = s } } }
+fn Game.fits(g: Game, k: i32, s: Slot) -> bool {
+    if k < 100 || k >= 200 || s.item == 0 { return true }
+    let t = s.item.to_u64(); let kind = g.book.things[t].kind
+    match k { 100 | 101 | 102 => kind == 10 && g.book.things[t].get("slot").to_i32() == k - 90, 103 | 104 => kind == 14, 105 => kind == 12, 106 => kind == 9, 107 => kind == 13, 108 => kind == 11, _ => false }
+}
+/// What a thing is worth in pennies.
+pub fn Game.worth(g: Game, item: u32) -> u32 { let t = g.book.things[item.to_u64()].tier; let k = g.book.things[item.to_u64()].kind; let base: u32 = match t { 1 => 1, 2 => 2, 3 => 5, 4 => 12, 5 => 24, _ => 60 }; if k == 0 || k == 1 || k == 2 || k == 7 { base } else { base * 5 } }
+fn Game.command(mut g: Game, op: u32, a: i32, b: i32, c: i32) -> i32 {
+    let p = g.me.p
+    match op {
+        1 => { if a >= 0 && a < 8 { g.hot = a.to_u64(); g.me.pull = 0.0; g.noise("tick", p, 0.4) } }
+        2 => {
+            let x = g.slot_at(a); let y = g.slot_at(b)
+            if a == b || x.item == 0 || !g.fits(b, x) || !g.fits(a, y) { return 0 }
+            let most = g.book.things[x.item.to_u64()].stack; let n = if c > 0 { std.num.min(c.to_u32(), x.n) } else { x.n }
+            if y.item == x.item && most > 1 { let k = std.num.min(n, most - std.num.min(most, y.n)); g.set_slot(b, Slot { n: y.n + k, ..y }); g.set_slot(a, if x.n - k == 0 { Slot {} } else { Slot { n: x.n - k, ..x } }) }
+            else if y.item == 0 { g.set_slot(b, Slot { n, ..x }); g.set_slot(a, if x.n - n == 0 { Slot {} } else { Slot { n: x.n - n, ..x } }) }
+            else if n == x.n { g.set_slot(b, x); g.set_slot(a, y) }
+            g.noise("tick", p, 0.5)
+        }
+        3 => { let x = g.slot_at(a); if x.item > 0 { let n = if b > 0 { std.num.min(b.to_u32(), x.n) } else { x.n }; let f = g.me.faced(); g.toss(x.item, n, x.dur, p.mad(UP, 1.3).mad(f, 1.2), f.mul(8.0).mad(UP, 3.0)); g.set_slot(a, if x.n == n { Slot {} } else { Slot { n: x.n - n, ..x } }) } }
+        4 => { return b2f(g.craft(a.to_u64(), std.num.max(1, b).to_u32())).to_i32() }
+        5 => { if a < 0 || a.to_u64() >= g.book.parts.len() { g.plan.on = false } else { g.plan = Plan { on: true, part: a.to_u32(), turn: g.plan.turn } } }
+        6 => g.plan.turn += a.to_f32() * PI / 180.0
+        7 => { if g.plan.remove { if g.look_at.kind == 3 { let i = g.look_at.id.to_u64(); g.unbuild(i, 1.0); g.settle(); g.noise("break", p, 0.8) } } else { return b2f(g.place()).to_i32() } }
+        8 => { g.plan.on = a > 0; g.plan.remove = a > 0 }
+        9 => {
+            let k = a.to_u64(); if k >= 48 { if a >= 100 && a < 109 { g.unwear((a - 100).to_u64()) }; return 1 }
+            let kind = g.book.things[g.bag[k].item.to_u64()].kind
+            if kind >= 1 && kind <= 3 && g.bag[k].item > 0 { let h2 = g.hot; g.hot = k; g.eat(); g.hot = h2 } else if kind == 15 { let h2 = g.hot; g.hot = k; let t = g.bag[k].item.to_u64(); g.use_thing(t); g.hot = h2 } else { g.wear(k) }
+        }
+        10 => g.revive()
+        11 => { return b2f(g.recruit(a.to_u64())).to_i32() }
+        12 => { if a >= 0 && a < 9 { g.folk[a.to_u64()].job = b.to_u32() } }
+        13 => g.open_quest(a.to_u64())
+        14 => {
+            // Step into one beacon and out of another.
+            let i = a.to_u64(); if i >= g.built.len() || !g.built[i].live || g.built[i].role != BEACON { return 0 }
+            let here = false; for q in g.built { if q.live && q.role == BEACON && q.p.dist(p) < 9.0 { here = true } }
+            if !here { g.toast("Stand by a beacon first"); return 0 }
+            let to = g.built[i].p.add(v(1.8, 1.0, 1.0)); g.me.p = to; g.me.vel = V3 {}; g.me.top = to.y; g.cam.at = to; g.noise("warp", to, 1.0); g.s.burst(to, 30, 0x80D0FF, 6.0, 0.12, 2.0, 0.0, 1.0)
+            for j in 0..g.bugs.len() { if g.bugs[j].tame && g.bugs[j].order == 0 { g.bugs[j].p = to.add(v(3.0, 1.0, 0.0)); g.bugs[j].fall = 0.05; if g.bugs[j].chain { g.bugs[j].lay_trail() } } }
+            return 1
+        }
+        15 => { let x = b.to_f32() / 100.0; match a { 1 => g.rules.hunger = x, 2 => g.rules.thirst = x, 3 => g.rules.hurt = x, 4 => g.rules.foe = fmax(0.1, x), 5 => g.rules.cold = x, 6 => g.rules.events = x, 7 => g.rules.wear = x, 8 => g.rules.peace = b > 0, 9 => g.rules.keep = b > 0, 10 => g.sky.length = fmax(120.0, b.to_f32()), _ => () } }
+        16 => {
+            // 0 story, 1 survival, 2 creative, 3 hardcore, 4 expedition, 5 boss trial, 6 settlement
+            g.rules.mode = a.to_u32()
+            if a == 2 { g.rules.free = true }; if a == 3 { g.rules.once = true; g.rules.hurt = 1.4; g.rules.foe = 1.25; g.rules.keep = false }
+            if a == 4 { g.expedition(c) }
+            if a == 5 { g.arm_trial() }
+            if a == 6 { g.rules.peace = true; g.rules.hurt = 0.4; for w in 0..9u64 { g.folk[w].met = 1; g.flag("trust$w") }; for (id, n) in [("plank", 40u32), ("stem", 40), ("fiber", 40), ("thread", 20), ("brickette", 20), ("leaf", 30)] { let item = g.book.find(id); let _ = g.give(item, n, 0.0) } }
+            g.show.hero = g.s.id("hero${b % 4}"); g.offer()
+        }
+        18 => { let cost = g.worth(a.to_u32()) * 2 * std.num.max(1, b).to_u32(); let coin = g.book.find("coin"); if g.stock(coin) < cost { g.toast("Not enough pennies"); return 0 }; g.pay(coin, cost); let _ = g.give(a.to_u32(), std.num.max(1, b).to_u32(), 0.0); g.noise("coin", p, 0.9); return 1 }
+        19 => { let x = g.slot_at(a); if x.item == 0 { return 0 }; let n = std.num.min(x.n, std.num.max(1, b).to_u32()); let pay = g.worth(x.item) * n / 2; if pay == 0 { g.toast("Sell a few more at once"); return 0 }; g.set_slot(a, if x.n == n { Slot {} } else { Slot { n: x.n - n, ..x } }); let coin = g.book.find("coin"); let _ = g.give(coin, pay, 0.0); g.noise("coin", p, 0.9); return 1 }
+        20 => g.ending(a > 0)
+        21 => { if g.rules.free || c == 77 { let q = p.mad(g.me.faced(), 6.0).mad(UP, 1.0); let k = g.new_bug(a.to_u64(), q); if b > 0 { k.tame = true; k.bond = 1.0; k.name = "Friend"; k.state = FOLLOW }; g.bugs.push(move k) } }
+        22 => { if g.rules.free || c == 77 { let _ = g.give(a.to_u32(), b.to_u32(), 0.0) } }
+        23 => { if g.rules.free || c == 77 { g.sky.hour = b.to_f32() / 100.0 } }
+        24 => { if g.rules.free { g.show.fly = !g.show.fly; return b2f(g.show.fly).to_i32() } }
+        26 => { let q = v(a.to_f32(), b.to_f32(), c.to_f32()); g.me.p = q; g.me.vel = V3 {}; g.me.state = WALK; g.me.top = q.y; g.cam.at = q.mad(UP, 1.8) }
+        27 => { g.show.chest = -1 }
+        28 => { let i = g.bug_by(a); if i >= 0 { if b == 9 { g.bugs[i.to_u64()].tame = false; g.bugs[i.to_u64()].bond = 0.0 } else { g.bugs[i.to_u64()].order = b.to_u32(); g.bugs[i.to_u64()].home = g.bugs[i.to_u64()].p } } }
+        29 => { g.show.rain_for = a.to_f32(); g.show.storm = b > 0; g.show.next_rain = 0.0 }
+        31 => {
+            // Send everything the chest already holds, or take everything it has.
+            if g.show.chest < 0 { return 0 }
+            let i = g.show.chest.to_u64()
+            for k in 8..48u64 { let s = g.bag[k]; if s.item == 0 { continue }; let has = false; for q in g.built[i].store { if q.item == s.item { has = true } }; if has || a == 2 { for j in 0..g.built[i].store.len() { if g.bag[k].item == 0 { break }; let q = g.built[i].store[j]; let most = g.book.things[s.item.to_u64()].stack; if q.item == s.item && q.n < most { let m = std.num.min(most - q.n, g.bag[k].n); g.built[i].store[j].n += m; g.bag[k].n -= m; if g.bag[k].n == 0 { g.bag[k] = Slot {} } } else if q.item == 0 { g.built[i].store[j] = g.bag[k]; g.bag[k] = Slot {} } } } }
+            g.noise("open", p, 0.6)
+        }
+        32 => { if g.show.chest < 0 { return 0 }; let i = g.show.chest.to_u64(); for j in 0..g.built[i].store.len() { let q = g.built[i].store[j]; if q.item > 0 { let left = g.give(q.item, q.n, q.dur); g.built[i].store[j] = if left == 0 { Slot {} } else { Slot { n: left, ..q } } } } }
+        33 => {
+            // Tidy the bag.
+            for i in 8..48u64 { for j in i + 1..48u64 { let x = g.bag[i]; let y = g.bag[j]; if y.item == 0 { continue }; let kx = if x.item == 0 { 9999 } else { g.book.things[x.item.to_u64()].kind * 400 + x.item }; let ky = g.book.things[y.item.to_u64()].kind * 400 + y.item; if x.item == y.item && x.n < g.book.things[x.item.to_u64()].stack { let m = std.num.min(y.n, g.book.things[x.item.to_u64()].stack - x.n); g.bag[i].n += m; g.bag[j].n -= m; if g.bag[j].n == 0 { g.bag[j] = Slot {} } } else if ky < kx { g.bag[i] = y; g.bag[j] = x } } }
+        }
+        34 => { let i = g.book.place(FOLK_AT[std.num.max(0, a % 9).to_u64()]); if i >= 0 { return i } }
+        35 => { g.show.month = a.to_u32() }
+        36 => return g.guests.len().to_i32()
+        37 => { for i in 0..g.guests.len() { if g.guests[i].id.to_i32() == a { g.guests[i].seen = 99.0 } } }
+        _ => ()
+    }
+    1
+}
+/// A fresh patch of the world, a random kit, and one thing to go and fetch.
+fn Game.expedition(mut g: Game, seed: i32) {
+    g.r = Rng { s: seed.to_u32() + 11 }
+    let land: Vec<u64> = []
+    for i in 0..g.book.places.len() { if g.book.places[i].gift.len() > 0 { land.push(i) } }
+    if land.len() < 3 { return }
+    let from = land[g.r.pick(land.len())]; let p = g.book.places[from].p.add(v(2.0, 1.0, 2.0)); g.me.p = p; g.me.bed = p; g.cam.at = p; g.me.top = p.y
+    let kit = ["axe2", "spear2", "bow", "sword2", "mace2", "launcher", "sling", "dagger3", "staff"]
+    for _ in 0..2u64 { let k = g.r.pick(9); let item = g.book.find(kit[k]); let _ = g.give(item, 1, 0.0) }
+    for (id, n) in [("arrow", 20u32), ("shot", 20), ("bandage", 6), ("dew", 6), ("jerky", 6), ("grapple", 1), ("glider", 1), ("torch", 1), ("glow", 10)] { let item = g.book.find(id); let _ = g.give(item, n, 0.0) }
+    let to = land[g.r.pick(land.len())]
+    for _ in 0..30u64 { let d = g.book.places[to].p.dist(p); if d > 160.0 && d < 520.0 { break }; to = land[g.r.pick(land.len())] }
+    g.flag("p_${g.book.places[to].id}"); g.tell("trek|${g.book.places[to].id}")
+    g.sky.hour = g.r.range(7.0, 18.0)
+}
+fn Game.arm_trial(mut g: Game) {
+    for (id, n) in [("sword4", 1u32), ("mace3", 1), ("bow2", 1), ("arrow_pin", 60), ("tonic", 8), ("feast", 4), ("p_tough", 3), ("p_strong", 3), ("bomb_fire", 12), ("shield3", 1), ("beetle_helm", 1), ("beetle_chest", 1), ("beetle_pads", 1), ("grapple2", 1), ("glider", 1)] { let item = g.book.find(id); let _ = g.give(item, n, 0.0) }
+    for i in 0..48u64 { let k = g.book.things[g.bag[i].item.to_u64()].kind; if g.bag[i].item > 0 && (k == 10 || k == 9 || k == 12 || k == 13) { g.wear(i) } }
+    g.rules.hunger = 0.0; g.rules.thirst = 0.0; g.me.level = 12; g.me.hp = 150.0; g.tale.wave_t = 6.0
+    let p = v(360.0, 2.0, -160.0); let _ = p
+    let q = v(380.0, 0.0, 370.0); q.y = g.w.land.height(q.x, q.z) + 0.2; g.me.p = q; g.me.bed = q; g.cam.at = q
 }

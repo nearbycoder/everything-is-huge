@@ -1,0 +1,215 @@
+/// One running game, and the small things every system leans on: events for the browser, buffs, damage and items.
+namespace huge
+
+/// What the player asked for this frame. Buttons are held states; `was` holds last frame's, so edges come free.
+@derive(Copy)
+pub struct Pad { mx: f32 = 0.0, my: f32 = 0.0, jump: bool = false, sprint: bool = false, crouch: bool = false, hit: bool = false, aim: bool = false, take: bool = false, hook: bool = false, dodge: bool = false, zoom: bool = false }
+
+/// How hard the world is. Each number scales something; zero turns it off.
+@derive(Copy)
+pub struct Rules { mode: u32 = 0, hunger: f32 = 1.0, thirst: f32 = 1.0, hurt: f32 = 1.0, foe: f32 = 1.0, cold: f32 = 1.0, events: f32 = 1.0, wear: f32 = 1.0, peace: bool = false, free: bool = false, once: bool = false, keep: bool = true }
+
+@derive(Copy)
+pub struct Slot { item: u32 = 0, n: u32 = 0, dur: f32 = 0.0 }
+@derive(Copy)
+pub struct Buff { kind: u32 = 0, left: f32 = 0.0 }
+
+/// Something lying about, waiting to be picked up.
+@derive(Copy)
+pub struct Drop { p: V3 = V3 {}, vel: V3 = V3 {}, item: u32 = 0, n: u32 = 1, dur: f32 = 0.0, age: f32 = 0.0, spin: f32 = 0.0, still: bool = false }
+/// A prop that has been hit but not broken.
+@derive(Copy)
+pub struct Dent { prop: u32, hp: f32, t: f32 = 0.0, dir: V3 = V3 {} }
+/// A prop that has been taken and will grow back.
+@derive(Copy)
+pub struct Gone { prop: u32, back: f32 }
+@derive(Copy)
+pub struct Wind { lo: V3, hi: V3, push: V3, on: bool = true }
+
+pub struct Game {
+    s: Scene = Scene {}
+    w: Solids = Solids {}
+    sky: Sky = Sky {}
+    book: Book = Book {}
+    r: Rng = Rng { s: 77 }
+    t: f32 = 0.0
+    /// Hours since the first morning.
+    clock: f32 = 8.0
+    blades: Vec<f32> = []
+    turf_far: f32 = 1.0
+    rules: Rules = Rules {}
+    pad: Pad = Pad {}
+    was: Pad = Pad {}
+    me: Player = Player {}
+    cam: Eye = Eye {}
+    bag: Vec<Slot> = []
+    hot: u64 = 0
+    worn: [Slot; 9] = [Slot {}, Slot {}, Slot {}, Slot {}, Slot {}, Slot {}, Slot {}, Slot {}, Slot {}]
+    buffs: Vec<Buff> = []
+    drops: Vec<Drop> = []
+    dents: Vec<Dent> = []
+    gone: Vec<Gone> = []
+    bugs: Vec<Bug> = []
+    shots: Vec<Shot> = []
+    built: Vec<Built> = []
+    folk: Vec<Folk> = []
+    guests: Vec<Guest> = []
+    winds: Vec<Wind> = []
+    /// Lines for the browser: `kind|...`, one per event.
+    news: str = ""
+    flags: Vec<str> = []
+    look_at: Aim = Aim {}
+    plan: Plan = Plan {}
+    town: Town = Town {}
+    tale: Tale = Tale {}
+    show: Show = Show {}
+    stat: Stats = Stats {}
+    sites: [i32; 512] = [-1; 512]
+    base_props: u32 = 0
+    ready: bool = false
+    /// While true, nothing falls down: several pieces are going up at once.
+    hold: bool = false
+    show_taken: bool = false
+    show_eye: f32 = 1.0
+}
+@derive(Copy)
+pub struct Stats { kills: u32 = 0, steps: f32 = 0.0, built: u32 = 0, made: u32 = 0, taken: u32 = 0, tamed: u32 = 0, falls: u32 = 0 }
+
+pub fn Game.tell(mut g: Game, line: str) { if g.news.len() < 6000 { g.news.push(line); g.news.push("\n") } }
+pub fn Game.toast(mut g: Game, line: str) { g.tell("toast|$line") }
+/// Dottie, the house's own voice.
+pub fn Game.dottie(mut g: Game, line: str) { g.tell("dottie|$line") }
+pub fn tenths(x: f32) -> i32 { std.f32.floor(x * 10.0 + 0.5).to_i32() }
+pub fn whole(x: f32) -> i32 { std.f32.floor(x + 0.5).to_i32() }
+/// A sound at a place. The browser pans and fades it.
+pub fn Game.noise(mut g: Game, name: str, p: V3, loud: f32) {
+    let d = p.dist(g.s.cam.p)
+    if d > 90.0 { return }
+    let away = p.sub(g.s.cam.p)
+    let k = loud / (1.0 + d * 0.07)
+    let pan = whole(away.dot(g.s.cam.r) / fmax(d, 2.0) * 100.0); let vol = whole(k * 100.0)
+    g.tell("sfx|$name|$vol|$pan")
+}
+
+pub fn Game.has_flag(g: Game, f: str) -> bool { for x in g.flags { if x == f { return true } }; false }
+pub fn Game.flag(mut g: Game, f: str) { if f.len() > 0 && !g.has_flag(f) { g.flags.push(f.clone()) } }
+
+pub fn Game.buff(g: Game, name: str) -> bool { let k = word(name).to_u32(); for b in g.buffs { if b.kind == k && b.left > 0.0 { return true } }; false }
+pub fn Game.add_buff(mut g: Game, kind: u32, secs: f32) {
+    for i in 0..g.buffs.len() { if g.buffs[i].kind == kind { g.buffs[i].left = fmax(g.buffs[i].left, secs); return } }
+    g.buffs.push(Buff { kind, left: secs })
+}
+/// Adds up one property over everything being worn.
+pub fn Game.wearing(g: Game, key: str) -> f32 {
+    let x: f32 = 0.0
+    for i in 0..9u64 { let k = g.worn[i]; if k.item > 0 { x += g.book.things[k.item.to_u64()].get(key) } }
+    x
+}
+
+// The bag ---------------------------------------------------------------------------------------------------------
+
+pub fn Game.count(g: Game, item: u32) -> u32 { let n: u32 = 0; for k in g.bag { if k.item == item { n += k.n } }; n }
+/// Puts things in the bag. Returns how many would not fit.
+pub fn Game.give(mut g: Game, item: u32, n: u32, dur: f32) -> u32 {
+    if item == 0 { return 0 }
+    let left = n
+    let i = item.to_u64()
+    let most = g.book.things[i].stack
+    for a in 0..g.bag.len() {
+        if left == 0 { break }
+        if g.bag[a].item == item && g.bag[a].n < most { let k = std.num.min(left, most - g.bag[a].n); g.bag[a].n += k; left -= k }
+    }
+    let full = if dur > 0.0 { dur } else { g.book.things[i].get("dur") }
+    for a in 0..g.bag.len() {
+        if left == 0 { break }
+        if g.bag[a].item == 0 { let k = std.num.min(left, most); g.bag[a] = Slot { item, n: k, dur: full }; left -= k }
+    }
+    if left < n { let got = n - left; g.tell("got|${g.book.things[i].id}|$got"); g.stat.taken += got }
+    left
+}
+pub fn Game.spend(mut g: Game, item: u32, n: u32) -> bool {
+    if g.rules.free { return true }
+    if g.count(item) < n { return false }
+    let left = n
+    for q in 0..g.bag.len() {
+        let a = g.bag.len() - 1 - q
+        if left == 0 { break }
+        if g.bag[a].item == item { let k = std.num.min(left, g.bag[a].n); g.bag[a].n -= k; left -= k; if g.bag[a].n == 0 { g.bag[a] = Slot {} } }
+    }
+    true
+}
+pub fn Game.toss(mut g: Game, item: u32, n: u32, dur: f32, p: V3, vel: V3) {
+    if item == 0 || n == 0 { return }
+    if g.drops.len() > 260 { g.drops.truncate(260) }
+    g.drops.push(Drop { p, vel, item, n, dur, spin: g.r.range(0.0, TAU) })
+}
+/// Scatters a list of heaps from a point, rolling for the uncertain ones.
+pub fn Game.spill(mut g: Game, heaps: Vec<Heap>, p: V3, more: f32) {
+    for h in heaps {
+        let lucky = h.chance * more
+        if h.chance < 1.0 && g.r.next() > lucky { continue }
+        let n = h.n
+        let piles = std.num.min(n, 3)
+        for i in 0..piles {
+            let part = n / piles + (if i < n % piles { 1 } else { 0 })
+            let d = v(g.r.range(-1.0, 1.0), 0.0, g.r.range(-1.0, 1.0))
+            g.toss(h.item, part, 0.0, p.mad(UP, 0.5), d.mul(3.0).add(v(0.0, g.r.range(4.0, 7.0), 0.0)))
+        }
+    }
+}
+pub fn Game.held(g: Game) -> u32 { if g.hot < g.bag.len() { g.bag[g.hot].item } else { 0 } }
+/// Wears out whatever is in hand; it breaks at nothing.
+pub fn Game.wear_out(mut g: Game, k: f32) {
+    let i = g.hot
+    if g.rules.wear <= 0.0 || g.rules.free || g.bag[i].item == 0 { return }
+    let full = g.book.things[g.bag[i].item.to_u64()].get("dur")
+    if full <= 0.0 { return }
+    g.bag[i].dur -= k * g.rules.wear
+    if g.bag[i].dur <= 0.0 { let name = g.book.things[g.bag[i].item.to_u64()].name.clone(); g.bag[i] = Slot {}; g.toast("$name broke"); let p = g.me.p; g.noise("break", p, 1.0) }
+}
+/// Pulls loose things in, lets them bounce, and picks them up.
+pub fn Game.tick_drops(mut g: Game, dt: f32) {
+    let i: u64 = 0
+    let pull: f32 = if g.wearing("magnet") > 0.0 { 6.5 } else { 2.6 }
+    let chest = g.me.p.mad(UP, 0.9)
+    while i < g.drops.len() {
+        let d = g.drops[i]
+        d.age += dt
+        let to = chest.sub(d.p); let far = to.len()
+        let gone = false
+        if d.age > 0.45 && far < pull && g.me.state != DEAD {
+            d.vel = d.vel.mix(to.mul(1.0 / fmax(far, 0.1)).mul(16.0), follow(9.0, dt)); d.still = false
+            if far < 0.75 {
+                let left = g.give(d.item, d.n, d.dur)
+                if left == 0 { gone = true; let p = d.p; g.noise("pick", p, 0.5) } else { d.n = left; d.age = -2.0; d.vel = to.mul(-3.0) }
+            }
+            d.p = d.p.mad(d.vel, dt)
+        } else if !d.still {
+            d.vel.y -= 30.0 * dt
+            d.p = d.p.mad(d.vel, dt)
+            let t = g.w.push_out(d.p, 0.16)
+            if t.hit {
+                d.p = t.p
+                let n = if t.grounded { t.floor } else { t.n }
+                let into = d.vel.dot(n)
+                if into < 0.0 { d.vel = d.vel.mad(n, -into * 1.35).mul(0.72) }
+                if t.grounded && d.vel.len() < 0.6 && t.owner < 0 { d.still = true }
+            }
+        }
+        if d.age > 420.0 || d.p.y < -90.0 { gone = true }
+        if gone { let l = g.drops.len() - 1; g.drops[i] = g.drops[l]; g.drops.truncate(l); continue }
+        g.drops[i] = d
+        i += 1
+    }
+}
+pub fn Game.draw_drops(mut g: Game) {
+    for i in 0..g.drops.len() {
+        let d = g.drops[i]
+        if d.p.dist(g.s.cam.p) > 70.0 { continue }
+        let k = g.book.things[d.item.to_u64()].mesh; let tint = g.book.things[d.item.to_u64()].tint; let mat = g.book.things[d.item.to_u64()].mat
+        let bob = 0.12 + 0.07 * sin(g.t * 2.4 + d.spin)
+        let big = 0.62 / fmax(g.s.meshes[k.to_u64()].r, 0.2)
+        let m = Mat.new(d.p.mad(UP, bob), Quat.yaw(g.t * 1.1 + d.spin), v(big, big, big))
+        g.s.add(Draw { mesh: k, m, tint, mat, glow: 0.10 })
+    }
+}

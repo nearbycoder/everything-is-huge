@@ -1,0 +1,308 @@
+# Everything that can be held.
+# id | name | kind | mesh | tint (808080 leaves the mesh as it is) | material override | stack | tier | properties | description
+stem | Grass Stem | mat | i_log | 808080 | - | 50 | 1 |  | Green, springy and everywhere. The lumber of the lawn.
+fiber | Plant Fibre | mat | i_fiber | 808080 | - | 50 | 1 |  | Strip it, twist it, tie things together with it.
+leaf | Leaf Piece | mat | i_leaf | 808080 | - | 50 | 1 |  | A roof, a bed, or half a boat.
+petal | Petal | mat | i_petal | B07898 | - | 50 | 1 |  | Soft, light and slightly perfumed.
+seed | Seed | mat | i_seed | 808080 | - | 50 | 1 |  | Plant it, grind it, or throw it at an ant.
+pollen | Pollen | mat | i_pollen | 808080 | - | 50 | 1 |  | Sticky golden food. Everything with six legs wants some.
+sap | Sap | mat | i_drop | A06818 | glass | 50 | 1 |  | Slow, sticky and strong once it sets.
+resin | Resin | mat | i_block | A05A10 | glass | 50 | 2 |  | Sap that has made up its mind.
+twig | Twig | mat | i_twig | 808080 | - | 50 | 1 |  | A log, if you are small enough. You are.
+bark | Bark Slab | mat | i_plank | 6A5038 | bark | 50 | 1 |  | Tough and corky. Good for soles and shields.
+pebble | Pebble | mat | i_pebble | 808080 | - | 50 | 1 |  | A boulder with ambitions.
+flint | Flint Shard | mat | i_flint | 606870 | - | 50 | 2 |  | Splits into edges that will shave a beetle.
+sand | Sand | mat | i_heap | A89068 | - | 50 | 1 |  | At this size, every grain is a gemstone.
+clay | Clay | mat | i_heap | 985838 | soil | 50 | 1 |  | Dig near water. Dries hard in the sun, harder in a fire.
+grit | Iron Grit | mat | i_heap | 505868 | metal | 50 | 2 |  | Magnetic black sand. Smelts into real metal.
+salt | Salt Crystal | mat | i_cube | 909498 | - | 50 | 1 |  | Preserves meat. Dissolves slugs.
+acorn | Acorn Shell | mat | i_shell | 808080 | - | 50 | 2 |  | Half a hut or a whole helmet.
+moss | Moss Tuft | mat | i_lint | 507828 | carpet | 50 | 1 |  | Holds ten times its weight in water.
+spore | Spores | mat | i_pollen | 8068A0 | - | 50 | 2 |  | Do not sneeze.
+fungus | Mushroom Flesh | mat | i_cap | A08870 | - | 50 | 1 |  | Firm, pale and faintly meaty.
+glowcap | Glowcap | mat | i_cap | 40A890 | glow | 50 | 3 |  | Shines by itself in the dark under the house.
+chitin | Chitin Plate | mat | i_plate | 5A4030 | - | 50 | 2 |  | Nature had armour first.
+hardshell | Hard Shell | mat | i_plate | 304850 | - | 50 | 3 |  | From things that do not like being hit.
+legbit | Bug Leg | mat | i_leg | 5A4030 | - | 50 | 1 |  | Still twitching. Try not to think about it.
+fang | Fang | mat | i_fang | B0A890 | - | 50 | 3 |  | Hollow, curved and unpleasant.
+stinger | Stinger | mat | i_sting | 706050 | - | 50 | 3 |  | The business end of a wasp.
+venom | Venom Gland | mat | i_gland | 60A030 | - | 50 | 3 |  | Handle with tweezers. You are the size of tweezers.
+acid | Acid Sac | mat | i_gland | B0A020 | - | 50 | 3 |  | What a bombardier beetle keeps for special occasions.
+silk | Silk | mat | i_spool | A0A4A8 | - | 50 | 2 |  | Stronger than steel and much harder to get.
+wing | Clear Wing | mat | i_wing | 90A0A8 | - | 50 | 2 |  | A window that flaps.
+scale | Wing Scales | mat | i_heap | A06090 | foil | 50 | 2 |  | Dust from a butterfly. It refuses to stop shimmering.
+wax | Beeswax | mat | i_block | B09040 | skin | 50 | 2 |  | Waterproofs, seals and burns clean.
+jelly | Royal Jelly | mat | i_drop | C0B070 | skin | 50 | 4 |  | Makes queens. Do not get ideas.
+slime | Snail Slime | mat | i_drop | 80A098 | glass | 50 | 1 |  | Slippery one way, sticky the other.
+eye | Compound Eye | mat | i_marble | 703020 | chitin | 50 | 3 |  | Eight hundred little lenses, all judging you.
+glow | Firefly Lantern | mat | i_core | A0C040 | glow | 50 | 2 |  | Cold light. It lasts for weeks.
+meat | Bug Meat | mat | i_meat | A07060 | - | 50 | 1 | food=8 hp=-4 | Tastes like shrimp, if shrimp lived in compost.
+egg | Insect Egg | mat | i_egg | 808080 | - | 50 | 1 |  | Somebody will come looking for this.
+thread | Thread | mat | i_spool | A03030 | - | 50 | 1 |  | Spun fibre. Rope, at your size.
+cloth | Woven Cloth | mat | i_sack | A89880 | - | 50 | 2 |  | Homespun, by someone two inches tall.
+felt | Felt | mat | i_block | 7888A8 | knit | 50 | 2 |  | Pressed lint. Warm as toast.
+lint | Lint | mat | i_lint | 808080 | - | 50 | 2 |  | Grey, soft, and it moves when you are not looking.
+leather | Grub Leather | mat | i_block | 80502C | skin | 50 | 2 |  | Supple. Do not ask which grub.
+rope | Rope | mat | i_wire | A08C60 | knit | 50 | 1 |  | Three strands of thread that agree with each other.
+glue | Glue | mat | i_bottle | B0B0A8 | - | 50 | 2 |  | Boiled sap and bones of beetle. Holds anything.
+plank | Splinter Plank | mat | i_plank | 808080 | - | 50 | 1 |  | Sawn from a matchstick or a very unlucky twig.
+brickette | Fired Brick | mat | i_block | A05030 | brick | 50 | 2 |  | Clay that has been through a lot.
+glass | Glass Shard | mat | i_shard | 808080 | - | 50 | 2 |  | Sharp, clear and older than the house.
+lens | Lens | mat | i_marble | 90A8B0 | glass | 50 | 3 |  | Starts fires. Finds clues.
+card | Cardboard | mat | i_card | 808080 | - | 50 | 1 |  | The noblest of materials. Warm, stiff and free.
+paper | Paper Scrap | mat | i_note | 808080 | - | 50 | 1 |  | A sheet the size of a bedspread.
+cork | Cork | mat | i_cork | 808080 | - | 50 | 1 |  | Floats. Insists on it.
+rubber | Rubber Band | mat | i_band | 808080 | - | 50 | 2 |  | Stored enthusiasm.
+sponge | Sponge Chunk | mat | i_sponge | 808080 | - | 50 | 2 |  | Soaks up water, blows and responsibility.
+foil | Foil | mat | i_foil | 808080 | - | 50 | 2 |  | Light, shiny and good at heat.
+tape | Tape | mat | i_tape | A09870 | - | 50 | 2 |  | The force that binds the universe.
+straw | Drinking Straw | mat | i_straw | 808080 | - | 50 | 2 |  | A pipe, a snorkel, a chimney.
+match | Matchstick | mat | i_match | 808080 | - | 50 | 2 |  | A log with a bad temper.
+matchbox | Matchbox | mat | i_matchbox | 808080 | - | 50 | 2 |  | A drawer, a bed, a shelter.
+button | Button | mat | i_button | 8C8070 | - | 50 | 2 |  | Four holes and endless uses.
+cap | Bottle Cap | mat | i_bottlecap | 808080 | - | 50 | 2 |  | Dish, wheel, shield, hat.
+clip | Paperclip | mat | i_clip | 808080 | - | 50 | 3 |  | Steel wire, pre-bent.
+needle | Sewing Needle | mat | i_needle | 808080 | - | 50 | 3 |  | A sword that has been waiting its whole life for you.
+pin | Map Pin | mat | i_pin | 808080 | - | 50 | 3 |  | Pointy end down.
+screw | Screw | mat | i_screw | 808080 | - | 50 | 3 |  | Righty tighty.
+nut | Hex Nut | mat | i_nut | 808080 | - | 50 | 3 |  | A very small anvil.
+spring | Spring | mat | i_spring | 808080 | - | 50 | 3 |  | Compress. Aim. Regret.
+gear | Gear | mat | i_gear | 808080 | - | 50 | 3 |  | From a watch that stopped at 3:07.
+steel | Steel Ingot | mat | i_block | 8890A0 | metal | 50 | 3 |  | Smelted from grit in a tea-light.
+brass | Brass Ingot | mat | i_block | B08030 | metal | 50 | 4 |  | Melted keys and buttons.
+coin | Penny | mat | i_coin | B06838 | - | 50 | 3 |  | The neighbourhood runs on these.
+wire | Copper Wire | mat | i_wire | A04028 | - | 50 | 4 |  | Carries power and arguments.
+battery | Battery Cell | mat | i_battery | 808080 | - | 50 | 4 |  | Warm to the touch.
+led | LED | mat | i_led | A0A060 | - | 50 | 4 |  | A streetlight.
+motor | Hobby Motor | mat | i_motor | 808080 | - | 50 | 4 |  | Hums when happy.
+chip | Microchip | mat | i_chip | 808080 | - | 50 | 5 |  | Dottie would like that back.
+magnet | Magnet | mat | i_magnet | 808080 | - | 50 | 4 |  | Attractive.
+plastic | Plastic Chunk | mat | i_block | 9098A0 | plastic | 50 | 3 |  | Will outlive everyone.
+toybrick | Toy Brick | mat | i_brick | A03028 | - | 50 | 2 |  | Terrible to step on. Wonderful to live in.
+soap | Soap Sliver | mat | i_block | A0B090 | skin | 50 | 1 |  | Squeaky.
+candlewax | Candle Stub | mat | i_block | B0A888 | skin | 50 | 2 |  | Smells of vanilla and dust.
+sugar | Sugar Cube | mat | i_cube | 808080 | - | 50 | 1 | food=10 | Trade goods, bait, and breakfast.
+crumb | Bread Crumb | mat | i_crumb | 808080 | - | 50 | 1 | food=12 | A loaf.
+feather | Feather | mat | i_feather | 909AA8 | - | 50 | 3 |  | Fell from something you never want to meet.
+marble | Marble | mat | i_marble | 808080 | - | 50 | 3 |  | A galaxy in a ball.
+crystal | Static Crystal | mat | i_shard | 6090D0 | glow | 50 | 5 |  | Grows in dryer ducts. Hums. Smells of socks.
+core | Shrink Core | mat | i_core | 60B0E0 | glow | 5 | 6 |  | A grain of whatever is inside the dryer.
+bauble | Christmas Bauble | mat | i_bauble | A03838 | - | 50 | 4 |  | Shatters into excellent mirrors.
+ash | Ash | mat | i_heap | 606060 | - | 50 | 1 |  | What is left of a good idea.
+compost | Compost | mat | i_heap | 584028 | soil | 50 | 1 |  | Plants adore it. You should wash your hands.
+dye | Berry Dye | mat | i_bottle | 802860 | - | 50 | 1 |  | Stains everything, for ever.
+nectar | Nectar | mat | i_drop | C08030 | glass | 50 | 1 | food=6 water=10 | A drink and a dessert.
+key_wind | Winding Key | relic | i_gear | B08030 | - | 1 | 5 |  | The Marshal needed winding. You need a motor.
+heart_silk | Silken Heart | relic | i_gland | 302838 | - | 1 | 5 |  | Black silk, still beating.
+horn_great | Great Horn | relic | i_leg | 703820 | - | 1 | 5 |  | The Bulldozer always charged with this first.
+crown_wax | Wax Crown | relic | i_block | C09030 | - | 1 | 5 |  | Vesper wore it better.
+remote_chip | Runaway Chip | relic | i_chip | C0A020 | - | 1 | 5 |  | It wanted to dig. That was all it wanted.
+lint_heart | Heart of Lint | relic | i_lint | 7070A0 | - | 1 | 5 |  | Every lost sock, remembered.
+note0 | House-sitter's Ad | relic | i_note | 808080 | - | 1 | 1 | note=1 | The ad that brought you here. "Quiet house. Weekly pay. Do NOT use the dryer."
+note1 | Coffee-ringed Note | relic | i_note | 808080 | - | 1 | 1 | note=1 | "Day 9. The dryer runs at night. Nobody loads it."
+note2 | Dottie's Manual, p. 41 | relic | i_note | 808080 | - | 1 | 1 | note=1 | "Your D.O.T.T.I.E. unit may form attachments. This is normal."
+note3 | Receipt | relic | i_note | 808080 | - | 1 | 1 | note=1 | One (1) dryer drum, second-hand. Paid in cash. Seller unknown.
+note4 | Blueprint Corner | relic | i_scroll | 808080 | - | 1 | 1 | note=1 | A drum. A coil. Handwriting that gets smaller as it goes.
+note5 | Polaroid | relic | i_note | 808080 | - | 1 | 1 | note=1 | Nine people on the front step. You know three of them now.
+note6 | Margin Note | relic | i_note | 808080 | - | 1 | 1 | note=1 | "It does not shrink things. It folds the space they are in."
+note7 | Last Page | relic | i_note | 808080 | - | 1 | 1 | note=1 | "If you are reading this, look behind the lint trap."
+dew | Dewdrop | drink | i_drop | 7098A8 | glass | 20 | 1 | water=25 | A whole glass of morning.
+clean | Boiled Water | drink | i_bottle | 6898B0 | - | 20 | 1 | water=45 | No wrigglers. Mostly.
+mush_roast | Roast Mushroom | food | i_cap | 805030 | - | 20 | 1 | food=22 | Smoky.
+meat_roast | Roast Bug | food | i_meat | 704028 | - | 20 | 1 | food=32 | The crunchy bits are the best bits.
+jerky | Bug Jerky | food | i_leg | 6A3020 | skin | 20 | 1 | food=26 stam=20 | Keeps for ever. So does the taste.
+berry | Strawberry Chunk | food | i_berry | B03028 | - | 20 | 1 | food=12 water=12 | Seeds the size of your fist.
+tomato | Tomato Slab | food | i_berry | C03018 | - | 20 | 1 | food=14 water=16 | 
+carrot | Carrot Coin | food | i_coin | C06818 | skin | 20 | 1 | food=16 | 
+greens | Cabbage Greens | food | i_leaf | 78A058 | - | 20 | 1 | food=10 water=6 | 
+pumpkin_c | Pumpkin Chunk | food | i_cheese | C06818 | skin | 20 | 1 | food=18 | 
+banana | Banana Slice | food | i_coin | C0A850 | skin | 20 | 1 | food=15 stam=15 | 
+apple | Apple Chunk | food | i_cheese | B0A878 | skin | 20 | 1 | food=12 water=8 | 
+cheese | Cheese Wedge | food | i_cheese | 808080 | - | 20 | 1 | food=24 | Guarded by mice in every culture.
+candy | Boiled Sweet | food | i_candy | B03060 | - | 20 | 1 | food=14 stam=40 buff=swift:40 | Rocket fuel in a wrapper.
+choc | Chocolate Chip | food | i_drop | 502C18 | skin | 20 | 1 | food=18 stam=20 | 
+cereal | Cereal Hoop | food | i_nut | B07828 | sponge | 20 | 1 | food=16 | A tyre you can eat.
+kibble | Cat Kibble | food | i_pebble | 805030 | sponge | 20 | 1 | food=20 hp=-2 | The cat will know.
+honey | Honey | food | i_bottle | C08010 | - | 20 | 2 | food=20 water=8 hp=20 | Never spoils. Never lasts.
+salad | Lawn Salad | food | i_bowl | 608838 | - | 20 | 1 | food=26 water=14 | 
+stew | Mushroom Stew | food | i_bowl | 806040 | - | 20 | 1 | food=44 water=20 buff=warm:180 | Sticks to the ribs.
+chili | Compost Chili | food | i_bowl | 903018 | - | 20 | 1 | food=50 buff=warm:300 | Contains beans. One bean.
+soup | Dew Broth | food | i_bowl | A09050 | - | 20 | 1 | food=22 water=42 hp=12 | 
+tsoup | Tomato Soup | food | i_bowl | B03818 | - | 20 | 1 | food=34 water=36 buff=warm:200 | 
+roastroot | Roast Carrot | food | i_coin | A05010 | skin | 20 | 1 | food=34 | 
+pie | Pumpkin Pie | food | i_cheese | A05818 | sponge | 20 | 2 | food=60 hp=15 buff=tough:180 | A slice of a slice.
+jam | Strawberry Jam | food | i_bottle | A01828 | - | 20 | 1 | food=26 stam=25 | 
+bread | Seed Bread | food | i_crumb | A07840 | - | 20 | 1 | food=40 | Dense. Structurally useful.
+toast | Honey Toast | food | i_crumb | B07820 | - | 20 | 2 | food=52 hp=20 stam=20 | 
+sandwich | Crumb Sandwich | food | i_card | B09058 | sponge | 20 | 2 | food=64 water=10 | You could live in it.
+kebab | Aphid Kebab | food | i_pick | 70A048 | - | 20 | 1 | food=38 stam=15 | Sweet, juicy, morally complicated.
+omelette | Egg Omelette | food | i_coin | C0A030 | skin | 20 | 1 | food=42 hp=10 | 
+sushi | Puddle Roll | food | i_nut | 305838 | skin | 20 | 2 | food=36 water=16 buff=breathe:120 | 
+fudge | Lint-free Fudge | food | i_block | 502C18 | skin | 20 | 2 | food=44 stam=40 buff=strong:120 | 
+trailmix | Trail Mix | food | i_seed | A07840 | - | 20 | 1 | food=28 stam=30 | 
+energybar | Energy Bar | food | i_plank | A06828 | sponge | 20 | 2 | food=36 stam=60 buff=swift:120 | 
+candyapple | Toffee Apple | food | i_berry | B02020 | - | 20 | 2 | food=48 stam=30 | 
+popcorn | Popped Seed | food | i_lint | B0A070 | sponge | 20 | 1 | food=20 | One kernel. Family size.
+cookie | Cookie Shard | food | i_cheese | A07038 | sponge | 20 | 1 | food=34 stam=20 | 
+pizza | Cheese Slice | food | i_cheese | B06828 | sponge | 20 | 3 | food=70 buff=tough:120 | 
+feast | House-sitter's Feast | food | i_bowl | A06830 | - | 20 | 4 | food=100 water=60 hp=50 buff=strong:300 | Everything, on everything.
+juice | Berry Juice | drink | i_bottle | A02838 | - | 20 | 1 | water=50 food=8 stam=15 | 
+tea | Clover Tea | drink | i_bottle | 708838 | - | 20 | 1 | water=48 buff=warm:240 | 
+mint | Iced Mint | drink | i_bottle | 60A890 | - | 20 | 1 | water=55 buff=cool:300 | 
+cola | Flat Cola | drink | i_bottle | 402018 | - | 20 | 1 | water=30 stam=60 buff=swift:90 | 
+mead | Honey Mead | drink | i_bottle | B07818 | - | 20 | 2 | water=30 hp=20 buff=tough:180 | 
+coffee | Coffee Drip | drink | i_bottle | 301808 | - | 20 | 3 | water=25 stam=100 buff=swift:240 | One drop. That is plenty.
+salve | Aloe Salve | potion | i_bottle | 70A060 | - | 10 | 2 | hp=35 | 
+tonic | Healing Tonic | potion | i_bottle | B03848 | - | 10 | 3 | hp=70 | 
+antidote | Antidote | potion | i_bottle | 90A030 | - | 10 | 2 | cure=1 hp=15 | 
+p_strong | Beetle Draught | potion | i_bottle | A04820 | - | 10 | 2 | buff=strong:240 | Hit harder.
+p_tough | Shell Tonic | potion | i_bottle | 506880 | - | 10 | 2 | buff=tough:240 | Hurt less.
+p_swift | Quicksilver Syrup | potion | i_bottle | 90A0B8 | - | 10 | 2 | buff=swift:240 | Run like something is behind you. It is.
+p_glow | Glow Drops | potion | i_bottle | 90C040 | - | 10 | 2 | buff=glow:420 | Become your own lantern.
+p_breath | Bubble Brew | potion | i_bottle | 50A0C0 | - | 10 | 2 | buff=breathe:300 | Breathe underwater.
+p_feather | Dandelion Fizz | potion | i_bottle | B0B090 | - | 10 | 2 | buff=feather:240 | Fall slowly, jump twice.
+p_warm | Ember Oil | potion | i_bottle | C05818 | - | 10 | 2 | buff=warm:600 | 
+p_cool | Frost Oil | potion | i_bottle | 5090C0 | - | 10 | 2 | buff=cool:600 | 
+p_calm | Pheromone Mist | potion | i_bottle | 9060A0 | - | 10 | 3 | buff=calm:180 | Insects forget they were angry.
+p_regen | Royal Elixir | potion | i_bottle | C0A030 | - | 10 | 4 | hp=40 buff=regen:120 | 
+bandage | Bandage | potion | i_bandage | 808080 | - | 20 | 1 | hp=22 | A strip of plaster the length of a bed.
+axe | Scavenged Axe | tool | t_axe | 808080 | - | 1 | 1 | chop=1 dmg=15 dur=130 speed=1.0 reach=2.4 | Fells stems, twigs and dandelions.
+axe2 | Flint Axe | tool | t_axe | 606C78 | - | 1 | 2 | chop=2 dmg=20 dur=200 speed=1.0 reach=2.4 | Fells stems, twigs and dandelions.
+axe3 | Needle-steel Axe | tool | t_axe | 98A4B0 | - | 1 | 3 | chop=3 dmg=25 dur=270 speed=1.0 reach=2.4 | Fells stems, twigs and dandelions.
+axe4 | Hornet Axe | tool | t_axe | B08820 | - | 1 | 4 | chop=4 dmg=30 dur=340 speed=1.0 reach=2.4 | Fells stems, twigs and dandelions.
+axe5 | Static Axe | tool | t_axe | 5898D8 | - | 1 | 5 | chop=5 dmg=35 dur=410 speed=1.0 reach=2.4 | Fells stems, twigs and dandelions.
+axe6 | Dryer-forged Axe | tool | t_axe | 70C8E8 | - | 1 | 6 | chop=6 dmg=40 dur=480 speed=1.0 reach=2.4 | Fells stems, twigs and dandelions.
+pick | Scavenged Pick | tool | t_pick | 808080 | - | 1 | 1 | mine=1 dmg=14 dur=130 speed=1.0 reach=2.4 | Breaks pebbles, clay and shells.
+pick2 | Flint Pick | tool | t_pick | 606C78 | - | 1 | 2 | mine=2 dmg=19 dur=200 speed=1.0 reach=2.4 | Breaks pebbles, clay and shells.
+pick3 | Needle-steel Pick | tool | t_pick | 98A4B0 | - | 1 | 3 | mine=3 dmg=24 dur=270 speed=1.0 reach=2.4 | Breaks pebbles, clay and shells.
+pick4 | Hornet Pick | tool | t_pick | B08820 | - | 1 | 4 | mine=4 dmg=29 dur=340 speed=1.0 reach=2.4 | Breaks pebbles, clay and shells.
+pick5 | Static Pick | tool | t_pick | 5898D8 | - | 1 | 5 | mine=5 dmg=34 dur=410 speed=1.0 reach=2.4 | Breaks pebbles, clay and shells.
+pick6 | Dryer-forged Pick | tool | t_pick | 70C8E8 | - | 1 | 6 | mine=6 dmg=39 dur=480 speed=1.0 reach=2.4 | Breaks pebbles, clay and shells.
+hammer | Scavenged Hammer | tool | t_hammer | 808080 | - | 1 | 1 | smash=1 dmg=18 dur=130 speed=0.8 reach=2.4 | Cracks acorns, sweets and heads.
+hammer2 | Flint Hammer | tool | t_hammer | 606C78 | - | 1 | 2 | smash=2 dmg=23 dur=200 speed=0.8 reach=2.4 | Cracks acorns, sweets and heads.
+hammer3 | Needle-steel Hammer | tool | t_hammer | 98A4B0 | - | 1 | 3 | smash=3 dmg=28 dur=270 speed=0.8 reach=2.4 | Cracks acorns, sweets and heads.
+hammer4 | Hornet Hammer | tool | t_hammer | B08820 | - | 1 | 4 | smash=4 dmg=33 dur=340 speed=0.8 reach=2.4 | Cracks acorns, sweets and heads.
+hammer5 | Static Hammer | tool | t_hammer | 5898D8 | - | 1 | 5 | smash=5 dmg=38 dur=410 speed=0.8 reach=2.4 | Cracks acorns, sweets and heads.
+hammer6 | Dryer-forged Hammer | tool | t_hammer | 70C8E8 | - | 1 | 6 | smash=6 dmg=43 dur=480 speed=0.8 reach=2.4 | Cracks acorns, sweets and heads.
+shovel | Scavenged Shovel | tool | t_shovel | 808080 | - | 1 | 1 | dig=1 dmg=13 dur=130 speed=1.0 reach=2.4 | Digs sand, soil and compost.
+shovel2 | Flint Shovel | tool | t_shovel | 606C78 | - | 1 | 2 | dig=2 dmg=18 dur=200 speed=1.0 reach=2.4 | Digs sand, soil and compost.
+shovel3 | Needle-steel Shovel | tool | t_shovel | 98A4B0 | - | 1 | 3 | dig=3 dmg=23 dur=270 speed=1.0 reach=2.4 | Digs sand, soil and compost.
+shovel4 | Hornet Shovel | tool | t_shovel | B08820 | - | 1 | 4 | dig=4 dmg=28 dur=340 speed=1.0 reach=2.4 | Digs sand, soil and compost.
+shovel5 | Static Shovel | tool | t_shovel | 5898D8 | - | 1 | 5 | dig=5 dmg=33 dur=410 speed=1.0 reach=2.4 | Digs sand, soil and compost.
+shovel6 | Dryer-forged Shovel | tool | t_shovel | 70C8E8 | - | 1 | 6 | dig=6 dmg=38 dur=480 speed=1.0 reach=2.4 | Digs sand, soil and compost.
+spear | Toothpick Spear | weapon | t_spear | 808080 | - | 1 | 1 | dmg=11 dur=140 speed=1.1 reach=3.6 style=poke | Keeps teeth at a distance.
+spear2 | Flint-tipped Spear | weapon | t_spear | 606C78 | - | 1 | 2 | dmg=16 dur=200 speed=1.1 reach=3.6 style=poke | Keeps teeth at a distance.
+spear3 | Needle Spear | weapon | t_spear | 98A4B0 | - | 1 | 3 | dmg=20 dur=260 speed=1.1 reach=3.6 style=poke | Keeps teeth at a distance.
+spear4 | Stinger Spear | weapon | t_spear | B08820 | - | 1 | 4 | dmg=25 dur=320 speed=1.1 reach=3.6 style=poke poison=1 | Keeps teeth at a distance.
+spear5 | Static Spear | weapon | t_spear | 5898D8 | - | 1 | 5 | dmg=29 dur=380 speed=1.1 reach=3.6 style=poke shock=1 | Keeps teeth at a distance.
+spear6 | Dryer-forged Spear | weapon | t_spear | 70C8E8 | - | 1 | 6 | dmg=34 dur=440 speed=1.1 reach=3.6 style=poke shock=1 leech=1 | Keeps teeth at a distance.
+sword | Splinter Sword | weapon | t_needle | 808080 | - | 1 | 1 | dmg=14 dur=140 speed=1.25 reach=2.8 style=slash | Fast, clean, dramatic.
+sword2 | Glass Sword | weapon | t_needle | 606C78 | - | 1 | 2 | dmg=20 dur=200 speed=1.25 reach=2.8 style=slash | Fast, clean, dramatic.
+sword3 | Needle Sword | weapon | t_needle | 98A4B0 | - | 1 | 3 | dmg=26 dur=260 speed=1.25 reach=2.8 style=slash | Fast, clean, dramatic.
+sword4 | Mantis Sword | weapon | t_needle | B08820 | - | 1 | 4 | dmg=32 dur=320 speed=1.25 reach=2.8 style=slash | Fast, clean, dramatic.
+sword5 | Static Sword | weapon | t_needle | 5898D8 | - | 1 | 5 | dmg=38 dur=380 speed=1.25 reach=2.8 style=slash shock=1 | Fast, clean, dramatic.
+sword6 | Dryer-forged Sword | weapon | t_needle | 70C8E8 | - | 1 | 6 | dmg=43 dur=440 speed=1.25 reach=2.8 style=slash shock=1 leech=1 | Fast, clean, dramatic.
+dagger | Thorn Dagger | weapon | t_dagger | 808080 | - | 1 | 1 | dmg=9 dur=140 speed=1.8 reach=2.1 style=stab | Quick. Rewards bad manners.
+dagger2 | Flint Dagger | weapon | t_dagger | 606C78 | - | 1 | 2 | dmg=13 dur=200 speed=1.8 reach=2.1 style=stab | Quick. Rewards bad manners.
+dagger3 | Fang Dagger | weapon | t_dagger | 98A4B0 | - | 1 | 3 | dmg=17 dur=260 speed=1.8 reach=2.1 style=stab | Quick. Rewards bad manners.
+dagger4 | Venom Dagger | weapon | t_dagger | B08820 | - | 1 | 4 | dmg=20 dur=320 speed=1.8 reach=2.1 style=stab poison=1 | Quick. Rewards bad manners.
+dagger5 | Static Dagger | weapon | t_dagger | 5898D8 | - | 1 | 5 | dmg=24 dur=380 speed=1.8 reach=2.1 style=stab shock=1 | Quick. Rewards bad manners.
+dagger6 | Dryer-forged Dagger | weapon | t_dagger | 70C8E8 | - | 1 | 6 | dmg=28 dur=440 speed=1.8 reach=2.1 style=stab shock=1 leech=1 | Quick. Rewards bad manners.
+club | Burr Club | weapon | t_club | 808080 | - | 1 | 1 | dmg=18 dur=140 speed=0.75 reach=2.6 style=smash | Staggers most things.
+club2 | Knotted Club | weapon | t_club | 606C78 | - | 1 | 2 | dmg=26 dur=200 speed=0.75 reach=2.6 style=smash | Staggers most things.
+club3 | Studded Club | weapon | t_club | 98A4B0 | - | 1 | 3 | dmg=33 dur=260 speed=0.75 reach=2.6 style=smash | Staggers most things.
+club4 | Horned Club | weapon | t_club | B08820 | - | 1 | 4 | dmg=41 dur=320 speed=0.75 reach=2.6 style=smash | Staggers most things.
+club5 | Static Club | weapon | t_club | 5898D8 | - | 1 | 5 | dmg=48 dur=380 speed=0.75 reach=2.6 style=smash shock=1 | Staggers most things.
+club6 | Dryer-forged Club | weapon | t_club | 70C8E8 | - | 1 | 6 | dmg=56 dur=440 speed=0.75 reach=2.6 style=smash shock=1 leech=1 | Staggers most things.
+mace | Pebble Mace | weapon | t_mace | 808080 | - | 1 | 1 | dmg=22 dur=140 speed=0.65 reach=2.6 style=smash | Staggers everything.
+mace2 | Acorn Mace | weapon | t_mace | 606C78 | - | 1 | 2 | dmg=31 dur=200 speed=0.65 reach=2.6 style=smash | Staggers everything.
+mace3 | Hex-nut Mace | weapon | t_mace | 98A4B0 | - | 1 | 3 | dmg=40 dur=260 speed=0.65 reach=2.6 style=smash | Staggers everything.
+mace4 | Brass Mace | weapon | t_mace | B08820 | - | 1 | 4 | dmg=50 dur=320 speed=0.65 reach=2.6 style=smash | Staggers everything.
+mace5 | Static Mace | weapon | t_mace | 5898D8 | - | 1 | 5 | dmg=59 dur=380 speed=0.65 reach=2.6 style=smash shock=1 | Staggers everything.
+mace6 | Dryer-forged Mace | weapon | t_mace | 70C8E8 | - | 1 | 6 | dmg=68 dur=440 speed=0.65 reach=2.6 style=smash shock=1 leech=1 | Staggers everything.
+sling | Forked Slingshot | ranged | t_sling | 808080 | - | 1 | 1 | dmg=12 dur=180 speed=1.0 ammo=shot | Pebbles, delivered.
+bow | Bent-twig Bow | ranged | t_bow | 808080 | - | 1 | 1 | dmg=16 dur=180 speed=0.9 ammo=arrow | Whisper of a string, thud of a thorn.
+bow2 | Silk Bow | ranged | t_bow | A0A4B0 | - | 1 | 3 | dmg=30 dur=300 speed=1.0 ammo=arrow | Spider silk never frays.
+bow3 | Feather Bow | ranged | t_bow | 90B0D0 | - | 1 | 4 | dmg=44 dur=360 speed=1.1 ammo=arrow | 
+launcher | Rubber-band Launcher | ranged | t_launcher | 808080 | - | 1 | 2 | dmg=34 dur=240 speed=0.55 ammo=shot | Office supplies, weaponised.
+launcher2 | Double-band Launcher | ranged | t_launcher | 90A0B0 | - | 1 | 4 | dmg=58 dur=360 speed=0.6 ammo=shot | 
+launcher3 | Coil Launcher | ranged | t_launcher | 50A0E0 | - | 1 | 5 | dmg=84 dur=420 speed=0.8 ammo=bolt | Magnets doing magnet things.
+staff | Glow Staff | ranged | t_staff | 90B040 | - | 1 | 3 | dmg=24 dur=300 speed=0.9 ammo=glow | Throws light. Hot light.
+staff2 | Static Staff | ranged | t_staff | 4090E0 | - | 1 | 5 | dmg=48 dur=420 speed=1.0 ammo=crystal | 
+net | Bug Net | net | t_net | 808080 | - | 1 | 2 | dmg=2 dur=240 speed=0.8 | Catches small things alive.
+shot | Pebble Shot | ammo | i_pebble | 808080 | - | 100 | 1 | ammo=shot dmg=0 | 
+shot_seed | Seed Shot | ammo | i_seed | 808080 | - | 100 | 1 | ammo=shot dmg=2 | 
+shot_steel | Ball Bearing | ammo | i_marble | 8890A0 | - | 100 | 3 | ammo=shot dmg=16 | 
+shot_spice | Spore Shot | ammo | i_pollen | 8068A0 | - | 100 | 2 | ammo=shot dmg=4 poison=1 | 
+arrow | Thorn Arrow | ammo | t_arrow | 808080 | - | 100 | 1 | ammo=arrow dmg=0 | 
+arrow_flint | Flint Arrow | ammo | t_arrow | 708090 | - | 100 | 2 | ammo=arrow dmg=8 | 
+arrow_pin | Pin Arrow | ammo | t_arrow | B04040 | - | 100 | 3 | ammo=arrow dmg=18 | 
+arrow_venom | Venom Arrow | ammo | t_arrow | 60A030 | - | 100 | 3 | ammo=arrow dmg=10 poison=1 | 
+arrow_fire | Match Arrow | ammo | t_arrow | C05020 | - | 100 | 3 | ammo=arrow dmg=14 fire=1 | 
+bolt | Screw Bolt | ammo | i_screw | 808080 | - | 100 | 4 | ammo=bolt dmg=0 | 
+bolt_shock | Shock Bolt | ammo | i_screw | 50A0E0 | - | 100 | 5 | ammo=bolt dmg=24 shock=1 | 
+bomb | Spore Bomb | bomb | t_bomb | 8068A0 | - | 20 | 2 | dmg=40 poison=1 | 
+bomb_fire | Match-head Bomb | bomb | t_bomb | C04020 | - | 20 | 3 | dmg=65 fire=1 | 
+bomb_sugar | Sticky Bomb | bomb | t_bomb | B09040 | - | 20 | 2 | dmg=15 slow=1 | 
+bomb_static | Static Bomb | bomb | t_bomb | 5090E0 | - | 20 | 5 | dmg=110 shock=1 | 
+bait | Sugar Bait | bomb | t_bomb | C0B090 | - | 20 | 1 | dmg=0 bait=1 | 
+shield | Bottle-cap Shield | shield | t_shield | 808080 | - | 1 | 2 | block=35 dur=260 | Right-click to raise. Time it well and things bounce off.
+shield0 | Bark Shield | shield | t_shield2 | 685038 | - | 1 | 1 | block=20 dur=180 | Right-click to raise. Time it well and things bounce off.
+shield2 | Shell Shield | shield | t_shield2 | 405060 | - | 1 | 3 | block=50 dur=340 | Right-click to raise. Time it well and things bounce off.
+shield3 | Penny Shield | shield | t_shield | B07040 | - | 1 | 4 | block=65 dur=420 | Right-click to raise. Time it well and things bounce off.
+shield4 | Static Shield | shield | t_shield | 50A0E0 | - | 1 | 5 | block=80 dur=500 | Right-click to raise. Time it well and things bounce off.
+leaf_helm | Leaf Helm | armor | w_helm0 | 70A040 | - | 1 | 1 | slot=helm armor=2 dur=190 cool=1 | Cool, quiet, biodegradable.
+leaf_chest | Leaf Vest | armor | w_chest1 | 70A040 | - | 1 | 1 | slot=chest armor=3 dur=190 cool=1 | Cool, quiet, biodegradable.
+leaf_pads | Leaf Pads | armor | w_pads | 70A040 | - | 1 | 1 | slot=pads armor=2 dur=190 cool=1 | Cool, quiet, biodegradable.
+acorn_helm | Acorn Helm | armor | w_helm0 | 808080 | - | 1 | 2 | slot=helm armor=4 dur=280 | Sturdy, if a little nutty.
+acorn_chest | Acorn Vest | armor | w_chest1 | 808080 | - | 1 | 2 | slot=chest armor=6 dur=280 | Sturdy, if a little nutty.
+acorn_pads | Acorn Pads | armor | w_pads | 808080 | - | 1 | 2 | slot=pads armor=3 dur=280 | Sturdy, if a little nutty.
+felt_helm | Felt Helm | armor | w_helm1 | 8090B0 | - | 1 | 2 | slot=helm armor=2 dur=280 warm=1 | Against the cold of the attic.
+felt_chest | Felt Vest | armor | w_chest1 | 8090B0 | - | 1 | 2 | slot=chest armor=4 dur=280 warm=1 | Against the cold of the attic.
+felt_pads | Felt Pads | armor | w_pads | 8090B0 | - | 1 | 2 | slot=pads armor=2 dur=280 warm=1 | Against the cold of the attic.
+button_helm | Button Helm | armor | w_helm1 | 808080 | - | 1 | 3 | slot=helm armor=5 dur=370 | Clatters heroically.
+button_chest | Button Vest | armor | w_chest0 | 808080 | - | 1 | 3 | slot=chest armor=9 dur=370 | Clatters heroically.
+button_pads | Button Pads | armor | w_pads | 808080 | - | 1 | 3 | slot=pads armor=4 dur=370 | Clatters heroically.
+beetle_helm | Beetle Helm | armor | w_helm2 | 405868 | - | 1 | 3 | slot=helm armor=7 dur=370 | With horns, obviously.
+beetle_chest | Beetle Vest | armor | w_chest1 | 405868 | - | 1 | 3 | slot=chest armor=12 dur=370 | With horns, obviously.
+beetle_pads | Beetle Pads | armor | w_pads | 405868 | - | 1 | 3 | slot=pads armor=6 dur=370 | With horns, obviously.
+spider_helm | Weaver Helm | armor | w_helm2 | 403840 | - | 1 | 3 | slot=helm armor=5 dur=370 climb=1 | You stick to walls a little better.
+spider_chest | Weaver Vest | armor | w_chest1 | 403840 | - | 1 | 3 | slot=chest armor=8 dur=370 climb=1 | You stick to walls a little better.
+spider_pads | Weaver Pads | armor | w_pads | 403840 | - | 1 | 3 | slot=pads armor=4 dur=370 climb=1 | You stick to walls a little better.
+hornet_helm | Hornet Helm | armor | w_helm2 | C09020 | - | 1 | 4 | slot=helm armor=9 dur=460 strong=1 | Black, yellow and a warning.
+hornet_chest | Hornet Vest | armor | w_chest1 | C09020 | - | 1 | 4 | slot=chest armor=15 dur=460 strong=1 | Black, yellow and a warning.
+hornet_pads | Hornet Pads | armor | w_pads | C09020 | - | 1 | 4 | slot=pads armor=8 dur=460 strong=1 | Black, yellow and a warning.
+safety_helm | Safety Helm | armor | w_helm3 | C0A018 | - | 1 | 4 | slot=helm armor=8 dur=460 light=1 | High visibility. Low expectations.
+safety_chest | Safety Vest | armor | w_chest0 | C0A018 | - | 1 | 4 | slot=chest armor=14 dur=460 light=1 | High visibility. Low expectations.
+safety_pads | Safety Pads | armor | w_pads | C0A018 | - | 1 | 4 | slot=pads armor=7 dur=460 light=1 | High visibility. Low expectations.
+sponge_helm | Diver Helm | armor | w_helm1 | A09030 | - | 1 | 3 | slot=helm armor=4 dur=370 breath=1 | Bubbles pleasingly.
+sponge_chest | Diver Vest | armor | w_chest1 | A09030 | - | 1 | 3 | slot=chest armor=7 dur=370 breath=1 | Bubbles pleasingly.
+sponge_pads | Diver Pads | armor | w_pads | A09030 | - | 1 | 3 | slot=pads armor=4 dur=370 breath=1 | Bubbles pleasingly.
+static_helm | Static Helm | armor | w_helm3 | 50A0E0 | - | 1 | 5 | slot=helm armor=12 dur=550 shock=1 | Your hair will never lie flat again.
+static_chest | Static Vest | armor | w_chest0 | 50A0E0 | - | 1 | 5 | slot=chest armor=20 dur=550 shock=1 | Your hair will never lie flat again.
+static_pads | Static Pads | armor | w_pads | 50A0E0 | - | 1 | 5 | slot=pads armor=10 dur=550 shock=1 | Your hair will never lie flat again.
+torch | Match Torch | light | t_torch | 808080 | - | 1 | 1 | light=14 dur=240 warm=1 | Holds back the dark, for four minutes.
+twigtorch | Twig Torch | light | t_torch | 706050 | - | 1 | 1 | light=10 dur=120 warm=1 | 
+lantern | Firefly Lantern | light | t_lantern | 808080 | - | 1 | 2 | light=20 dur=1200 | A pet star.
+headlamp | LED Lamp | light | t_lantern | 90B0D0 | - | 1 | 4 | light=30 dur=3000 | 
+petalglider | Petal Glider | glider | t_petalglider | C080A0 | - | 1 | 1 | glide=0.8 dur=200 | Six petals and a prayer. Hold jump in the air.
+glider | Foil Glider | glider | t_glider | 808080 | - | 1 | 2 | glide=1.0 dur=400 | Kitchen foil and matchwood.
+glider2 | Wing Glider | glider | t_glider | 90B0A0 | - | 1 | 4 | glide=1.3 dur=800 | Real wings, second owner.
+grapple | Paperclip Grapple | grapple | t_grapple | 808080 | - | 1 | 2 | range=26 dur=300 | Hook, line, and no sinker.
+grapple2 | Silk Grapple | grapple | t_grapple | B0B8C8 | - | 1 | 4 | range=40 dur=700 | Reaches gutters.
+snorkel | Straw Snorkel | charm | i_straw | 808080 | - | 1 | 2 | breath=1 | Breathe with a straw. Do not tell the turtles.
+boots_stick | Slime Soles | charm | i_block | 80A098 | - | 1 | 2 | climb=1 | Climb longer.
+boots_spring | Spring Heels | charm | i_spring | 808080 | - | 1 | 3 | jump=1 | Boing.
+charm_clover | Lucky Clover | charm | i_leaf | 40A040 | - | 1 | 2 | luck=1 | Finds the good stuff.
+charm_eye | Watcher's Eye | charm | i_marble | A03020 | - | 1 | 3 | sense=1 | Shows danger through leaves.
+charm_magnet | Pocket Magnet | charm | i_magnet | 808080 | - | 1 | 4 | magnet=1 | Loose things come to you.
+charm_heart | Sugar Heart | charm | i_candy | C03060 | - | 1 | 3 | life=25 | 
+charm_lung | Bellows | charm | i_gland | 80A0B0 | - | 1 | 3 | lung=30 | More stamina.
+spyglass | Spyglass | charm | i_straw | B08840 | - | 1 | 3 | zoom=1 | Hold the zoom key.
+compass | Needle Compass | charm | i_coin | B0A060 | - | 1 | 2 | map=1 | A needle on a leaf in a drop. Shows secrets nearby.
+whistle | Grass Whistle | use | i_log | 90B060 | - | 1 | 1 | whistle=1 | Calls your creatures.
+saddle | Felt Saddle | use | i_block | A04030 | knit | 1 | 2 | saddle=1 | Strap it to a friend.
+wrench | Wrench | tool | t_wrench | 808080 | - | 1 | 3 | wrench=1 dmg=16 dur=500 speed=1 reach=2.4 | Repairs what you built. Persuades what you did not.
+bedroll | Leaf Bedroll | use | i_leaf | 708040 | - | 1 | 1 | bed=1 | Sleep anywhere, once.
+flare | Flare | bomb | i_match | C04040 | - | 20 | 3 | dmg=5 light=30 | 
+clover4 | Four-leaf Clover | mat | i_leaf | 308030 | - | 20 | 2 |  | One in five thousand. You counted.

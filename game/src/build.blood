@@ -1,0 +1,621 @@
+/// Building. Every piece has joints; a new piece lines one of its own up with one already there. Weight travels down
+/// through joints to the ground, and a piece with nothing under it falls. Some pieces also do something: grow, smelt,
+/// carry, shoot, light up, or turn wind into electricity.
+namespace huge
+
+pub const MINE: i32 = 1000000
+// Shapes, as numbered in WORDS.
+const FOUNDATION: u32 = 22
+const DOOR: u32 = 28
+const LADDER: u32 = 37
+const BRIDGE: u32 = 38
+// Roles.
+const STORE: u32 = 51
+const BED: u32 = 52
+const WATER: u32 = 53
+const PLANT: u32 = 54
+const HIVE: u32 = 55
+const NEST: u32 = 56
+const MAKE: u32 = 57
+const DRILL: u32 = 58
+const BELT: u32 = 59
+const HOPPER: u32 = 60
+const FAN: u32 = 61
+const DOCK: u32 = 62
+const CRANK: u32 = 63
+const WINDY: u32 = 64
+const SOLAR: u32 = 65
+const BATTERY: u32 = 66
+const POST: u32 = 67
+const LAMP: u32 = 68
+const TURRET: u32 = 69
+const SPIKES: u32 = 70
+const BELL: u32 = 71
+const SPRING: u32 = 72
+const LIFT: u32 = 73
+const ZIPPER: u32 = 74
+const BEACON: u32 = 75
+const STALL: u32 = 76
+const RIDER: u32 = 77
+const RESEARCH: u32 = 78
+
+pub struct Built {
+    live: bool = false
+    part: u32 = 0
+    p: V3 = V3 {}
+    yaw: f32 = 0.0
+    mid: V3 = V3 {}
+    r: f32 = 1.0
+    prop: u32 = 0
+    hp: f32 = 100.0
+    full: f32 = 100.0
+    shape: u32 = 0
+    role: u32 = 0
+    ground: bool = false
+    sup: f32 = 1.0
+    links: Vec<u32> = []
+    store: Vec<Slot> = []
+    t: f32 = 0.0
+    on: bool = false
+    open: bool = false
+    warm: f32 = 0.0
+    light: f32 = 0.0
+    power: f32 = 0.0
+    rate: f32 = 1.0
+    charge: f32 = 0.0
+    crop: [u32; 3] = [0, 0, 0]
+    grow: [f32; 3] = [0.0, 0.0, 0.0]
+    wet: f32 = 0.0
+    aim: f32 = 0.0
+    link: i32 = -1
+    q: Quat = Quat {}
+    vel: V3 = V3 {}
+    spin: f32 = 0.0
+}
+/// The piece being placed.
+@derive(Copy)
+pub struct Plan { on: bool = false, part: u32 = 0, turn: f32 = 0.0, p: V3 = V3 {}, yaw: f32 = 0.0, ok: bool = false, weak: bool = false, snap: bool = false, sup: f32 = 1.0, remove: bool = false, why: u32 = 0 }
+@derive(Copy)
+struct Joint { p: V3 = V3 {}, yaw: f32 = 0.0, kind: u32 = 0 }
+
+/// Fills `out` with a shape's joints. Kinds: 0 an edge, 1 a post, 2 a hinge, 3 the side of a roof.
+fn joints(shape: u32, mut out: [Joint]) -> u64 {
+    let q = PI * 0.5
+    let n: u64 = 0
+    match shape {
+        22 | 23 => {
+            let y: f32 = if shape == 22 { 1.0 } else { 0.0 }
+            put_joint(mut out, mut n, 0.0, y, -2.0, 0.0, 0); put_joint(mut out, mut n, 0.0, y, 2.0, 0.0, 0); put_joint(mut out, mut n, 2.0, y, 0.0, q, 0); put_joint(mut out, mut n, -2.0, y, 0.0, q, 0)
+            for i in 0..4u64 { put_joint(mut out, mut n, if i % 2 == 0 { -2.0 } else { 2.0 }, y, if i < 2 { -2.0 } else { 2.0 }, 0.0, 1) }
+        }
+        24 | 25 | 26 | 27 => { let y: f32 = if shape == 25 { 1.5 } else { 3.0 }; put_joint(mut out, mut n, 0.0, 0.0, 0.0, 0.0, 0); put_joint(mut out, mut n, 0.0, y, 0.0, 0.0, 0); put_joint(mut out, mut n, -2.0, 0.0, 0.0, 0.0, 1); put_joint(mut out, mut n, 2.0, 0.0, 0.0, 0.0, 1); put_joint(mut out, mut n, -2.0, y, 0.0, 0.0, 1); put_joint(mut out, mut n, 2.0, y, 0.0, 0.0, 1); if shape == 27 { put_joint(mut out, mut n, -0.75, 0.0, 0.0, 0.0, 2) } }
+        28 => put_joint(mut out, mut n, 0.0, 0.0, 0.0, 0.0, 2)
+        29 => { put_joint(mut out, mut n, 0.0, 0.0, 2.0, 0.0, 0); put_joint(mut out, mut n, 0.0, 2.0, -2.0, 0.0, 0); put_joint(mut out, mut n, -2.0, 1.0, 0.0, 0.0, 3); put_joint(mut out, mut n, 2.0, 1.0, 0.0, 0.0, 3) }
+        30 => put_joint(mut out, mut n, 0.0, 0.0, 0.0, 0.0, 0)
+        31 | 32 => { put_joint(mut out, mut n, 0.0, 0.0, 2.0, 0.0, 0); put_joint(mut out, mut n, 0.0, 3.0, -2.0, 0.0, 0) }
+        33 => { put_joint(mut out, mut n, 0.0, 0.0, 0.0, 0.0, 1); put_joint(mut out, mut n, 0.0, 3.0, 0.0, 0.0, 1) }
+        34 => { put_joint(mut out, mut n, 0.0, 0.0, -2.0, 0.0, 1); put_joint(mut out, mut n, 0.0, 0.0, 2.0, 0.0, 1) }
+        35 | 36 => { put_joint(mut out, mut n, 0.0, 0.0, 0.0, 0.0, 0); put_joint(mut out, mut n, -2.0, 0.0, 0.0, 0.0, 1); put_joint(mut out, mut n, 2.0, 0.0, 0.0, 0.0, 1) }
+        37 => { put_joint(mut out, mut n, 0.0, 0.0, 0.0, 0.0, 0); put_joint(mut out, mut n, 0.0, 3.0, 0.0, 0.0, 0) }
+        38 => { put_joint(mut out, mut n, 0.0, 0.0, -4.0, 0.0, 0); put_joint(mut out, mut n, 0.0, 0.0, 4.0, 0.0, 0) }
+        _ => ()
+    }
+    n
+}
+fn put_joint(mut out: [Joint], mut n: u64, x: f32, y: f32, z: f32, yaw: f32, kind: u32) { out[n] = Joint { p: v(x, y, z), yaw, kind }; n += 1 }
+fn Joint.placed(j: Joint, p: V3, yaw: f32) -> Joint { Joint { p: p.add(Quat.yaw(yaw).rot(j.p)), yaw: j.yaw + yaw, kind: j.kind } }
+
+/// Works out where the held piece would go.
+pub fn Game.draft(mut g: Game) {
+    if !g.plan.on { return }
+    let part = g.plan.part.to_u64()
+    let shape = g.book.parts[part].get("shape").to_u32()
+    let c = g.s.cam
+    let from = c.p.mad(c.f, g.cam.far * 0.9)
+    let (t, h) = g.w.ray(from, c.f, 13.0, 0.05, SEE_THROUGH)
+    let aim = from.mad(c.f, fmin(t, 9.5))
+    let hit = h.d < 50.0
+    if g.plan.remove { return }
+    let yaw = std.f32.floor(g.cam.yaw / (PI * 0.5) + 0.5) * PI * 0.5 + g.plan.turn
+    if shape == 0 { yaw = g.cam.yaw + PI + g.plan.turn }
+    let p = aim
+    let snap = false; let best: f32 = 3.4
+    let mine: [Joint; 10] = [Joint {}; 10]; let theirs: [Joint; 10] = [Joint {}; 10]
+    if shape > 0 {
+        let n = joints(shape, mut mine)
+        for i in 0..g.built.len() {
+            if !g.built[i].live || g.built[i].shape == 0 || g.built[i].p.dist(aim) > 9.0 { continue }
+            let m = joints(g.built[i].shape, mut theirs)
+            for a in 0..m {
+                let j = theirs[a].placed(g.built[i].p, g.built[i].yaw)
+                if j.p.dist(aim) > 3.6 { continue }
+                for b in 0..n {
+                    if mine[b].kind != j.kind { continue }
+                    for f in 0..(if j.kind == 0 || j.kind == 3 { 2u64 } else { 1u64 }) {
+                        let y = if j.kind == 1 { yaw } else { j.yaw - mine[b].yaw + f.to_f32() * PI }
+                        let q = j.p.sub(Quat.yaw(y).rot(mine[b].p))
+                        let off = turn_to(0.0, y - yaw, 1.0)
+                        // Prefer the way the player has turned it, then whatever is nearest the crosshair.
+                        let mid = q.add(if shape >= 24 && shape <= 27 { v(0.0, 1.5, 0.0) } else { V3 {} })
+                        let k = mid.dist(aim) + absf(off) * 0.9
+                        if k >= best || g.taken(shape, q, y) { continue }
+                        best = k; p = q; snap = true; g.plan.yaw = y
+                    }
+                }
+            }
+        }
+    }
+    if !snap { g.plan.yaw = yaw }
+    g.plan.snap = snap; g.plan.p = p
+    let role = g.book.parts[part].get("role").to_u32()
+    // Reasons to refuse: 1 out of reach, 2 in the way, 3 nothing holding it up, 4 needs water.
+    let why: u32 = 0
+    if !snap && !hit { why = 1 }
+    if p.dist(g.me.p) > 15.0 { why = 1 }
+    if shape == 0 && why == 0 {
+        if h.n.y < 0.6 { why = 3 }
+        let r = g.s.meshes[g.book.parts[part].mesh.to_u64()].r * 0.5
+        for b in g.built { if b.live && b.shape == 0 && b.p.dist(p) < (r + b.r * 0.5) * 0.8 { why = 2 } }
+        if g.book.parts[part].get("float") > 0.0 { let sea = g.water_at(p.mad(UP, 1.0)); if sea > -900.0 { p.y = sea + 0.2; why = 0; g.plan.p = p } }
+    }
+    let grounded = g.rests(shape, p, g.plan.yaw)
+    let sup: f32 = if grounded { 1.0 } else { 0.0 }
+    if shape > 0 && why == 0 {
+        if !snap && g.taken(shape, p, g.plan.yaw) { why = 2 }
+        if !grounded { for i in 0..g.built.len() { if g.built[i].live && g.built[i].shape > 0 && g.built[i].p.dist(p) < 10.0 && linked(shape, p, g.plan.yaw, g.built[i].shape, g.built[i].p, g.built[i].yaw) { sup = fmax(sup, g.built[i].sup - g.strain(part, p, g.built[i].p)) } } }
+        if sup <= 0.02 { why = 3 }
+    }
+    if g.me.p.dist(p) < 0.1 { why = 2 }
+    g.plan.sup = sup; g.plan.weak = sup < 0.35; g.plan.why = why; g.plan.ok = why == 0
+    let _ = role
+}
+/// How much steadiness is lost from one piece to the next: little going up, more going out sideways.
+fn Game.strain(g: Game, part: u64, p: V3, q: V3) -> f32 {
+    let tier = g.book.parts[part].get("tier")
+    let up = p.y - q.y
+    (if up > 1.0 { 0.07 } else if p.away(q) > 0.5 { 0.24 } else { 0.10 }) * (1.25 - 0.15 * tier)
+}
+fn Game.taken(g: Game, shape: u32, p: V3, yaw: f32) -> bool {
+    for b in g.built {
+        if !b.live || b.shape == 0 || b.p.dist(p) > 0.35 { continue }
+        if b.shape == shape { if shape != 29 || absf(turn_to(0.0, b.yaw - yaw, 1.0)) < 0.3 { return true } }
+        let wall = shape >= 24 && shape <= 27
+        if wall && b.shape >= 24 && b.shape <= 27 && absf(sin(b.yaw - yaw)) < 0.3 { return true }
+    }
+    false
+}
+fn linked(sa: u32, pa: V3, ya: f32, sb: u32, pb: V3, yb: f32) -> bool {
+    let a: [Joint; 10] = [Joint {}; 10]; let b: [Joint; 10] = [Joint {}; 10]
+    let n = joints(sa, mut a); let m = joints(sb, mut b)
+    for i in 0..n { let j = a[i].placed(pa, ya); for k in 0..m { if j.p.dist(b[k].placed(pb, yb).p) < 0.45 { return true } } }
+    false
+}
+/// Does a piece stand on the world itself?
+fn Game.rests(g: Game, shape: u32, p: V3, yaw: f32) -> bool {
+    if shape == FOUNDATION { let (t, h) = g.w.ray(p.mad(UP, 1.2), v(0.0, -1.0, 0.0), 4.4, 0.1, 0); return t < 4.4 && h.owner < MINE }
+    let a: [Joint; 10] = [Joint {}; 10]
+    let n = joints(shape, mut a)
+    if n == 0 { return true }
+    for i in 0..n { let j = a[i].placed(p, yaw); let t = g.w.near(j.p.mad(UP, 0.25), 0.8); if t.d < 0.62 && t.owner < MINE { return true } }
+    false
+}
+pub fn Game.near_station(g: Game, station: u32) -> bool {
+    if station == 0 || g.word_is(station, "hand") { return true }
+    for b in g.built { if b.live && b.p.dist(g.me.p) < 11.0 && g.book.parts[b.part.to_u64()].get("station").to_u32() == station { return true } }
+    for t in g.town.stations { if t.kind == station && t.p.dist(g.me.p) < 12.0 { return true } }
+    false
+}
+fn Game.word_is(g: Game, k: u32, w: str) -> bool { WORDS[k.to_u64()] == w }
+
+pub fn Game.place(mut g: Game) -> bool {
+    if !g.plan.on || !g.plan.ok { let p = g.me.p; g.noise("miss", p, 0.5); return false }
+    let k = g.plan.part.to_u64()
+    if !g.rules.free {
+        for c in g.book.parts[k].cost { if g.stock(c.item) < c.n { let name = g.book.things[c.item.to_u64()].name.clone(); g.toast("Not enough: $name"); return false } }
+        let cost = g.book.parts[k].cost.clone()
+        for c in cost { g.pay(c.item, c.n) }
+    }
+    let i = g.raise(k, g.plan.p, g.plan.yaw)
+    let p = g.built[i].mid
+    g.noise("build", p, 0.9); g.puff(g.plan.p, 8, 0.4); g.stat.built += 1; g.me.xp += 1.0
+    let id = g.book.parts[k].id.clone(); g.goal("build", id, 1)
+    let group = g.book.parts[k].group.clone(); g.goal("build", group, 1)
+    if g.built[i].role == ZIPPER { g.join_zip(i) }
+    if g.built[i].role == RIDER || g.built[i].role == BED { g.plan.on = false }
+    true
+}
+/// Puts a finished piece into the world.
+pub fn Game.raise(mut g: Game, k: u64, p: V3, yaw: f32) -> u64 {
+    let b = Built { live: true, part: k.to_u32(), p, yaw }
+    b.shape = g.book.parts[k].get("shape").to_u32(); b.role = g.book.parts[k].get("role").to_u32()
+    b.full = fmax(20.0, g.book.parts[k].get("hp")); b.hp = b.full
+    b.warm = g.book.parts[k].get("warm"); b.light = g.book.parts[k].get("light"); b.power = g.book.parts[k].get("power"); b.rate = fmax(0.1, g.book.parts[k].get("rate"))
+    let slots = g.book.parts[k].get("slots").to_u64()
+    for _ in 0..slots { b.store.push(Slot {}) }
+    let size = g.book.parts[k].get("size"); if size <= 0.0 { size = 1.0 }
+    let mesh = g.book.parts[k].mesh
+    b.r = g.s.meshes[mesh.to_u64()].r * size
+    b.mid = p.add(Quat.yaw(yaw).rot(g.s.meshes[mesh.to_u64()].c.mul(size)))
+    b.q = Quat.yaw(yaw)
+    let i: u64 = g.built.len()
+    for a in 0..g.built.len() { if !g.built[a].live { i = a; break } }
+    let tag: u32 = if b.role == SPIKES { HARMFUL } else if b.role == SPRING { BOUNCY } else { 0 }
+    let glow: f32 = 0.0
+    let glass = false
+    if b.role != RIDER { b.prop = g.s.put(mut g.w, Prop { mesh, q: b.q, size: v(size, size, size), tint: g.book.parts[k].tint, glow, glass }, p, true, tag, MINE + i.to_i32()) }
+    b.ground = b.shape == 0 || g.rests_clear(b.shape, p, yaw)
+    if b.shape > 0 { for a in 0..g.built.len() { if g.built[a].live && g.built[a].shape > 0 && a != i && g.built[a].p.dist(p) < 10.0 && linked(b.shape, p, yaw, g.built[a].shape, g.built[a].p, g.built[a].yaw) { b.links.push(a.to_u32()); g.built[a].links.push(i.to_u32()) } } }
+    if i == g.built.len() { g.built.push(move b) } else { g.built[i] = move b }
+    g.settle()
+    i
+}
+fn Game.rests_clear(g: Game, shape: u32, p: V3, yaw: f32) -> bool {
+    // By the time a piece is up it is its own nearest neighbour, so ask only the ground and the world's own shapes.
+    if shape == FOUNDATION { return true }
+    let a: [Joint; 10] = [Joint {}; 10]
+    let n = joints(shape, mut a)
+    for i in 0..n {
+        let q = a[i].placed(p, yaw).p.mad(UP, 0.25)
+        if g.w.land.touch(q).0 < 0.62 { return true }
+        for id in g.w.cells[g.w.cell(q.x, q.z)] { let k = g.w.all[id.to_u64()]; if k.owner < MINE && near_box(k, q, 0.62) && k.touch(q).0 < 0.62 { return true } }
+    }
+    false
+}
+/// Passes steadiness along the joints, and drops whatever is left hanging.
+pub fn Game.settle(mut g: Game) {
+    if g.hold { return }
+    for i in 0..g.built.len() { g.built[i].sup = if g.built[i].ground { 1.0 } else { 0.0 } }
+    for _ in 0..24u64 {
+        let moved = false
+        for i in 0..g.built.len() {
+            if !g.built[i].live || g.built[i].ground || g.built[i].shape == 0 { continue }
+            let best = g.built[i].sup
+            for l in g.built[i].links { let a = l.to_u64(); if g.built[a].live { best = fmax(best, g.built[a].sup - g.strain(g.built[i].part.to_u64(), g.built[i].p, g.built[a].p)) } }
+            if best > g.built[i].sup + 0.001 { g.built[i].sup = best; moved = true }
+        }
+        if !moved { break }
+    }
+    for i in 0..g.built.len() { if g.built[i].live && g.built[i].shape > 0 && g.built[i].sup <= 0.0 { let p = g.built[i].mid; g.unbuild(i, 0.5); g.noise("crash", p, 0.8) } }
+}
+/// Takes a piece down and returns some of what it cost.
+pub fn Game.unbuild(mut g: Game, i: u64, share: f32) {
+    if !g.built[i].live { return }
+    let k = g.built[i].part.to_u64(); let p = g.built[i].mid
+    g.built[i].live = false
+    if g.built[i].role != RIDER { let prop = g.built[i].prop; g.s.take(mut g.w, prop) }
+    for a in 0..g.built.len() { let n = g.built[a].links.len(); for l in 0..n { if g.built[a].links[l].to_u64() == i { g.built[a].links[l] = g.built[a].links[n - 1]; g.built[a].links.truncate(n - 1); break } } }
+    g.built[i].links.clear()
+    let kept = g.built[i].store.clone()
+    for s in kept { if s.item > 0 { g.toss(s.item, s.n, s.dur, p, v(g.r.range(-3.0, 3.0), 5.0, g.r.range(-3.0, 3.0))) } }
+    g.built[i].store.clear()
+    let cost = g.book.parts[k].cost.clone()
+    if !g.rules.free { for c in cost { let n = (c.n.to_f32() * share + 0.35).to_u32(); if n > 0 { g.toss(c.item, n, 0.0, p, v(g.r.range(-2.0, 2.0), 5.0, g.r.range(-2.0, 2.0))) } } }
+    g.s.burst(p, 16, 0xA09070, 6.0, 0.2, 1.0, 16.0, 0.9); g.puff(p, 6, 0.8)
+    if g.me.ride_car == i.to_i32() { g.dismount() }
+}
+pub fn Game.harm_built(mut g: Game, i: u64, dmg: f32) {
+    if !g.built[i].live { return }
+    g.built[i].hp -= dmg
+    let p = g.built[i].mid
+    g.noise("chop", p, 0.7); g.s.burst(p, 5, 0xA09070, 5.0, 0.15, 1.0, 16.0, 0.6)
+    if g.built[i].hp <= 0.0 { g.unbuild(i, 0.2); g.noise("crash", p, 1.0); g.settle() }
+}
+/// Is something built close to here?
+pub fn Game.blocked(g: Game, p: V3, r: f32) -> bool { for b in g.built { if b.live && b.p.dist(p) < r + b.r { return true } }; false }
+
+// Stores ----------------------------------------------------------------------------------------------------------
+
+/// How many of a thing are in the bag and in chests close by.
+pub fn Game.stock(g: Game, item: u32) -> u32 {
+    let n = g.count(item)
+    for b in g.built { if b.live && b.store.len() > 0 && b.p.dist(g.me.p) < 16.0 { for s in b.store { if s.item == item { n += s.n } } } }
+    n
+}
+pub fn Game.pay(mut g: Game, item: u32, n: u32) {
+    let have = std.num.min(n, g.count(item)); let left = n - have
+    let _ = g.spend(item, have)
+    for i in 0..g.built.len() {
+        if left == 0 || !g.built[i].live || g.built[i].p.dist(g.me.p) >= 16.0 { continue }
+        for a in 0..g.built[i].store.len() { if left > 0 && g.built[i].store[a].item == item { let k = std.num.min(left, g.built[i].store[a].n); g.built[i].store[a].n -= k; left -= k; if g.built[i].store[a].n == 0 { g.built[i].store[a] = Slot {} } } }
+    }
+}
+/// Puts something into the nearest store with room.
+pub fn Game.stow(mut g: Game, p: V3, far: f32, item: u32, n: u32) -> bool {
+    let most = g.book.things[item.to_u64()].stack
+    for i in 0..g.built.len() {
+        if !g.built[i].live || g.built[i].store.len() == 0 || g.built[i].p.dist(p) > far { continue }
+        for a in 0..g.built[i].store.len() { let s = g.built[i].store[a]; if s.item == item && s.n + n <= most { g.built[i].store[a].n += n; return true } }
+        for a in 0..g.built[i].store.len() { if g.built[i].store[a].item == 0 { g.built[i].store[a] = Slot { item, n, dur: g.book.things[item.to_u64()].get("dur") }; return true } }
+    }
+    false
+}
+
+/// Makes `times` of a recipe if everything is to hand.
+pub fn Game.craft(mut g: Game, r: u64, times: u32) -> bool {
+    if r >= g.book.recipes.len() { return false }
+    let st = g.book.recipes[r].station
+    if !g.near_station(st) && !g.rules.free { g.toast("You need to be at the right workbench"); return false }
+    let done = false
+    for _ in 0..times {
+        if !g.rules.free { let short = false; for c in g.book.recipes[r].needs { if g.stock(c.item) < c.n { short = true } }; if short { break } }
+        let needs = g.book.recipes[r].needs.clone()
+        if !g.rules.free { for c in needs { g.pay(c.item, c.n) } }
+        let out = g.book.recipes[r].out; let n = g.book.recipes[r].n
+        let left = g.give(out, n, 0.0)
+        if left > 0 { let p = g.me.p; g.toss(out, left, 0.0, p.mad(UP, 1.2), UP.mul(4.0)) }
+        g.stat.made += 1; g.me.xp += 0.6 + g.book.things[out.to_u64()].tier.to_f32() * 0.6
+        let id = g.book.things[out.to_u64()].id.clone(); g.goal("craft", id, n)
+        done = true
+    }
+    let p = g.me.p; g.noise(if done { "craft" } else { "miss" }, p, 0.9)
+    done
+}
+
+// Machines --------------------------------------------------------------------------------------------------------
+
+fn Game.tick_power(mut g: Game) {
+    // Anything electrical within reach of anything else shares one circuit.
+    let seen = fill<bool>(g.built.len(), false)
+    for i in 0..g.built.len() {
+        if seen[i] || !g.built[i].live || !g.electric(i) { continue }
+        let group: Vec<u64> = [i]; seen[i] = true
+        let a: u64 = 0
+        while a < group.len() {
+            let c = group[a]; a += 1
+            let reach: f32 = if g.built[c].role == POST { 24.0 } else { 11.0 }
+            for j in 0..g.built.len() { if !seen[j] && g.built[j].live && g.electric(j) && g.built[j].p.dist(g.built[c].p) < fmax(reach, if g.built[j].role == POST { 24.0 } else { 11.0 }) { seen[j] = true; group.push(j) } }
+        }
+        let make: f32 = 0.0; let use_: f32 = 0.0; let room: f32 = 0.0; let held: f32 = 0.0
+        for c in group {
+            let b = g.built[c].power
+            match g.built[c].role {
+                64 => make += b * g.sky.wind * 0.8
+                65 => make += b * g.sky.day_light() * (1.0 - g.sky.cloud * 0.6)
+                63 => make += g.built[c].charge * 6.0
+                66 => { room += 60.0; held += g.built[c].charge }
+                _ => { if b < 0.0 { use_ -= b } }
+            }
+        }
+        let net = make - use_
+        let ok = net >= 0.0 || held + net * 0.5 > 0.0
+        if room > 0.0 { let next = clampf(held + net * 0.5, 0.0, room) / room; for c in group { if g.built[c].role == BATTERY { g.built[c].charge = next * 60.0 } } }
+        for c in group { if g.built[c].power < 0.0 { g.built[c].on = ok && use_ > 0.0 } else { g.built[c].on = true } }
+    }
+}
+fn Game.electric(g: Game, i: u64) -> bool { let r = g.built[i].role; g.built[i].power != 0.0 || r == POST || r == CRANK || r == BATTERY }
+
+pub fn Game.tick_built(mut g: Game, dt: f32) {
+    g.show.power -= dt
+    if g.show.power <= 0.0 { g.show.power = 0.5; g.tick_power() }
+    let hours = dt * 24.0 / g.sky.length
+    for i in 0..g.built.len() {
+        if !g.built[i].live { continue }
+        let role = g.built[i].role
+        if role == 0 { continue }
+        let p = g.built[i].p; let up = p.mad(UP, 1.6)
+        g.built[i].t += dt
+        match role {
+            53 => { // Water gathers in store-less catchers and is taken by hand.
+                let rate = g.built[i].rate * (if g.sky.rain > 0.1 { 6.0 } else if g.sky.hour > 4.0 && g.sky.hour < 9.0 { 2.0 } else { 0.6 })
+                g.built[i].charge = fmin(12.0, g.built[i].charge + hours * rate)
+            }
+            54 => {
+                if g.sky.rain > 0.1 && zone_of(p) < 9 { g.built[i].wet = 1.0 }
+                for w in 0..g.built.len() { if g.built[w].live && g.built[w].role == WATER && g.built[w].p.dist(p) < 10.0 && g.built[w].charge > 0.5 && g.built[i].wet < 0.3 { g.built[w].charge -= 0.5; g.built[i].wet = 1.0 } }
+                g.built[i].wet = fmax(0.0, g.built[i].wet - hours / 14.0)
+                let pace: f32 = if g.built[i].wet > 0.0 { 1.0 } else { 0.25 }
+                for c in 0..3u64 { if g.built[i].crop[c] > 0 { g.built[i].grow[c] = fmin(1.0, g.built[i].grow[c] + hours / 12.0 * pace) } }
+            }
+            55 | 57 | 58 => {
+                let ok = role != DRILL || g.built[i].on
+                if ok { g.built[i].charge += dt * g.built[i].rate / 14.0 }
+                if g.built[i].charge >= 1.0 {
+                    g.built[i].charge = 0.0
+                    let what = if role == HIVE { if g.r.next() < 0.6 { "honey" } else { "wax" } } else if role == MAKE { "sap" } else { g.under(p) }
+                    let item = g.book.find(what)
+                    if !g.stow(p, 5.5, item, 1) { g.toss(item, 1, 0.0, up, g.built[i].q.rot(v(0.0, 3.0, 3.4))) }
+                    if role == DRILL { g.noise("mine", p, 0.35) }
+                }
+            }
+            59 => {
+                // Belts carry whatever lies on them.
+                let q = g.built[i].q.conj(); let run = g.built[i].q.rot(v(0.0, 0.0, -5.0))
+                for d in 0..g.drops.len() { let l = q.rot(g.drops[d].p.sub(p)); if absf(l.x) < 0.85 && absf(l.z) < 2.2 && l.y > 0.2 && l.y < 1.4 { g.drops[d].p = g.drops[d].p.mad(run, dt); g.drops[d].still = false; g.drops[d].age = fmin(g.drops[d].age, 30.0) } }
+            }
+            60 => {
+                for d in 0..g.drops.len() { if g.drops[d].age > 0.6 && g.drops[d].age < 9000.0 && g.drops[d].p.dist(p.mad(UP, 0.8)) < 2.2 { let item = g.drops[d].item; let n = g.drops[d].n; if g.stow(p, 0.5, item, n) || g.stow(p, 6.0, item, n) { g.drops[d].age = 9999.0; g.noise("pick", p, 0.3) } } }
+                // And pass it on to a chest next door.
+                if g.built[i].t > 0.8 { g.built[i].t = 0.0; for a in 0..g.built[i].store.len() { let s = g.built[i].store[a]; if s.item > 0 { g.built[i].store[a] = Slot {}; if !g.stow_past(i, p, s) { g.built[i].store[a] = s }; break } } }
+            }
+            61 => {
+                if g.built[i].on {
+                    let f = g.built[i].q.rot(v(0.0, 0.0, -1.0)); let to = g.me.p.mad(UP, 0.8).sub(p.mad(UP, 1.4)); let along = to.dot(f)
+                    if along > 0.0 && along < 18.0 && to.mad(f, -along).len() < 2.6 { g.me.vel = g.me.vel.mad(f, dt * 60.0 * (1.0 - along / 20.0)) }
+                    for b in 0..g.bugs.len() { let q = g.bugs[b].p.sub(p.mad(UP, 1.0)); let a = q.dot(f); if a > 0.0 && a < 14.0 && q.mad(f, -a).len() < 2.6 && !g.bugs[b].tame { g.bugs[b].p = g.bugs[b].p.mad(f, dt * 6.0) } }
+                    if g.r.next() < dt * 12.0 { let q = p.mad(UP, g.r.range(0.6, 2.2)); g.s.mote(Mote { p: q, vel: f.mul(14.0), size: 0.05, life: 0.8, c: rgba(0xFFFFFF, 0.25), kind: 3.0, streak: 0.05 }) }
+                }
+            }
+            62 => if g.built[i].on && g.built[i].t > 16.0 { g.built[i].t = 0.0; g.fetch(p) }
+            63 => g.built[i].charge = fmax(0.0, g.built[i].charge - dt / 60.0)
+            69 => {
+                if g.built[i].on {
+                    let head = p.mad(UP, 1.3); let best: i32 = -1; let far: f32 = 22.0
+                    for b in 0..g.bugs.len() { if g.bugs[b].id == 0 || g.bugs[b].tame || g.bugs[b].state == DYING { continue }; let t = g.book.species[g.bugs[b].kind.to_u64()].temper; if t < 3 && g.bugs[b].foe != 0 { continue }; let d = g.bugs[b].p.dist(head); if d < far { far = d; best = b.to_i32() } }
+                    if best >= 0 {
+                        let q = g.bugs[best.to_u64()].p.mad(UP, 0.3); let to = q.sub(head)
+                        g.built[i].aim = turn_to(g.built[i].aim, std.f32.atan2(-to.x, -to.z), follow(8.0, dt))
+                        if g.built[i].t > 1.1 && g.w.ray(head.mad(to.norm(), 1.2), to.norm(), fmax(0.1, far - 2.0), 0.05, 0).0 > far - 2.5 {
+                            g.built[i].t = 0.0
+                            let part = g.built[i].part.to_u64(); let dmg = g.book.parts[part].get("dmg"); let shock = g.book.parts[part].get("shock") > 0.0
+                            g.shots.push(Shot { p: head.mad(to.norm(), 1.2), vel: lob(head, q, 38.0, 5.0), dmg, look: if shock { 2 } else { 3 }, item: g.book.find("shot"), fall: 5.0, shock }); g.noise(if shock { "zap" } else { "shoot" }, p, 0.7)
+                        }
+                    } else { g.built[i].aim += dt * 0.5 }
+                }
+            }
+            70 => { if g.built[i].t > 0.7 { for b in 0..g.bugs.len() { if g.bugs[b].id != 0 && !g.bugs[b].tame && g.bugs[b].p.dist(p.mad(UP, 0.5)) < 2.0 + g.bugs[b].size * 0.4 && g.bugs[b].state != DYING { g.built[i].t = 0.0; let _ = g.harm(b, 16.0, p, 5.0, false); g.built[i].hp -= 2.0 } }; if g.built[i].hp <= 0.0 { g.unbuild(i, 0.0) } } }
+            71 => { if g.built[i].t > 6.0 { for b in 0..g.bugs.len() { if g.bugs[b].id != 0 && !g.bugs[b].tame && g.bugs[b].p.dist(p) < 30.0 && g.book.species[g.bugs[b].kind.to_u64()].temper == 3 { g.built[i].t = 0.0; g.noise("bell", p, 1.0); break } } } }
+            73 => {
+                // The platform rises under whoever stands on it.
+                let on = g.me.p.away(p) < 1.7 && g.me.p.y > p.y - 0.5 && g.me.p.y < p.y + 16.0
+                let goal: f32 = if on && !g.pad.crouch { 12.0 } else { 0.0 }
+                g.built[i].charge += clampf(goal - g.built[i].charge, -5.0 * dt, 5.0 * dt)
+                g.w.loose.push(Shape { p: p.mad(UP, g.built[i].charge + 0.15), s: v(1.6, 0.12, 1.6), q: g.built[i].q, owner: MINE + i.to_i32(), tag: 0 }.sealed())
+                if on && g.me.p.y < p.y + g.built[i].charge + 0.6 { g.me.p.y = fmax(g.me.p.y, p.y + g.built[i].charge + 0.28) }
+            }
+            77 => g.idle_car(i, dt)
+            _ => ()
+        }
+        if g.built[i].warm > 0.0 && g.r.next() < dt * 9.0 { let q = p.mad(UP, 0.7).add(v(g.r.range(-0.3, 0.3), 0.0, g.r.range(-0.3, 0.3))); g.s.mote(Mote { p: q, vel: v(0.0, 1.8, 0.0), size: 0.2, grow: -0.4, life: 0.8, c: rgba(0xFF9030, 0.8), kind: 2.0, lit: 1.0 }); if g.r.next() < 0.3 { g.s.mote(Mote { p: q.mad(UP, 0.8), vel: v(0.2, 1.4, 0.0), size: 0.3, grow: 0.9, life: 2.4, c: rgba(0x807870, 0.28), kind: 0.0 }) } }
+    }
+}
+fn Game.stow_past(mut g: Game, me: u64, p: V3, s: Slot) -> bool {
+    for i in 0..g.built.len() { if i != me && g.built[i].live && g.built[i].role == STORE && g.built[i].p.dist(p) < 6.0 { for a in 0..g.built[i].store.len() { let q = g.built[i].store[a]; if q.item == 0 { g.built[i].store[a] = s; return true }; if q.item == s.item && q.n + s.n <= g.book.things[s.item.to_u64()].stack { g.built[i].store[a].n += s.n; return true } } } }
+    false
+}
+/// What a drill brings up here.
+fn Game.under(mut g: Game, p: V3) -> str {
+    let roll = g.r.next()
+    if g.w.land.cover_at(p.x, p.z, SAND) > 0.4 { return if roll < 0.6 { "sand" } else { "grit" } }
+    if g.w.land.cover_at(p.x, p.z, STONE) > 0.4 { return if roll < 0.7 { "pebble" } else { "flint" } }
+    if roll < 0.35 { "clay" } else if roll < 0.7 { "pebble" } else if roll < 0.85 { "grit" } else { "flint" }
+}
+
+/// The E key on something built.
+pub fn Game.use_built(mut g: Game, i: u64) {
+    let role = g.built[i].role; let p = g.built[i].p; let mid = g.built[i].mid
+    let k = g.built[i].part.to_u64()
+    if g.built[i].shape == DOOR { g.swing_door(i); return }
+    let station = g.book.parts[k].get("station").to_u64()
+    if station > 0 { g.tell("open|craft|${WORDS[station]}"); g.noise("open", p, 0.7); return }
+    match role {
+        51 | 60 => { g.show.chest = i.to_i32(); g.tell("open|chest|$i"); g.noise("open", p, 0.8) }
+        52 => g.sleep(p, false)
+        53 => { let n = g.built[i].charge.to_u32(); if n == 0 { g.toast("Not enough dew yet") } else { let item = g.book.find("dew"); let _ = g.give(item, n, 0.0); g.built[i].charge -= n.to_f32(); g.noise("gulp", p, 0.6) } }
+        54 => g.garden(i)
+        55 | 57 | 58 => { let pc = whole(g.built[i].charge * 100.0); g.toast("$pc% of the way to the next one") }
+        63 => { g.built[i].charge = fmin(1.0, g.built[i].charge + 0.12); g.noise("crank", p, 0.9); g.built[i].spin += 1.2 }
+        66 => { let pc = whole(g.built[i].charge / 0.6); g.toast("Battery bank: $pc%") }
+        74 => { let l = g.built[i].link; if l >= 0 && g.built[l.to_u64()].live { g.me.zip_a = p.mad(UP, 4.7); g.me.zip_b = g.built[l.to_u64()].p.mad(UP, 4.7); if g.me.zip_a.y < g.me.zip_b.y - 14.0 { g.toast("Too steep to climb: ride it the other way") } else { g.me.rope = 0.0; g.me.state = ZIP; g.me.clock = 0.0; g.noise("zip", p, 1.0) } } else { g.toast("Put up a second post within 60 inches to string a line") } }
+        75 => { g.tell("open|map|travel") }
+        76 => g.tell("open|trade|0")
+        77 => g.board(i)
+        78 => g.tell("open|craft|research")
+        56 => { for b in 0..g.bugs.len() { if g.bugs[b].tame && g.bugs[b].p.dist(p) < 30.0 && g.bugs[b].order == 0 { g.bugs[b].order = 2; g.bugs[b].home = p; let n = g.bugs[b].name.clone(); g.toast("$n will work from here"); return } }; g.toast("Bring a friend here to give it a home") }
+        71 => { g.noise("bell", mid, 1.0); for b in 0..g.bugs.len() { if g.bugs[b].tame { g.bugs[b].order = 0 } } }
+        _ => ()
+    }
+}
+fn Game.swing_door(mut g: Game, i: u64) {
+    let open = !g.built[i].open
+    let k = g.built[i].part.to_u64(); let p = g.built[i].p; let prop = g.built[i].prop
+    g.built[i].open = open
+    g.s.take(mut g.w, prop)
+    let yaw = g.built[i].yaw + (if open { PI * 0.55 } else { 0.0 })
+    let mesh = g.book.parts[k].mesh; let tint = g.book.parts[k].tint
+    g.built[i].prop = g.s.put(mut g.w, Prop { mesh, q: Quat.yaw(yaw), tint }, p, true, 0, MINE + i.to_i32())
+    g.noise("door", p, 0.8)
+}
+/// Crops: what a seed is, and what it becomes.
+fn harvest_of(id: str) -> str { match id { "seed" => "fiber", "berry" => "berry", "tomato" => "tomato", "carrot" => "carrot", "greens" => "greens", "pumpkin_c" => "pumpkin_c", "spore" => "fungus", "pollen" => "petal", "acorn" => "twig", "moss" => "moss", _ => "" } }
+fn Game.garden(mut g: Game, i: u64) {
+    let beds = std.num.max(1u64, std.num.min(3u64, g.book.parts[g.built[i].part.to_u64()].get("beds").to_u64()))
+    let p = g.built[i].p
+    for c in 0..beds { if g.built[i].crop[c] > 0 && g.built[i].grow[c] >= 1.0 {
+        let id = g.book.things[g.built[i].crop[c].to_u64()].id.clone(); let what = g.book.find(harvest_of(id)); let seed = g.built[i].crop[c]
+        let near_worm = false
+        for b in g.bugs { if b.tame && b.p.dist(p) < 40.0 && g.book.species[b.kind.to_u64()].role == "till" { near_worm = true } }
+        g.toss(what, if near_worm { 8 } else { 5 }, 0.0, p.mad(UP, 1.2), v(g.r.range(-2.0, 2.0), 5.0, g.r.range(-2.0, 2.0))); if what != seed { g.toss(seed, 2, 0.0, p.mad(UP, 1.2), v(0.0, 5.0, 1.0)) }
+        g.built[i].crop[c] = 0; g.built[i].grow[c] = 0.0; g.noise("chop_grass", p, 0.8); g.me.xp += 3.0; g.goal("use", "harvest", 1); return
+    } }
+    let item = g.held(); let id = g.book.things[item.to_u64()].id.clone()
+    if item == g.book.find("dew") && item > 0 { let _ = g.spend(item, 1); g.built[i].wet = 1.0; g.splash(p.mad(UP, 1.0), 0.4); return }
+    for c in 0..beds { if g.built[i].crop[c] == 0 {
+        if harvest_of(id).len() == 0 { g.toast("Hold something that grows: seeds, berries, spores, a carrot"); return }
+        let _ = g.spend(item, 1); g.built[i].crop[c] = item; g.built[i].grow[c] = 0.0; g.noise("plant", p, 0.8); g.goal("use", "plant", 1); return
+    } }
+    let pc = whole(g.built[i].grow[0] * 100.0); let dry = if g.built[i].wet <= 0.0 { ", and thirsty" } else { "" }
+    g.toast("Growing: $pc%$dry")
+}
+fn Game.join_zip(mut g: Game, i: u64) {
+    let best: i32 = -1; let far: f32 = 62.0
+    for a in 0..g.built.len() { if a != i && g.built[a].live && g.built[a].role == ZIPPER { let d = g.built[a].p.dist(g.built[i].p); if d < far && d > 4.0 && g.built[a].link < 0 { far = d; best = a.to_i32() } } }
+    if best >= 0 { g.built[i].link = best; g.built[best.to_u64()].link = i.to_i32(); g.toast("Line strung") }
+}
+pub fn Game.sleep(mut g: Game, p: V3, once: bool) {
+    let danger = false
+    for b in g.bugs { if b.foe == 0 && b.state != DYING && b.p.dist(p) < 30.0 { danger = true } }
+    if danger { g.toast("You cannot sleep with that thing so close"); return }
+    if !once { g.me.bed = p.mad(UP, 1.0); g.toast("You will wake up here from now on") }
+    if g.sky.hour > 19.0 || g.sky.hour < 6.0 || once {
+        let hours = if g.sky.hour > 7.0 { 31.0 - g.sky.hour } else { 7.0 - g.sky.hour }
+        g.pass(hours)
+        g.me.hp = g.me.max_hp(g); g.me.stam = 100.0; g.me.food = fmax(12.0, g.me.food - 14.0 * g.rules.hunger); g.me.water = fmax(12.0, g.me.water - 18.0 * g.rules.thirst)
+        g.tell("slept|${g.sky.day + 1}"); g.goal("use", "sleep", 1)
+        if once { let h = g.hot; if g.bag[h].n > 0 { g.bag[h] = Slot {} } }
+    } else { g.toast("It is too early to sleep") }
+}
+/// Skips time: crops grow, things come back, the sun moves.
+pub fn Game.pass(mut g: Game, hours: f32) {
+    g.clock += hours
+    g.sky.hour += hours; if g.sky.hour >= 24.0 { g.sky.hour -= 24.0; g.sky.day += 1 }
+    for i in 0..g.built.len() { if g.built[i].role == PLANT { for c in 0..3u64 { if g.built[i].crop[c] > 0 { g.built[i].grow[c] = fmin(1.0, g.built[i].grow[c] + hours / 16.0) } } } else if g.built[i].role == WATER { g.built[i].charge = fmin(12.0, g.built[i].charge + hours * g.built[i].rate) } }
+}
+
+// Carrying big things ---------------------------------------------------------------------------------------------
+
+pub fn Game.lift(mut g: Game, id: u32) {
+    let i = id.to_u64(); let k = g.s.props[i].node.to_u64()
+    g.me.haul = Haul { on: true, prop: id, mesh: g.s.props[i].mesh, size: g.s.props[i].size.x }
+    g.s.hide(mut g.w, id); let p = g.me.p; g.noise("grab", p, 0.9)
+    let name = g.book.sources[k].name.clone(); g.toast("$name on your shoulders. Click to set it down.")
+}
+fn Game.put_down(mut g: Game) {
+    let h = g.me.haul
+    let f = v(-sin(g.cam.yaw), 0.0, -cos(g.cam.yaw))
+    let half = g.s.meshes[h.mesh.to_u64()].half; let long = fmax(half.x, half.z) * h.size
+    // Laid straight ahead, so that a pencil at the edge of a gap reaches over it.
+    let near_ = g.me.p.mad(f, 0.9); let mid = near_.mad(f, long)
+    let end = near_.mad(f, long * 2.0)
+    let a = g.w.floor(near_.mad(UP, 2.4), 6.0); let b = g.w.floor(end.mad(UP, 2.4), 6.0); let c = g.w.floor(mid.mad(UP, 2.4), 6.0)
+    let y = fmax(c, (a + b) * 0.5); let pitch = std.f32.atan2(b - a, long * 2.0)
+    if absf(b - a) > 4.0 || c > (a + b) * 0.5 + 1.0 { y = c; pitch = 0.0 }
+    let along = half.x > half.z
+    let q = Quat.yaw(g.cam.yaw).mul(Quat.pitch(pitch)).mul(if along { Quat.yaw(PI * 0.5) } else { Quat {} })
+    g.s.replant(mut g.w, h.prop, v(mid.x, y + 0.02, mid.z), q)
+    g.show.moved.push(h.prop)
+    g.me.haul.on = false
+    let p = g.me.p; g.noise("build", p, 0.8); g.puff(mid, 6, 0.5); g.goal("use", "haul", 1)
+}
+
+pub fn Game.draw_built(mut g: Game) {
+    for i in 0..g.built.len() {
+        if !g.built[i].live { continue }
+        let p = g.built[i].p; let far = p.dist(g.s.cam.p)
+        if far > 190.0 { continue }
+        let q = g.built[i].q; let role = g.built[i].role
+        let lit = g.built[i].light
+        if lit > 0.0 && far < 80.0 && (role != LAMP || g.built[i].on) { let warm = g.built[i].warm > 0.0 || role == 0; let c = if warm { v(1.0, 0.60, 0.24) } else { v(0.8, 0.9, 1.0) }; let flick = if warm { 0.9 + 0.1 * noise2(g.t * 8.0 + p.x, 1.0) } else { 1.0 }; let h = g.s.meshes[g.book.parts[g.built[i].part.to_u64()].mesh.to_u64()].half.y; g.s.lamps.push(Lamp { p: p.mad(UP, h * 1.7), r: lit, c: c.mul(3.2 * flick) }) }
+        match role {
+            54 => { let beds = std.num.max(1u64, g.book.parts[g.built[i].part.to_u64()].get("beds").to_u64()); for c in 0..std.num.min(beds, 3u64) { if g.built[i].crop[c] > 0 { let k = g.built[i].grow[c]; let id = g.show.crops[if k < 0.35 { 0 } else if k < 1.0 { 1 } else { 2 }]; let x = if beds > 1 { (c.to_f32() - 1.0) * 1.2 } else { 0.0 }; let s = 0.8 + 0.4 * k; let tint = g.book.things[g.built[i].crop[c].to_u64()].tint; g.s.add(Draw { mesh: id, m: Mat.new(p.add(q.rot(v(x, 0.5, 0.0))), Quat.yaw(p.x + c.to_f32()), v(s, s, s)), tint: if k >= 1.0 { tint } else { 0xFF808080 }, sway: 0.1 }) } } }
+            64 => { g.built[i].spin += 0.05 * g.sky.wind; let id = g.show.blades_; g.s.add(Draw { mesh: id, m: Mat.new(p.add(q.rot(v(0.0, 4.1, -0.65))), q.mul(Quat.roll(g.built[i].spin)), v(1.0, 1.0, 1.0)) }) }
+            69 => { let id = g.show.head; let tint = g.book.parts[g.built[i].part.to_u64()].tint; g.s.add(Draw { mesh: id, m: Mat.new(p.mad(UP, 1.1), Quat.yaw(g.built[i].aim), v(1.0, 1.0, 1.0)), tint }) }
+            62 => if g.built[i].on { let a = g.t * 0.5 + i.to_f32(); let r = 3.4 + sin(a * 0.7); let at = p.add(v(cos(a) * r, 0.0, sin(a) * r)); let y = g.w.floor(at.mad(UP, 2.0), 6.0); let id = g.show.robot; g.s.add(Draw { mesh: id, m: Mat.new(v(at.x, y + 0.05 + absf(sin(g.t * 6.0)) * 0.06, at.z), Quat.yaw(-a), v(1.0, 1.0, 1.0)) }) }
+            74 => { let l = g.built[i].link; if l > i.to_i32() && g.built[l.to_u64()].live { let a = p.mad(UP, 4.75); let b = g.built[l.to_u64()].p.mad(UP, 4.75); let n: u64 = 8; let last = a; for s in 1..n + 1 { let t = s.to_f32() / n.to_f32(); let c = a.mix(b, t).mad(UP, -sin(t * PI) * a.dist(b) * 0.03); g.rope_line(last, c, 0.05, 0xFFA0B0B8); last = c } } }
+            73 => { let id = g.show.slab; g.s.add(Draw { mesh: id, m: Mat.new(p.mad(UP, g.built[i].charge + 0.15), q, v(0.8, 0.7, 0.8)) }) }
+            77 => { let k = g.built[i].part.to_u64(); let mesh = g.book.parts[k].mesh; g.s.add(Draw { mesh, m: Mat.new(p, q, v(1.0, 1.0, 1.0)), vel: g.built[i].vel }) }
+            75 => { let a = g.t * 2.0; g.s.mote(Mote { p: p.add(v(cos(a) * 0.6, 3.6 + sin(a * 1.3) * 0.4, sin(a) * 0.6)), size: 0.14, life: 0.5, c: rgba(0x80D0FF, 0.8), kind: 2.0, lit: 1.0 }) }
+            _ => ()
+        }
+    }
+    // The ghost of what is about to be built.
+    if g.plan.on && !g.plan.remove {
+        let k = g.plan.part.to_u64(); let size = g.book.parts[k].get("size"); if size <= 0.0 { size = 1.0 }
+        let tint: u32 = if !g.plan.ok { 0xFF3030E0 } else if g.plan.weak { 0xFF30B0F0 } else { 0xFF70F090 }
+        let mesh = g.book.parts[k].mesh
+        g.s.add(Draw { mesh, mask: 2, m: Mat.new(g.plan.p, Quat.yaw(g.plan.yaw), v(size * 1.003, size * 1.003, size * 1.003)), tint, mat: 1, glow: 0.35 })
+    }
+    if g.plan.on && g.plan.remove && g.look_at.kind == 3 {
+        let i = g.look_at.id.to_u64(); let k = g.built[i].part.to_u64(); let mesh = g.book.parts[k].mesh
+        g.s.add(Draw { mesh, mask: 2, m: Mat.new(g.built[i].p, g.built[i].q, v(1.01, 1.01, 1.01)), tint: 0xFF3030F0, mat: 1, glow: 0.4 })
+    }
+}
