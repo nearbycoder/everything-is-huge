@@ -199,7 +199,10 @@ fn pose(i: Inst, v: VIn) -> Posed {
 }
 fn surface(i: VOut, front: bool) -> Surf {
   let a = F.mats[i.mat * 2u]; let b = F.mats[i.mat * 2u + 1u];
-  let k = wrapped(i.o, normalize(i.on), i32(i.mat), a.w, a.z);
+  // Wood that is not the colour of wood has been painted, and paint fills the grain.
+  let paint = select(0.0, 0.8 * smoothstep(1.75, 1.35, i.c.r / max(i.c.b, 0.001)), i.mat == 1u);
+  var k = wrapped(i.o, normalize(i.on), i32(i.mat), a.w * (1.0 - paint * 0.8), a.z);
+  k.tone = mix(k.tone, 0.5, paint); k.h = mix(k.h, 0.6, paint);
   // Carry the bent object-space normal into the world with the smallest rotation that lines up the smooth ones.
   let gn = normalize(i.n); let d = k.n - normalize(i.on);
   var t = normalize(cross(select(vec3f(0, 1, 0), vec3f(1, 0, 0), abs(i.on.y) > 0.9), normalize(i.on)));
@@ -421,7 +424,9 @@ struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1
   let cs = cos(q.spin); let sn = sin(q.spin); var r = vec2f(c.x * cs - c.y * sn, c.x * sn + c.y * cs) * q.p.w;
   var w = q.p.xyz + F.right.xyz * r.x + F.up.xyz * r.y;
   if (q.v.w > 0.0) { let d = normalize(q.v.xyz); let side = normalize(cross(d, F.cam.xyz - q.p.xyz)); w = q.p.xyz + side * c.x * q.p.w + d * c.y * q.v.w; }
-  let t = unpack4x8unorm(q.c); var o: VOut; o.pos = F.vp * vec4f(w, 1.0); o.uv = c; o.c = vec4f(t.rgb * t.rgb, t.a); o.k = vec2f(q.kind, q.lit); o.w = w; return o;
+  let t = unpack4x8unorm(q.c); var o: VOut; o.pos = F.vp * vec4f(w, 1.0); o.uv = c; o.c = vec4f(t.rgb * t.rgb, t.a); o.k = vec2f(q.kind, q.lit); o.w = w;
+  // A puff right against the lens would be all anybody could see.
+  o.c.a *= smoothstep(0.8, 3.2, distance(q.p.xyz, F.cam.xyz) / max(q.p.w, 0.05)) * smoothstep(0.3, 1.2, distance(q.p.xyz, F.cam.xyz)); return o;
 }
 @fragment fn fs(i: VOut) -> @location(0) vec4f {
   let d = length(i.uv); var a = 0.0; var add = 0.0; var col = i.c.rgb;

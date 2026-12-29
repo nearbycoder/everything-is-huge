@@ -115,7 +115,8 @@ pub fn Game.stamp(mut g: Game, text: [u8]) -> i32 {
         let k = g.book.part(f[1]); if k < 0 { continue }
         let cost = g.book.parts[k.to_u64()].cost.clone()
         if !g.rules.free { let ok = true; for c in cost { if g.stock(c.item) < c.n { ok = false } }; if !ok { short = true; continue }; for c in cost { g.pay(c.item, c.n) } }
-        let _ = g.raise(k.to_u64(), o.add(vec_at(f, 2)), number(f[5])); made += 1
+        let q = o.add(vec_at(f, 2)); let yaw = number(f[5]); let _ = g.raise(k.to_u64(), q, yaw); made += 1
+        g.tell("share|b|${f[1]}|${fixed(q.x)}|${fixed(q.y)}|${fixed(q.z)}|${fixed(yaw)}")
     }
     g.hold = false; g.settle()
     if short { g.toast("Ran out of materials part way") }
