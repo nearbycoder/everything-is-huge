@@ -1,4 +1,4 @@
-# What can be harvested. The first column is a mesh, or a pile (see game/src/piles.blood).
+# What can be harvested. The first column is a mesh, or a pile (see game/src/dress.blood).
 # mesh | name | tool (hand chop mine smash dig) | tool tier | health | drops | regrows after (game hours) | properties
 clover | Clover | chop | 0 | 14 | leaf*3 fiber*2 nectar:0.3 | 20 |
 clover_lucky | Four-leaf Clover | chop | 0 | 14 | clover4 leaf*3 | 90 |

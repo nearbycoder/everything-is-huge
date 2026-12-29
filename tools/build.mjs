@@ -6,7 +6,7 @@ import { homedir } from 'node:os';
 import { gzipSync } from 'node:zlib';
 process.chdir(new URL('..', import.meta.url).pathname);
 const env = { ...process.env, PATH: `${homedir()}/.blood/bin:${process.env.PATH}` };
-mkdirSync('dist/play/assets', { recursive: true });
+for (const d of ['.work', 'dist/play/assets']) mkdirSync(d, { recursive: true });
 execFileSync('blood', ['build', 'game', '--target', 'wasm32-unknown-unknown', '--emit', 'cdylib', '-o', '.work/huge.wasm'], { stdio: ['ignore', 'ignore', 'inherit'], env });
 cpSync('.work/huge.wasm', 'dist/play/huge.wasm');
 const src = existsSync('.work/forge/manifest.json') ? '.work/forge' : 'assets/built';

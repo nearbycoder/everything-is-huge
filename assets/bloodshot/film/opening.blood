@@ -1,0 +1,304 @@
+/// The opening shot: a house-sitter, two inches tall, on a stone in the back lawn at dawn, and the gnome that noticed.
+/// Every object is the game's own model, built by the same code that writes the game's GLB files, then path traced.
+/// Build and render with tools/film.sh.
+namespace bloodshot.hugefilm
+
+const SECONDS: u64 = 7
+
+// Two small helpers that the shared kit expects from its main file.
+fn num(x: f32) -> str { "$x" }
+fn unorm8(x: f32) -> u8 { std.f32.round(ui.clamp01(x) * 255.0).to_u32().to_u8() }
+
+@derive(Copy)
+struct Look3 { mesh: bloodshot.MeshId, mat: u8 }
+/// One of the game's models, split into one mesh per material so each can have its own finish.
+struct Prop { bits: Vec<Look3> }
+@derive(Copy)
+struct Stand { prop: u64, xf: bloodshot.Transform3D }
+@derive(Copy)
+struct Blade { kind: u64, xf: bloodshot.Transform3D }
+
+pub struct Garden {
+    props: Vec<Prop>
+    stands: Vec<Stand>
+    blades: Vec<Blade>
+    leaf: Vec<bloodshot.MeshId>
+    dew: Vec<bloodshot.V3>
+    bead: bloodshot.MeshId
+    card: bloodshot.MeshId
+    hero: bloodshot.V3
+}
+
+/// Splits a model by material. Colours stay on the vertices.
+fn load(mut g: bloodshot.Geometry3D, m: Model, tint: bloodshot.V3) -> Prop fails { bloodshot.Error } {
+    let out = Prop { bits: [] }
+    let used: Vec<bool> = fill(32u64, false)
+    for p in m.parts {
+        for x in p.mat { used[x.to_u64()] = true }
+    }
+    for id in 0..32u64 {
+        if !used[id] { continue }
+        let mesh = bloodshot.Mesh3D {}
+        let paint: Vec<bloodshot.Paint3D> = []
+        for p in m.parts {
+            let seen: Vec<u32> = fill(p.mesh.positions.len(), 0xFFFF_FFFFu32)
+            for t in 0..p.mesh.indices.len() / 3 {
+                if p.mat[p.mesh.indices[t * 3].to_u64()].to_u64() != id { continue }
+                for k in 0..3u64 {
+                    let i = p.mesh.indices[t * 3 + k].to_u64()
+                    if seen[i] == 0xFFFF_FFFFu32 {
+                        seen[i] = mesh.positions.len().to_u32()
+                        let q = p.mesh.positions[i]
+                        mesh.positions.push(q)
+                        mesh.normals.push(p.mesh.normals[i].unit())
+                        mesh.uvs.push(bloodshot.UV3D { u: q.x + q.z * 0.31, v: q.y + q.z * 0.77 })
+                        // A little unevenness, so nothing looks freshly printed.
+                        let n = if id == STONE.to_u64() { 1.0 + 0.9 * fbm(q.mul(6.0), 4u32) } else { 1.0 + 0.16 * fbm(q.mul(4.1), 3u32) }
+                        let k = p.col[i].mul(n)
+                        let c = v(k.x * tint.x, k.y * tint.y, k.z * tint.z)
+                        paint.push(bloodshot.Paint3D { tint: v(ui.clamp01(c.x), ui.clamp01(c.y), ui.clamp01(c.z)), source: q })
+                    }
+                    mesh.indices.push(seen[i])
+                }
+            }
+        }
+        if mesh.indices.len() == 0 { continue }
+        out.bits.push(Look3 { mesh: g.painted_mesh(move mesh, paint)?, mat: id.to_u8() })
+    }
+    out
+}
+
+/// Bends a figure. `turn` holds yaw, pitch and roll in degrees for each bone, about its own joint.
+fn posed(mut m: Model, turn: Vec<bloodshot.V3>) -> Vec<bloodshot.Transform3D> {
+    let world: Vec<bloodshot.Transform3D> = []
+    for i in 0..m.bones.len() {
+        let b = m.bones[i]
+        let t = turn[i]
+        let local = turned(b.p, t.x, t.y, t.z)
+        // Take the joint back to the origin first, so the turn happens about it.
+        let about = bloodshot.Transform3D { origin: b.p.sub(local.vector(b.p)), ..local }
+        world.push(if b.parent < 0i32 { about } else { world[b.parent.to_u64()].compose(about) })
+    }
+    for k in 0..m.parts.len() {
+        for i in 0..m.parts[k].mesh.positions.len() {
+            let w = m.parts[k].weight[i]
+            let a = world[m.parts[k].bone[i][0].to_u64()]
+            let b = world[m.parts[k].bone[i][1].to_u64()]
+            let q = m.parts[k].mesh.positions[i]
+            let n = m.parts[k].mesh.normals[i]
+            m.parts[k].mesh.positions[i] = a.point(q).mul(w).add(b.point(q).mul(1.0 - w))
+            m.parts[k].mesh.normals[i] = a.vector(n).mul(w).add(b.vector(n).mul(1.0 - w)).unit()
+        }
+    }
+    world
+}
+
+/// A blade of grass one unit long before scaling, folded down the middle and bending over at the tip.
+fn blade(mut g: bloodshot.Geometry3D, bend: f32, seed: u32) -> bloodshot.MeshId fails { bloodshot.Error } {
+    let mesh = bloodshot.Mesh3D {}
+    let paint: Vec<bloodshot.Paint3D> = []
+    let steps: u64 = 12
+    let y: f32 = 0.0
+    let z: f32 = 0.0
+    let lean: f32 = 0.05
+    for i in 0..steps + 1 {
+        let t = i.to_f32() / steps.to_f32()
+        let half = 0.026 * (1.0 - t * t * t) * (0.72 + 0.6 * t * (1.0 - t) * 2.0) + 0.0006
+        for s in 0..3u64 {
+            let k = s.to_f32() - 1.0
+            mesh.positions.push(v(k * half, y + std.f32.abs(k) * 0.006, z - std.f32.abs(k) * 0.010))
+            mesh.normals.push(v(k * -0.35, std.f32.sin(lean) * -1.0 + 0.2, std.f32.cos(lean)).unit())
+            mesh.uvs.push(bloodshot.UV3D { u: k, v: t * 9.0 })
+            let c = rgb(0x3F6B1Eu32).lerp(rgb(0x9CC24Au32), t).lerp(rgb(0xD8C878u32), std.f32.max(0.0, t - 0.86) * 4.0 * hash1(seed))
+            paint.push(bloodshot.Paint3D { tint: if s == 1 { c.mul(0.80) } else { c }, source: v(k, t, 0.0) })
+        }
+        lean += bend / steps.to_f32() * (0.4 + 1.6 * t)
+        y += std.f32.cos(lean) / steps.to_f32()
+        z += std.f32.sin(lean) / steps.to_f32()
+        if i > 0 {
+            for s in 0..2u32 {
+                let a = (i.to_u32() - 1) * 3 + s
+                mesh.indices.push(a); mesh.indices.push(a + 1); mesh.indices.push(a + 3)
+                mesh.indices.push(a + 1); mesh.indices.push(a + 4); mesh.indices.push(a + 3)
+            }
+        }
+    }
+    g.painted_mesh(move mesh, paint)?
+}
+
+fn lie(x: f32, z: f32) -> f32 { 0.42 * noise3(v(x * 0.13, 0.0, z * 0.13)) + 0.10 * noise3(v(x * 0.9, 4.0, z * 0.9)) }
+fn ground(mut g: bloodshot.Geometry3D) -> bloodshot.MeshId fails { bloodshot.Error } {
+    let mesh = bloodshot.Mesh3D {}
+    let paint: Vec<bloodshot.Paint3D> = []
+    let n: u64 = 260
+    let size: f32 = 150.0
+    for j in 0..n + 1 { for i in 0..n + 1 {
+        // Finer steps near the middle, where the lens is.
+        let a = i.to_f32() / n.to_f32() * 2.0 - 1.0
+        let b = j.to_f32() / n.to_f32() * 2.0 - 1.0
+        let x = a * std.f32.abs(a) * size
+        let z = b * std.f32.abs(b) * size
+        let e: f32 = 0.05
+        let grit = 0.05 * noise3(v(x * 5.0, 1.0, z * 5.0))
+        mesh.positions.push(v(x, lie(x, z) + grit, z))
+        mesh.normals.push(v((lie(x - e, z) - lie(x + e, z)) / (2.0 * e), 1.0, (lie(x, z - e) - lie(x, z + e)) / (2.0 * e)).unit())
+        mesh.uvs.push(bloodshot.UV3D { u: x, v: z })
+        let c = rgb(0x4B3524u32).lerp(rgb(0x55602Au32), ui.clamp01(0.4 + noise3(v(x * 0.5, 9.0, z * 0.5)))).mul(0.8 + 6.0 * grit)
+        paint.push(bloodshot.Paint3D { tint: v(ui.clamp01(c.x), ui.clamp01(c.y), ui.clamp01(c.z)), source: v(x, 0.0, z) })
+        if i < n && j < n {
+            let k = (j * (n + 1) + i).to_u32(); let w = (n + 1).to_u32()
+            mesh.indices.push(k); mesh.indices.push(k + w); mesh.indices.push(k + 1)
+            mesh.indices.push(k + 1); mesh.indices.push(k + w); mesh.indices.push(k + w + 1)
+        }
+    } }
+    g.painted_mesh(move mesh, paint)?
+}
+
+/// The game's surface finishes, as physical materials.
+fn finish(id: u8) -> bloodshot.Material3D {
+    let all = finishes()
+    let f = all[id.to_u64()].clone()
+    let white = v(1.0, 1.0, 1.0)
+    if f.glow > 0.0 { return bloodshot.Material3D { albedo: white, roughness: 0.4 } }
+    if f.name == "chitin" { return bloodshot.Material3D { albedo: white, roughness: 0.42, clearcoat: 0.9, coat_roughness: 0.10 } }
+    if f.name == "plastic" { return bloodshot.Material3D { albedo: white, roughness: 0.5, clearcoat: 0.45, coat_roughness: 0.22 } }
+    bloodshot.Material3D { albedo: white, roughness: f.rough, metallic: f.metal, diffuse_transmission: f.thin * 0.55 }
+}
+
+const SUN: bloodshot.V3 = bloodshot.V3 { x: 0.05, y: 0.30, z: -0.95 }
+
+fn lens(q: Garden, t: f32) -> bloodshot.Camera3D {
+    let u = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.42, y1: 0.0, x2: 0.24, y2: 1.0 }, ui.clamp01((t - 0.5) / (SECONDS.to_f32() - 1.3)))
+    let h = q.hero
+    let eye = h.add(v(mix(0.50, 0.25, u), mix(0.30, 0.42, u) + 0.02 * t, mix(1.75, 4.5, u)))
+    let aim = h.add(v(mix(0.0, 1.75, u), mix(0.42, 2.45, u), mix(-0.5, -4.0, u)))
+    let focus = h.add(v(0.0, 1.0, 0.1)).sub(eye).dot(aim.sub(eye).unit())
+    bloodshot.Camera3D.photograph(eye, aim, focus, 0.24, 0.30, mix(4.5, 3.2, u))
+}
+
+fn expose(q: Garden, mut s: bloodshot.Scene3D, open: bloodshot.Camera3D, close: bloodshot.Camera3D) {
+    s.begin_shutter(open, close, bloodshot.Trace3D {
+        spp: 64u32, bounces: 6u32, sample_key: .Some(77u64), denoise_passes: 3u32, coverage_filter: 0.6
+        environment: v(1.30, 0.60, 0.16), zenith: v(0.10, 0.27, 0.56), dome_power: 1.15, exposure: 1.12
+        firefly_limit: 8.0
+    })
+    s.directional(q.card, SUN.mul(-1.0), 1.1, v(9.6, 7.1, 4.3))
+    for t in q.stands { for b in q.props[t.prop].bits { s.instance(b.mesh, t.xf, finish(b.mat)) } }
+    let green = bloodshot.Material3D { albedo: v(1.0, 1.0, 1.0), roughness: 0.42, diffuse_transmission: 0.48 }
+    for b in q.blades { s.instance(q.leaf[b.kind], b.xf, green) }
+    let water = bloodshot.Material3D { albedo: v(0.96, 0.98, 1.0), roughness: 0.02, ior: 1.33 }
+    for d in q.dew { s.instance(q.bead, bloodshot.Transform3D.at(d), water) }
+}
+
+impl bloodshot.Painter for Garden {
+    fn draw(r: Garden, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("lawn", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            let t = bloodshot.secs(sample.t_ns)
+            expose(r, mut stage.scene3d, lens(r, t), lens(r, t + stage.shutter_s))
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
+                log_contrast: 1.05, bloom_threshold: 1.2, bloom_intensity: 0.045, bloom_radius_px: 26.0, vignette: 0.22
+            })
+        }
+    }
+}
+
+fn pick(all: Vec<Model>, name: str) -> Model fails { bloodshot.Error } {
+    for m in all { if m.name == name { return m.clone() } }
+    fail bloodshot.err(bloodshot.ErrorKind.Verify, "the stock has no $name")
+}
+
+fn garden(mut g: bloodshot.Geometry3D) -> Garden fails { bloodshot.Error } {
+    let all: Vec<Model> = []
+    stock(mut all)?
+    let q = Garden { props: [], stands: [], blades: [], leaf: [], dew: [], bead: g.add(bloodshot.Mesh3D.sphere(0.055, 3)), card: g.add(bloodshot.Mesh3D.panel()), hero: v(0.0, 0.0, 0.0) }
+    // The ground is a prop with one part.
+    q.props.push(Prop { bits: [Look3 { mesh: ground(mut g)?, mat: SOIL }] })
+    q.stands.push(Stand { prop: 0, xf: bloodshot.Transform3D {} })
+    let place: Vec<(str, bloodshot.V3, f32, f32)> = [
+        ("bigbrick", v(0.0, -0.15, 0.0), 24.0, 1.0), ("gnome", v(5.6, 0.0, -15.0), 196.0, 1.0)
+        ("daisy", v(12.6, -0.2, -13.5), 200.0, 1.1), ("daisy", v(-10.5, -0.2, -17.0), 130.0, 0.86), ("puffball", v(-5.2, -0.1, -8.0), 130.0, 0.8)
+        ("daisy", v(12.5, -0.3, -24.0), 90.0, 1.15), ("dandelion", v(-15.0, 0.0, -31.0), 20.0, 1.0)
+        ("mushroom_red", v(-4.2, 0.0, -3.4), 30.0, 0.42), ("mushroom_red", v(-5.2, 0.0, -2.4), 80.0, 0.26)
+        ("clover", v(5.4, 0.0, -2.0), 0.0, 0.7), ("clover", v(-3.4, 0.0, -1.6), 60.0, 0.5)
+        ("i_bottlecap", v(2.1, 0.06, 1.35), 40.0, 1.0), ("acorn", v(-2.6, 0.2, 1.1), 40.0, 0.62)
+        ("ball", v(17.0, 0.0, -44.0), 10.0, 1.0), ("wateringcan", v(-27.0, 0.0, -52.0), 60.0, 1.2)
+    ]
+    let last = ""
+    let white = v(1.0, 1.0, 1.0)
+    for (name, p, yaw, size) in place {
+        if name != last { q.props.push(load(mut g, pick(all, name)?, if name == "bigbrick" { rgb(0x2C7FD6u32).mul(1.2) } else { white })?); last = name.clone() }
+        let xf = turned(v(p.x, p.y + lie(p.x, p.z), p.z), yaw, 0.0, 0.0).scaled(size, size, size)
+        q.stands.push(Stand { prop: q.props.len() - 1, xf })
+        if name == "bigbrick" { q.hero = v(0.0, xf.origin.y + 1.5, 0.0) }
+    }
+    // The house-sitter looks up. One hand holds a needle, point up.
+    let turn: Vec<bloodshot.V3> = fill(18u64, v(0.0, 0.0, 0.0))
+    turn[1] = v(4.0, 3.0, 0.0); turn[2] = v(6.0, 5.0, 0.0); turn[3] = v(10.0, 17.0, 3.0)
+    turn[4] = v(0.0, -10.0, -16.0); turn[5] = v(0.0, 24.0, 0.0)
+    turn[6] = v(0.0, 6.0, 34.0); turn[7] = v(0.0, 96.0, 0.0)
+    turn[8] = v(10.0, 6.0, -11.0); turn[10] = v(-10.0, -6.0, 11.0); turn[11] = v(0.0, -4.0, 0.0)
+    turn[17] = v(24.0, -30.0, 22.0); turn[16] = v(0.0, -8.0, 0.0)
+    let hero = pick(all, "hero0")?
+    let hand = posed(mut hero, turn)[15]
+    q.props.push(load(mut g, hero, white)?)
+    let stand = turned(q.hero, -14.0, 0.0, 0.0)
+    q.stands.push(Stand { prop: q.props.len() - 1, xf: stand })
+    q.props.push(load(mut g, pick(all, "t_needle")?, white)?)
+    q.stands.push(Stand { prop: q.props.len() - 1, xf: turned(stand.point(hand.point(v(0.378, 0.80, -0.03))), 0.0, -4.0, 10.0).scaled(1.7, 1.25, 1.7) })
+    q.props.push(load(mut g, pick(all, "ladybug")?, white)?)
+    q.stands.push(Stand { prop: q.props.len() - 1, xf: turned(q.hero.add(v(-1.45, 0.0, 0.12)), 60.0, 0.0, 0.0).scaled(0.8, 0.8, 0.8) })
+    for i in 0..5u32 { q.leaf.push(blade(mut g, 0.25 + 0.33 * i.to_f32(), i)?) }
+    let n: u32 = 0
+    for i in 0..15000u32 {
+        // Denser near the lens, thinning with distance; clear where the camera passes and round the stone.
+        let far = hash1(i * 3u32 + 1u32)
+        let z = 7.0 - 78.0 * far * std.f32.sqrt(far)
+        let x = (hash1(i * 3u32 + 2u32) * 2.0 - 1.0) * (6.0 + (7.0 - z) * 0.85)
+        let d = std.f32.sqrt(x * x + z * z)
+        if d < 3.3 { continue }
+        if z > -1.0 && x > -2.7 && x < 3.2 { continue }
+        // A path towards the gnome, so the eye finds it.
+        if z < 0.0 && z > -14.0 && std.f32.abs(x + z * 0.36) < 1.5 + 0.12 * -z { continue }
+        let tall = (2.3 + 2.8 * hash1(i * 7u32 + 5u32)) * (0.75 + 0.35 * noise3(v(x * 0.2, 2.0, z * 0.2))) * (if z > -8.0 { 0.85 } else { 1.0 })
+        let xf = turned(v(x, lie(x, z) - 0.08, z), 360.0 * hash1(i * 5u32 + 9u32), 0.0, 14.0 * (hash1(i * 11u32) - 0.5)).scaled(tall * 1.25, tall, tall)
+        let kind = (n % 5).to_u64()
+        n += 1
+        q.blades.push(Blade { kind, xf })
+        // Dew hangs on the tips nearest the lens.
+        if z > -7.0 && hash1(i * 13u32) < 0.16 { q.dew.push(xf.point(v(0.0, 0.62, 0.05 + 0.10 * kind.to_f32()))) }
+    }
+    // Short new growth fills the path and the edge of the stone.
+    for i in 0..2600u32 {
+        let z = 3.0 - 30.0 * hash1(i * 3u32 + 70001u32)
+        let x = (hash1(i * 3u32 + 70002u32) * 2.0 - 1.0) * (4.0 + 0.10 * -z)
+        if x * x + z * z < 8.0 { continue }
+        let tall = 0.45 + 0.8 * hash1(i * 7u32 + 70005u32)
+        q.blades.push(Blade { kind: (i % 5).to_u64(), xf: turned(v(x, lie(x, z) - 0.04, z), 360.0 * hash1(i * 5u32 + 70009u32), 0.0, 0.0).scaled(tall * 1.6, tall, tall) })
+    }
+    q
+}
+
+fn film() -> Result<bloodshot.Scene<Garden>, bloodshot.Error> {
+    try {
+        let g = bloodshot.Geometry3D {}
+        let q = garden(mut g)?
+        let seq = bloodshot.Seq.new()
+        let _ = seq.beat("Stone")
+        seq.seek(bloodshot.ms(3500))
+        let _ = seq.beat("Gnome")
+        seq.seek(bloodshot.ms(SECONDS * 1000))
+        .Ok(bloodshot.Scene<Garden> {
+            title: "Everything Is Huge", duration_ns: bloodshot.ms(SECONDS * 1000), rig: move q, geometry: move g
+            spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?, audio: []
+        })
+    } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        match film() {
+            .Ok(scene) => bloodshot.run_cli(scene)
+            .Err(e) => { std.sys.Stdio.eprintln("The film could not be built: ${e.detail}"); 1u8 }
+        }
+    }
+}

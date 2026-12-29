@@ -6,10 +6,11 @@ export function createAudio() {
   let ctx, master, fx, tune, air, hiss, room, ready = false;
   const vol = { master: 0.8, sfx: 0.9, music: 0.5, air: 0.7 };
 
-  function start() {
+  /** `film` is an OfflineAudioContext, for writing a soundtrack faster than anybody could hear it. */
+  function start(film) {
     if (ready) { ctx.state === 'suspended' && ctx.resume(); return; }
-    const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return;
-    ctx = new AC(); ready = true;
+    const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC && !film) return;
+    ctx = film ?? new AC(); ready = true;
     const squash = ctx.createDynamicsCompressor(); squash.threshold.value = -16; squash.ratio.value = 5;
     master = ctx.createGain(); fx = ctx.createGain(); tune = ctx.createGain(); air = ctx.createGain();
     for (const g of [fx, tune, air]) g.connect(master); master.connect(squash).connect(ctx.destination);
@@ -77,7 +78,7 @@ export function createAudio() {
   const next = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   /** Called once a frame with where the player is and what is going on. */
   function mood({ zone, night, rain, windy, boss, dt, speed, menu }) {
-    if (!ready || ctx.state !== 'running') return;
+    if (!ready || (ctx.state !== 'running' && !ctx.length)) return;
     const t = ctx.currentTime, inside = zone >= 9 && zone <= 16, deep = zone === 14 || zone === 18 || zone === 13;
     bed.gain.setTargetAtTime((inside ? 0.05 : 0.10 + 0.10 * windy) + Math.min(0.2, speed * 0.004), t, 0.4); bedF.frequency.setTargetAtTime((deep ? 160 : inside ? 260 : 420) + speed * 16, t, 0.3);
     rainG.gain.setTargetAtTime(rain * (inside ? 0.05 : 0.22), t, 0.6); humG.gain.setTargetAtTime(inside ? (zone === 12 || deep ? 0.05 : 0.02) : 0, t, 0.8);

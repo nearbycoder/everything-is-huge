@@ -1,0 +1,19 @@
+# Changelog
+
+## 0.2.0, first public release
+
+The house is open.
+
+- One continuous world: the back garden, the whole house, its attic and crawlspace, the garage, the street drain and next door
+- A 25-chapter story with two endings, and 36 favours
+- Nine house-sitters who can be befriended and hired
+- 120 creatures, 16 of them enormous
+- Building with supports, farming, power, belts, turrets and robots
+- Eleven vehicles, 29 creatures to ride, gliding, grappling, swimming and climbing
+- The household: mowing, vacuuming, sprinklers, storms, dropped cutlery, the cat, and decorations in October and December
+- Seven modes, and co-op for up to four
+- Saves in the browser, as files, or in a file kept in a synced folder
+
+## 0.1.0, the lawn
+
+A slice of back garden: walk, climb, gather, craft, build, and meet an ant.

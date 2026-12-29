@@ -424,6 +424,8 @@ struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1
   let cs = cos(q.spin); let sn = sin(q.spin); var r = vec2f(c.x * cs - c.y * sn, c.x * sn + c.y * cs) * q.p.w;
   var w = q.p.xyz + F.right.xyz * r.x + F.up.xyz * r.y;
   if (q.v.w > 0.0) { let d = normalize(q.v.xyz); let side = normalize(cross(d, F.cam.xyz - q.p.xyz)); w = q.p.xyz + side * c.x * q.p.w + d * c.y * q.v.w; }
+  // A ring with no light of its own is a ripple or a shock, and lies on the ground.
+  if (q.kind == 4.0 && q.lit == 0.0) { w = q.p.xyz + vec3f(c.x, 0.0, c.y) * q.p.w; }
   let t = unpack4x8unorm(q.c); var o: VOut; o.pos = F.vp * vec4f(w, 1.0); o.uv = c; o.c = vec4f(t.rgb * t.rgb, t.a); o.k = vec2f(q.kind, q.lit); o.w = w;
   // A puff right against the lens would be all anybody could see.
   o.c.a *= smoothstep(0.8, 3.2, distance(q.p.xyz, F.cam.xyz) / max(q.p.w, 0.05)) * smoothstep(0.3, 1.2, distance(q.p.xyz, F.cam.xyz)); return o;
@@ -436,6 +438,10 @@ struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1
   else if (k == 2) { a = pow(smoothstep(1.0, 0.0, d), 3.0); add = 1.0; }          // glow
   else if (k == 3) { a = smoothstep(1.0, 0.6, abs(i.uv.x)) * smoothstep(1.0, 0.2, abs(i.uv.y)) * 0.5; add = 0.3; } // streak
   else if (k == 4) { let r = abs(d - 0.8); a = smoothstep(0.2, 0.0, r); add = 0.6; } // ring
+  else if (k == 6) { // a falling drop: fat at the bottom, clear in the middle, bright at the rim
+    let u = i.uv.y * 0.5 + 0.5; let wide = sqrt(saturate(u * (1.0 - u) * 4.0)) * mix(0.35, 1.0, u); let x = abs(i.uv.x) / max(wide, 0.02);
+    // It shows the sky upside down: dark at the top and sides, bright below.
+    a = smoothstep(1.0, 0.8, x) * 0.85; col *= mix(0.18, 2.6, smoothstep(0.25, 0.9, u) * smoothstep(1.0, 0.35, x)); col += smoothstep(0.3, 0.0, length((i.uv - vec2f(-0.3, 0.2)) * vec2f(1.0, 2.0))) * 4.0; }
   else { let s = abs(i.uv.x) * abs(i.uv.y); a = smoothstep(0.09, 0.0, s) * smoothstep(1.0, 0.1, d); add = 1.0; } // glint
   a *= i.c.a; if (a < 0.003) { discard; }
   let room = inside(i.w);
@@ -489,7 +495,9 @@ fn dist(uv: vec2f) -> f32 { let z = textureLoad(depth, vec2i(uv * vec2f(textureD
   let v = textureLoad(tC, at, 0).xy; let uv = i.uv - v;
   if (any(uv < vec2f(0.0)) || any(uv > vec2f(1.0)) || F.opts.z < 2.0) { return vec4f(here / max(1.0 - lum(here), 0.001), 1.0); }
   var h = textureSampleLevel(tB, lin, uv, 0.0).rgb; h = h / (1.0 + lum(h)); h = clamp(h, m1 - sd * 1.25, m1 + sd * 1.25);
-  let fast = saturate(length(v * F.size.xy) * 0.04); let o = mix(h, here, mix(0.09, 0.28, fast));
+  let fast = saturate(length(v * F.size.xy) * 0.04); 
+  // Spray and splinters leave their mark in alpha: they have no history worth keeping, so the new picture wins.
+  let live = 1.0 - textureLoad(tA, c, 0).a; let o = mix(h, here, max(mix(0.09, 0.28, fast), saturate(live * 1.5)));
   return vec4f(max(o / max(1.0 - lum(o), 0.001), vec3f(0.0)), 1.0);
 }
 // Bloom: a soft threshold on the way in, then a chain down and back up.
@@ -560,7 +568,7 @@ export const SHAFT = COMMON + FULL + /* wgsl */ `
     let t = pow((f32(k) + j) / f32(n), 1.5) * far; let p = F.cam.xyz + d * t; let w = far * 1.5 * sqrt((f32(k) + j) / f32(n)) / f32(n);
     let dust = 0.35 + 1.1 * vnoise(p.xz * 0.12 + vec2f(p.y * 0.1, F.cam.w * 0.12)); s += sunlight(p, F.sunDir.xyz, i.pos.xy, false) * w * dust;
   }
-  let c = dot(d, F.sunDir.xyz); let phase = 0.10 + 0.55 * pow(max(c, 0.0), 6.0) + 0.12 * pow(max(c, 0.0), 2.0);
+  let c = dot(d, F.sunDir.xyz); let phase = 0.025 + 0.62 * pow(max(c, 0.0), 6.0) + 0.12 * pow(max(c, 0.0), 2.0);
   return vec4f(s * phase * F.extra.w * 0.012, 0.0, 0.0, 1.0);
 }
 @fragment fn fsMix(i: VO) -> @location(0) vec4f {

@@ -17,7 +17,7 @@ export function drawTape(c, H, goal, mates) {
 
 let paper;
 /** The ground as a printed plan: colour from what covers it, shading from its slope, and the house as an architect would draw it. */
-function plan(land) {
+export function plan(land) {
   const c = new OffscreenCanvas(land.w, land.h), g = c.getContext('2d'), im = g.createImageData(land.w, land.h), d = im.data, H = land.heights, S = land.splat;
   for (let i = 0, n = land.w * land.h; i < n; i++) {
     const x = i % land.w, a = S[i * 4] / 255, b = S[i * 4 + 1] / 255, st = S[i * 4 + 2] / 255, m = S[i * 4 + 3] / 255, soil = Math.max(0, 1 - a - b - st - m);

@@ -1,6 +1,6 @@
 # Everything that crawls, hops, flies or squelches.
 # id | name | rig | scale | tint | health | damage | speed | temper (shy calm wary fierce boss) | zones | drops (item*count or item:chance) | favourite food | role when tamed | group | properties | description
-ant_black | Garden Ant | ant | 1.1 | 808080 | 22 | 5 | 6 | wary | lawn hill deck garden | chitin:0.6 legbit meat:0.5 | crumb | carry | 3 |  | Carries fifty times its own weight and never once mentions it.
+ant_black | Garden Ant | ant | 1.1 | 503C34 | 22 | 5 | 6 | wary | lawn hill deck garden | chitin:0.6 legbit meat:0.5 | crumb | carry | 3 |  | Carries fifty times its own weight and never once mentions it.
 ant_red | Fire Ant | ant | 1.0 | B04020 | 26 | 9 | 7 | fierce | hill sand jungle | chitin legbit acid:0.2 | sugar | guard | 4 | fire=0 | Bad mood, worse bite.
 ant_soldier | Soldier Ant | ant | 1.7 | 604030 | 60 | 14 | 5.5 | fierce | hill | chitin*2 meat fang:0.2 | meat | guard | 2 |  | All jaw.
 ant_honey | Honeypot Ant | ant | 1.4 | B07828 | 30 | 4 | 3.5 | calm | hill garden | nectar*3 chitin | nectar | gather | 2 |  | A living pantry.
@@ -23,17 +23,17 @@ weevil | Acorn Weevil | beetle | 1.0 | 907050 | 24 | 5 | 4 | calm | oak | acorn:
 lady_red | Ladybug | ladybug | 1.5 | 808080 | 40 | 5 | 5 | calm | lawn garden | chitin hardshell:0.3 | meat | luck | 1 | fly=1 | Seven spots, zero worries.
 lady_gold | Golden Ladybug | ladybug | 1.6 | C09820 | 60 | 5 | 6 | shy | garden jungle | hardshell*2 coin:0.5 scale | honey | luck | 1 | fly=1 | Rare. Make a wish.
 lady_dark | Harlequin Ladybug | ladybug | 1.6 | 403030 | 55 | 9 | 5 | fierce | garden front | chitin*2 venom:0.4 | meat | guard | 2 | fly=1 | The bad-news ladybug.
-fly_monarch | Monarch | butterfly | 2.2 | 808080 | 26 | 0 | 8 | shy | garden lawn | scale*2 wing | nectar | fly | 1 | fly=1 | Three thousand miles, and it stopped here.
+fly_monarch | Monarch | butterfly | 2.2 | F07010 | 26 | 0 | 8 | shy | garden lawn | scale*2 wing | nectar | fly | 1 | fly=1 | Three thousand miles, and it stopped here.
 fly_blue | Common Blue | butterfly | 1.5 | 4070C0 | 18 | 0 | 8 | shy | lawn jungle | scale*2 wing | nectar | fly | 2 | fly=1 | Not all that common.
 fly_white | Cabbage White | butterfly | 1.6 | C0C0B8 | 18 | 0 | 7 | shy | garden | scale wing | nectar | gather | 2 | fly=1 | Sworn enemy of cabbages.
 fly_swallow | Swallowtail | butterfly | 2.6 | C0A838 | 34 | 0 | 9 | shy | jungle garden | scale*3 wing*2 | honey | fly | 1 | fly=1 | The one everybody wants to ride.
-moth_brown | House Moth | moth | 1.7 | 808080 | 22 | 0 | 7 | shy | living attic deck | scale wing lint | cloth | glow | 2 | fly=1 night=1 | Cannot help it about lamps.
+moth_brown | House Moth | moth | 1.7 | A88058 | 22 | 0 | 7 | shy | living attic deck | scale wing lint | cloth | glow | 2 | fly=1 night=1 | Cannot help it about lamps.
 moth_luna | Luna Moth | moth | 2.8 | 80C098 | 46 | 0 | 8 | shy | oak jungle | scale*4 wing*2 silk | nectar | fly | 1 | fly=1 night=1 | Has no mouth, and does not mind.
 moth_death | Death's-head Moth | moth | 2.4 | 605038 | 70 | 12 | 8 | fierce | attic | scale*3 venom silk*2 | honey | guard | 1 | fly=1 night=1 | Squeaks. Nobody warned you it would squeak.
 hop_green | Meadow Grasshopper | grasshopper | 2.4 | 808080 | 50 | 6 | 9 | shy | lawn jungle front | legbit*2 meat*2 | leaf | mount | 1 | hop=1 | Zero to rooftop in one bound.
 hop_brown | Field Cricket | grasshopper | 1.9 | 604828 | 44 | 8 | 8 | shy | lawn garden crawl | legbit*2 meat*2 | seed | mount | 2 | hop=1 night=1 | First violin.
-hop_cave | Cave Cricket | grasshopper | 2.0 | A08868 | 48 | 10 | 9 | wary | crawl drain | legbit*3 meat*2 | fungus | mount | 2 | hop=1 | Jumps toward you. On purpose.
-hop_locust | Locust | grasshopper | 2.6 | A09040 | 70 | 12 | 10 | fierce | jungle | legbit*3 wing meat*2 | leaf | mount | 3 | hop=1 | A grasshopper with friends.
+hop_cave | Cave Cricket | grasshopper | 2.0 | E05870 | 48 | 10 | 9 | wary | crawl drain | legbit*3 meat*2 | fungus | mount | 2 | hop=1 | Jumps toward you. On purpose.
+hop_locust | Locust | grasshopper | 2.6 | C87040 | 70 | 12 | 10 | fierce | jungle | legbit*3 wing meat*2 | leaf | mount | 3 | hop=1 | A grasshopper with friends.
 spi_house | House Spider | spider | 1.8 | 808080 | 65 | 14 | 7 | fierce | walls living attic crawl | silk*2 fang:0.5 eye:0.3 | meat | guard | 1 | web=1 | Pays no rent. Catches no flies. Judges.
 spi_wolf | Wolf Spider | spider | 2.8 | 706050 | 130 | 22 | 9 | fierce | lawn oak jungle | silk*2 fang*2 eye meat*2 | jerky | mount | 1 | night=1 | Does not wait in webs. Comes to you.
 spi_orb | Orb Weaver | spider | 2.0 | B09030 | 70 | 14 | 5 | wary | garden deck jungle | silk*4 fang | meat | silk | 1 | web=1 | An artist. Do not touch the art.
@@ -58,7 +58,7 @@ bee_mason | Mason Bee | bee | 1.4 | 505868 | 35 | 6 | 9 | calm | deck garage gar
 bee_carp | Carpenter Bee | bee | 2.2 | 282838 | 75 | 14 | 8 | wary | deck oak | plank*2 wax pollen | nectar | mount | 1 | fly=1 | Is why the deck has holes.
 mantis | Praying Mantis | mantis | 4.0 | 808080 | 220 | 32 | 8 | fierce | garden jungle | fang*2 legbit*3 eye*2 meat*3 | kebab | mount | 1 |  | Not praying. Thanking you in advance.
 mantis_ghost | Ghost Mantis | mantis | 3.0 | 705848 | 180 | 30 | 8 | fierce | attic | fang*2 legbit*2 eye*2 | meat | guard | 1 |  | You have walked past three already.
-mantis_orchid | Orchid Mantis | mantis | 3.0 | C090A8 | 160 | 28 | 8 | fierce | jungle | fang*2 petal*4 eye*2 | honey | guard | 1 |  | The flower is looking at you.
+mantis_orchid | Orchid Mantis | mantis | 3.0 | FF68F0 | 160 | 28 | 8 | fierce | jungle | fang*2 petal*4 eye*2 | honey | guard | 1 |  | The flower is looking at you.
 roach_german | Cockroach | roach | 2.0 | 808080 | 60 | 9 | 11 | shy | kitchen walls | chitin*2 meat*2 slime | crumb | mount | 2 | night=1 | Will be here after all of us.
 roach_oriental | Drain Roach | roach | 2.6 | 382420 | 100 | 13 | 9 | wary | drain bath crawl | chitin*3 meat*2 | meat | mount | 1 | night=1 | The size of a small van and as polite.
 roach_hiss | Hissing Roach | roach | 3.2 | 804820 | 150 | 14 | 6 | calm | garage | chitin*4 meat*3 | apple | mount | 1 |  | Hisses hello.
@@ -91,16 +91,16 @@ housefly | Housefly | bee | 1.3 | 485058 | 26 | 0 | 13 | shy | kitchen garage li
 mosquito | Mosquito | wasp | 1.2 | 706860 | 22 | 9 | 10 | fierce | puddle drain | wing legbit | meat | - | 2 | fly=1 leech=1 night=1 | EEEEEEEEEEEE.
 flea | Flea | beetle | 0.6 | 602818 | 14 | 6 | 9 | fierce | living | legbit*2 spring:0.05 | meat | - | 3 | hop=1 | Came with the cat.
 tick | Tick | spider | 0.8 | 603828 | 34 | 10 | 3 | fierce | jungle | chitin*2 | meat | - | 2 | leech=1 | Patient.
-dustmite | Dust Mite | aphid | 1.2 | B0A8A0 | 18 | 3 | 3 | calm | attic living play | lint*2 | lint | gather | 4 |  | You breathe hundreds. Say hello.
+dustmite | Dust Mite | aphid | 1.2 | C878F0 | 18 | 3 | 3 | calm | attic living play | lint*2 | lint | gather | 4 |  | You breathe hundreds. Say hello.
 cricket_house | House Cricket | grasshopper | 1.6 | B09058 | 34 | 5 | 8 | shy | play kitchen | legbit*2 meat | crumb | mount | 2 | hop=1 | Has been singing the same song since May.
 termite | Termite | ant | 0.9 | C0A888 | 20 | 6 | 5 | wary | walls crawl | plank meat | bark | gather | 5 |  | Dottie's least favourite guest.
 termite_s | Termite Soldier | ant | 1.5 | B07838 | 60 | 15 | 5 | fierce | crawl | fang chitin*2 resin | bark | guard | 2 |  | Glues first. Asks questions second.
-mouse_field | Field Mouse | mouse | 7.0 | 808080 | 260 | 22 | 12 | wary | jungle garage | leather*4 meat*5 | cheese | mount | 1 |  | A horse that likes cheese.
+mouse_field | Field Mouse | mouse | 7.0 | A88058 | 260 | 22 | 12 | wary | jungle garage | leather*4 meat*5 | cheese | mount | 1 |  | A horse that likes cheese.
 mouse_house | House Mouse | mouse | 6.4 | 707880 | 230 | 20 | 12 | wary | walls play kitchen | leather*4 meat*5 cheese:0.5 | cheese | mount | 1 | night=1 | Has a door. Has a lamp. Has opinions.
 mouse_white | White Mouse | mouse | 6.0 | C8C8C8 | 240 | 16 | 13 | calm | attic | leather*3 chip:0.3 | cheese | mount | 1 |  | Escaped from somewhere with clipboards.
 frog_tree | Tree Frog | frog | 6.0 | 70B040 | 200 | 24 | 10 | wary | puddle | slime*4 leather*3 meat*4 | kebab | mount | 1 | hop=1 | Sticks to everything. Eats the rest.
 frog_toad | Garden Toad | frog | 9.0 | 806840 | 420 | 36 | 8 | fierce | jungle drain | slime*6 leather*5 meat*8 | jerky | mount | 1 | hop=1 night=1 | A boulder that has decided to eat you.
-lintling | Lintling | aphid | 1.3 | 8088A0 | 34 | 10 | 6 | fierce | bath walls crawl | lint*3 crystal:0.1 | - | - | 4 | lint=1 | A dust bunny that wants its mother.
+lintling | Lintling | aphid | 1.3 | A068FF | 34 | 10 | 6 | fierce | bath walls crawl | lint*3 crystal:0.1 | - | - | 4 | lint=1 | A dust bunny that wants its mother.
 lintmoth | Lint Moth | moth | 2.0 | 8890B0 | 55 | 13 | 9 | fierce | walls attic bath | lint*3 crystal:0.2 | - | - | 2 | fly=1 lint=1 | Folded out of something that used to be a sock.
 lintspider | Lint Spider | spider | 2.4 | 7078A0 | 120 | 22 | 8 | fierce | crawl walls | lint*4 crystal:0.5 silk*2 | - | - | 1 | lint=1 | Static crackles between its knees.
 toy_soldier | Tin Soldier | beetle | 1.4 | B02828 | 55 | 14 | 5 | fierce | play | gear:0.4 steel screw:0.5 | - | - | 3 | metal=1 | Wound up. Never wound down.

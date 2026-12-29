@@ -136,23 +136,23 @@ acorn_fence | Acorn-wood Fence | walls | wood_fence | 60402C | plank*1 acorn*1 |
 acorn_rail | Acorn-wood Railing | walls | wood_rail | 60402C | plank*1 acorn*1 | shape=rail hp=170 tier=2 | Dark, oiled and handsome.
 acorn_ladder | Acorn-wood Ladder | walls | wood_ladder | 60402C | plank*1 acorn*1 | shape=ladder hp=170 tier=2 | Dark, oiled and handsome.
 acorn_bridge | Acorn-wood Bridge | walls | wood_bridge | 60402C | plank*3 acorn*2 | shape=bridge hp=170 tier=2 | Dark, oiled and handsome.
-toy_foundation | Toy-brick Foundation | walls | brick_foundation | D04830 | toybrick*4 | shape=foundation hp=450 tier=3 | Click.
-toy_floor | Toy-brick Floor | walls | brick_floor | D04830 | toybrick*2 | shape=floor hp=300 tier=3 | Click.
-toy_wall | Toy-brick Wall | walls | brick_wall | D04830 | toybrick*2 | shape=wall hp=300 tier=3 | Click.
-toy_half | Toy-brick Half Wall | walls | brick_half | D04830 | toybrick*1 | shape=half hp=300 tier=3 | Click.
-toy_window | Toy-brick Window Wall | walls | brick_window | D04830 | toybrick*2 | shape=window hp=300 tier=3 | Click.
-toy_doorway | Toy-brick Doorway | walls | brick_doorway | D04830 | toybrick*2 | shape=doorway hp=300 tier=3 | Click.
-toy_door | Toy-brick Door | walls | brick_door | D04830 | toybrick*1 | shape=door hp=300 tier=3 | Click.
-toy_roof | Toy-brick Roof | walls | brick_roof | D04830 | toybrick*2 | shape=roof hp=300 tier=3 | Click.
-toy_gable | Toy-brick Gable | walls | brick_gable | D04830 | toybrick*1 | shape=gable hp=300 tier=3 | Click.
-toy_stairs | Toy-brick Stairs | walls | brick_stairs | D04830 | toybrick*3 | shape=stairs hp=300 tier=3 | Click.
-toy_ramp | Toy-brick Ramp | walls | brick_ramp | D04830 | toybrick*2 | shape=ramp hp=300 tier=3 | Click.
-toy_pillar | Toy-brick Pillar | walls | brick_pillar | D04830 | toybrick*1 | shape=pillar hp=300 tier=3 | Click.
-toy_beam | Toy-brick Beam | walls | brick_beam | D04830 | toybrick*1 | shape=beam hp=300 tier=3 | Click.
-toy_fence | Toy-brick Fence | walls | brick_fence | D04830 | toybrick*1 | shape=fence hp=300 tier=3 | Click.
-toy_rail | Toy-brick Railing | walls | brick_rail | D04830 | toybrick*1 | shape=rail hp=300 tier=3 | Click.
-toy_ladder | Toy-brick Ladder | walls | brick_ladder | D04830 | toybrick*1 | shape=ladder hp=300 tier=3 | Click.
-toy_bridge | Toy-brick Bridge | walls | brick_bridge | D04830 | toybrick*3 | shape=bridge hp=300 tier=3 | Click.
+toy_foundation | Toy-brick Foundation | walls | brick_foundation | 80301E | toybrick*4 | shape=foundation hp=450 tier=3 | Click.
+toy_floor | Toy-brick Floor | walls | brick_floor | 80301E | toybrick*2 | shape=floor hp=300 tier=3 | Click.
+toy_wall | Toy-brick Wall | walls | brick_wall | 80301E | toybrick*2 | shape=wall hp=300 tier=3 | Click.
+toy_half | Toy-brick Half Wall | walls | brick_half | 80301E | toybrick*1 | shape=half hp=300 tier=3 | Click.
+toy_window | Toy-brick Window Wall | walls | brick_window | 80301E | toybrick*2 | shape=window hp=300 tier=3 | Click.
+toy_doorway | Toy-brick Doorway | walls | brick_doorway | 80301E | toybrick*2 | shape=doorway hp=300 tier=3 | Click.
+toy_door | Toy-brick Door | walls | brick_door | 80301E | toybrick*1 | shape=door hp=300 tier=3 | Click.
+toy_roof | Toy-brick Roof | walls | brick_roof | 80301E | toybrick*2 | shape=roof hp=300 tier=3 | Click.
+toy_gable | Toy-brick Gable | walls | brick_gable | 80301E | toybrick*1 | shape=gable hp=300 tier=3 | Click.
+toy_stairs | Toy-brick Stairs | walls | brick_stairs | 80301E | toybrick*3 | shape=stairs hp=300 tier=3 | Click.
+toy_ramp | Toy-brick Ramp | walls | brick_ramp | 80301E | toybrick*2 | shape=ramp hp=300 tier=3 | Click.
+toy_pillar | Toy-brick Pillar | walls | brick_pillar | 80301E | toybrick*1 | shape=pillar hp=300 tier=3 | Click.
+toy_beam | Toy-brick Beam | walls | brick_beam | 80301E | toybrick*1 | shape=beam hp=300 tier=3 | Click.
+toy_fence | Toy-brick Fence | walls | brick_fence | 80301E | toybrick*1 | shape=fence hp=300 tier=3 | Click.
+toy_rail | Toy-brick Railing | walls | brick_rail | 80301E | toybrick*1 | shape=rail hp=300 tier=3 | Click.
+toy_ladder | Toy-brick Ladder | walls | brick_ladder | 80301E | toybrick*1 | shape=ladder hp=300 tier=3 | Click.
+toy_bridge | Toy-brick Bridge | walls | brick_bridge | 80301E | toybrick*3 | shape=bridge hp=300 tier=3 | Click.
 sponge_foundation | Sponge Foundation | walls | card_foundation | D0B020 | sponge*4 | shape=foundation hp=210 tier=3 | Drinks the rain.
 sponge_floor | Sponge Floor | walls | card_floor | D0B020 | sponge*2 | shape=floor hp=140 tier=3 | Drinks the rain.
 sponge_wall | Sponge Wall | walls | card_wall | D0B020 | sponge*2 | shape=wall hp=140 tier=3 | Drinks the rain.

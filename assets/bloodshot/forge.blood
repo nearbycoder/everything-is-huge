@@ -56,6 +56,8 @@ fn Pack.level(mut k: Pack, name: str, parts: Vec<Part>, center: bloodshot.V3, ha
     let lo = v(9.0, 9.0, 9.0)
     let hi = v(-9.0, -9.0, -9.0)
     for p in parts { for q in p.mesh.positions { let r = q.sub(center).mul(1.0 / half); lo = lo.min(r); hi = hi.max(r) } }
+    // Simplifying can push a corner a hair outside the box. It is clamped on the way out, so the bounds are too.
+    let one = v(1.0, 1.0, 1.0); lo = lo.max(one.mul(-1.0)); hi = hi.min(one)
     let bound = "[${std.f32.round(lo.x * 32767.0).to_i32()},${std.f32.round(lo.y * 32767.0).to_i32()},${std.f32.round(lo.z * 32767.0).to_i32()}]"
     let bound2 = "[${std.f32.round(hi.x * 32767.0).to_i32()},${std.f32.round(hi.y * 32767.0).to_i32()},${std.f32.round(hi.z * 32767.0).to_i32()}]"
     let vp = k.view(o, 8, 34962)

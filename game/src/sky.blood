@@ -50,6 +50,6 @@ pub fn Sky.paint(mut s: Sky) {
     s.zenith = zen.mix(dull.mul(0.75), grey).add(v(1.6, 1.8, 2.4).mul(s.flash)); s.horizon = hor.mix(dull, grey).add(v(1.2, 1.3, 1.7).mul(s.flash))
     s.bounce = v(0.016, 0.022, 0.030).mix(v(0.20, 0.235, 0.115), day).mul(1.0 - 0.35 * grey)
     s.stars = (1.0 - day) * (1.0 - grey)
-    s.fog = 0.0011 + 0.0016 * gold + 0.0032 * s.rain + 0.0010 * (1.0 - day)
+    s.fog = 0.00035 + 0.0006 * gold + 0.0032 * s.rain + 0.0009 * (1.0 - day)
     s.heat = 9.0 + 17.0 * day - 7.0 * s.rain
 }

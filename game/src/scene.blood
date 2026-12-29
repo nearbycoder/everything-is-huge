@@ -308,7 +308,7 @@ pub fn Scene.pack_turf(s: Scene, mut out: [u32]) -> u64 {
 
 // Motes: dust, sparks, spray, splinters ---------------------------------------------------------------------------
 
-/// `kind` 0 puff, 1 crumb, 2 glow, 3 streak, 4 ring, 5 glint.
+/// `kind` 0 puff, 1 crumb, 2 glow, 3 streak, 4 ring, 5 glint, 6 raindrop.
 @derive(Copy)
 pub struct Mote { p: V3, vel: V3 = V3 {}, size: f32 = 0.1, grow: f32 = 0.0, life: f32 = 1.0, age: f32 = 0.0, c: u32 = 0xFFFFFFFF, kind: f32 = 0.0, spin: f32 = 0.0, fall: f32 = 0.0, drag: f32 = 1.0, lit: f32 = 0.0, streak: f32 = 0.0 }
 pub fn Scene.mote(mut s: Scene, m: Mote) { if s.motes.len() < 2600 { s.motes.push(m) } }

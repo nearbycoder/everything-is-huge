@@ -62,7 +62,7 @@ pub fn Game.erect(mut g: Game) {
     g.s.pools.push(Pool { c: v(90.0, 24.8, 480.0), hx: 10.0, hz: 10.0, wave: 0.06, clear: 1.4, round: true })
     g.show.hero = g.s.id("hero0"); g.show.rope = g.s.id("rod"); g.show.head = g.s.id("b_turret_head"); g.show.blades_ = g.s.id("b_blades"); g.show.robot = g.s.id("b_robot"); g.show.slab = g.s.id("wood_floor"); g.show.eyes = g.s.id("linteyes")
     for i in 0..3u64 { g.show.crops[i] = g.s.id("b_crop$i") }
-    g.show.mesh_mower = g.s.id("mower"); g.show.mesh_vac = g.s.id("vacuum"); g.show.mesh_drop = g.s.id("i_crumb")
+    g.show.mesh_mower = g.s.id("mower"); g.show.mesh_vac = g.s.id("vacuum"); g.show.mesh_drop = g.s.id("i_crumb"); g.show.mesh_bulb = g.s.id("i_bauble"); g.show.mesh_pumpkin = g.s.id("pumpkin")
     let slider = g.s.id("slider"); let pane = g.s.id("slider_glass"); let chair = g.s.id("dinechair")
     for i in 0..g.s.props.len() { let m = g.s.props[i].mesh; if m == slider { g.show.slider[0] = i.to_u32() } else if m == pane { g.show.slider[1] = i.to_u32() } else if m == chair { g.show.chairs.push(i.to_u32()) } }
     // Give every place its proper height: the tables say roughly where, the world says exactly.

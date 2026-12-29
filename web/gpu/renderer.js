@@ -52,7 +52,7 @@ fn film(x: vec3f) -> vec3f { let a = x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.
     ...(fs && { fragment: { module, entryPoint: fs, targets: targets.map((f) => ({ format: f, ...(blend && { blend }) })) } }),
     ...(depth && { depthStencil: { format, depthCompare: depth, depthWriteEnabled: write, ...bias } }),
   });
-  const main = { targets: [HDR, VEL] }, over = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } }, plus = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } };
+  const main = { targets: [HDR, VEL] }, over_ = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, over = { color: over_, alpha: { srcFactor: 'zero', dstFactor: 'one' } }, spray = { color: over_, alpha: { srcFactor: 'zero', dstFactor: 'one-minus-src-alpha' } }, plus = { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } };
   const base = [L.frame, L.light], post = (fs, format, blend) => pipe(M.post, 'vs', fs, [L.frame, L.post], { targets: [format], depth: null, blend }), shad = { cull: 'none' };
   const names = {
     mesh: pipe(M.mesh, 'vs', 'fs', [...base, L.mesh], { ...main, buffers: VB, cull: 'none' }),
@@ -67,7 +67,7 @@ fn film(x: vec3f) -> vec3f { let a = x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.
     landShadow: pipe(M.land, 'vsShadow', null, [L.frame, L.none, L.land, L.slot], shad),
     sky: pipe(M.sky, 'vs', 'fs', base, { ...main, depth: 'greater-equal', write: false }),
     water: pipe(M.water, 'vs', 'fs', [...base, L.water], { targets: [HDR], write: false }),
-    parts: pipe(M.parts, 'vs', 'fs', [...base, L.parts], { targets: [HDR], write: false, blend: over }),
+    parts: pipe(M.parts, 'vs', 'fs', [...base, L.parts], { targets: [HDR], write: false, blend: spray }),
     ao: post('fsAO', HDR), aoBlur: post('fsAOBlur', HDR), taa: post('fsTAA', HDR), bright: post('fsBright', HDR), down: post('fsDown', HDR), up: post('fsUp', HDR, plus), blur: post('fsBlur', HDR), final: post('fsFinal', screen),
     march: pipe(M.shaft, 'vs', 'fsMarch', [...base, L.shaft], { targets: [HDR], depth: null }), mix: pipe(M.shaft, 'vs', 'fsMix', [...base, L.shaft], { targets: [HDR], depth: null }),
     bakeFirst: pipe(M.bake, 'vs', 'fsFirst', [L.bake], { targets: ['rgba8unorm'], depth: null }), bakeHalf: pipe(M.bake, 'vs', 'fsHalf', [L.bake], { targets: ['rgba8unorm'], depth: null }),
