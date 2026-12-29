@@ -87,9 +87,11 @@ fn Game.drive(mut g: Game, i: u64, wish: V3, push: f32, dt: f32) {
             // A plane keeps its nose where the camera looks, and falls out of the sky when slow.
             yaw = turn_to(yaw, g.cam.yaw, follow(1.7, dt)); bank = clampf(turn_to(0.0, g.cam.yaw - yaw, 1.0) * 1.2, -0.9, 0.9)
             let gas = if pad.my > 0.1 { top } else if pad.my < -0.1 { top * 0.3 } else { top * 0.7 }
-            let speed = mixf(vel.len(), gas, follow(0.9, dt)); let nf = v(-sin(yaw), 0.0, -cos(yaw))
-            let lift = sat(speed / 15.0); let dir = nf.mad(UP, look.y * lift).norm()
-            vel = vel.mix(dir.mul(speed), follow(2.6, dt)); vel.y -= 26.0 * (1.0 - lift) * dt; tip = look.y * lift * 0.9
+            let speed = vel.len(); let nf = v(-sin(yaw), 0.0, -cos(yaw))
+            let lift = sat(speed / 13.0)
+            // Level with the camera a little above it, which is where the camera usually is.
+            let nose = clampf(look.y + 0.24 + 0.55 * (b2f(pad.jump) - b2f(pad.crouch)), -0.9, 0.8); let dir = nf.mad(UP, nose * lift).norm()
+            vel = vel.mix(dir.mul(speed), follow(2.6, dt)).mad(dir, (gas - speed) * follow(0.9, dt)); vel.y -= 26.0 * (1.0 - lift) * dt; tip = nose * lift * 0.9
         } else if fly == 2 {
             yaw = turn_to(yaw, g.cam.yaw, follow(3.0, dt))
             let rise: f32 = b2f(pad.jump) - b2f(pad.crouch)

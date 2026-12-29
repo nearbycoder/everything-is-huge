@@ -162,7 +162,7 @@ lens | anvil | glass*2 sand*2 | - | 1
 steel | smelter | grit*3 | - | 1
 steel*2 | smelter | screw*1 grit*2 | - | 1
 steel | smelter | clip*1 | - | 1
-steel*2 | smelter | nut*1 | - | 1
+steel | smelter | nut*1 | - | 1
 brass | smelter | coin*1 grit*1 | - | 1
 brass | smelter | button*2 grit*2 | - | 1
 wire*3 | anvil | coin*1 | - | 1
@@ -178,7 +178,7 @@ foil*2 | press | steel*1 | - | 1
 paper*2 | press | fiber*4 slime*1 | - | 1
 card | press | paper*3 glue*1 | - | 1
 tape | press | plastic*1 glue*1 | - | 1
-plastic*2 | smelter | toybrick*1 | - | 1
+plastic | smelter | toybrick*1 | - | 1
 toybrick*2 | press | plastic*2 | - | 1
 rubber | lab | sap*3 ash*1 | - | 1
 soap | lab | wax*1 ash*2 | - | 1

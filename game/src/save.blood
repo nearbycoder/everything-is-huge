@@ -49,7 +49,11 @@ pub fn Game.load(mut g: Game, text: [u8]) -> bool {
         if f.len() < 2 { continue }
         if !ok && f[0] != "huge" { return false }
         match f[0] {
-            "huge" => { ok = true; same = nth(f, 2).to_u32() == g.base_props }
+            "huge" => {
+                ok = true; same = nth(f, 2).to_u32() == g.base_props
+                // Whatever the new game had started, this one had not.
+                g.tale.open.clear(); g.tale.done.clear(); g.flags.clear(); for k in 0..g.bag.len() { g.bag[k] = Slot {} }; for k in 0..9u64 { g.worn[k] = Slot {} }
+            }
             "rules" => g.rules = Rules { mode: nth(f, 1).to_u32(), hunger: nth(f, 2), thirst: nth(f, 3), hurt: nth(f, 4), foe: fmax(0.1, nth(f, 5)), cold: nth(f, 6), events: nth(f, 7), wear: nth(f, 8), peace: nth(f, 9) > 0.0, free: nth(f, 10) > 0.0, once: nth(f, 11) > 0.0, keep: nth(f, 12) > 0.0 }
             "me" => { g.me.p = vec_at(f, 1); g.me.yaw = nth(f, 4); g.me.hp = nth(f, 5); g.me.food = nth(f, 6); g.me.water = nth(f, 7); g.me.warm = nth(f, 8); g.me.xp = nth(f, 9); g.me.level = fmax(1.0, nth(f, 10)).to_u32(); g.me.bed = vec_at(f, 11); g.hot = fmin(7.0, nth(f, 14)).to_u64(); g.me.top = g.me.p.y; g.cam.at = g.me.p; g.cam.yaw = g.me.yaw; if g.me.hp <= 0.0 { g.me.hp = 60.0 } }
             "time" => { g.clock = nth(f, 1); g.sky.hour = nth(f, 2); g.sky.day = nth(f, 3).to_u32(); g.show.next_rain = nth(f, 4) }

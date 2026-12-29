@@ -118,7 +118,7 @@ function action(a, v) {
   if (a === 'escape') { if (photo) { endPhoto(); return; } if (U.open) { if (!['dead'].includes(U.open)) U.close(); } else if (G.running) { if (E.hud()[21]) E.cmd(5, -1); else U.show('pause'); } return; }
   if (a === 'unlock') { if (G.running && !U.open && !photo && input.device === 'keys' && document.hasFocus()) U.show('pause'); return; }
   if (!G.running) return;
-  if (['bag', 'craft', 'build', 'map', 'jobs', 'friends', 'guide'].includes(a)) { if (photo || G.H[15] === 13 || U.open === 'dead') return; if (U.open === a || (U.open && a === 'bag')) U.close(); else { if (a === 'craft') U.stationWas = null; if (E.hud()[21]) E.cmd(5, -1); U.show(a); } return; }
+  if (['bag', 'craft', 'build', 'map', 'jobs', 'friends', 'guide'].includes(a)) { if (photo || G.H[15] === 10 || U.open === 'dead') return; if (U.open === a || (U.open && a === 'bag')) U.close(); else { if (a === 'craft') U.stationWas = null; if (E.hud()[21]) E.cmd(5, -1); U.show(a); } return; }
   if (U.open) return;
   if (photo) { if (a === 'click' || a === 'enter') snap = true; if (a === 'photo') endPhoto(); return; }
   const H = G.H, plan = H[21];

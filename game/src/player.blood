@@ -227,14 +227,15 @@ pub fn Game.move_me(mut g: Game, dt: f32) {
             let hand = k.chest(); let to = k.hook.sub(hand); let far = to.len(); let u = to.norm()
             k.vel.y -= GRAVITY * 0.8 * dt
             k.vel = k.vel.mad(wish, 15.0 * push * dt)
-            if pad.jump { k.rope = fmax(1.6, k.rope - 17.0 * dt) } else if pad.crouch { k.rope = fmin(k.rope + 12.0 * dt, 46.0) } else { k.rope = fmax(1.6, k.rope - 5.0 * dt) }
+            if pad.jump { k.rope = fmax(1.6, k.rope - 20.0 * dt) } else if pad.crouch { k.rope = fmin(k.rope + 12.0 * dt, 46.0) } else { k.rope = fmax(1.6, k.rope - 9.0 * dt) }
             if far > k.rope { let out = k.vel.dot(u); let need = (far - k.rope) * 9.0; if out < need { k.vel = k.vel.mad(u, need - out) } }
             k.vel = k.vel.limit(34.0).mul(std.f32.exp(-0.12 * dt))
             k.travel(g.w, dt); k.top = k.p.y
             let flat = k.vel.level(); if flat.len() > 1.0 { k.yaw = turn_to(k.yaw, heading(flat), follow(7.0, dt)) }
             if !pad.hook || far < 1.9 {
                 k.enter(WALK); k.vel.y = fmax(k.vel.y, 0.0) * 1.05 + 5.0
-                if far < 2.6 { let _ = g.haul_up(mut k, to.level().norm(), 3.4) }
+                // At the end of the line: over the edge if there is one, and otherwise hang on to the wall.
+                if far < 3.0 && !g.haul_up(mut k, to.level().norm(), 3.4) && pad.hook && k.stam > 4.0 { let h = g.w.near(hand, 1.45); if h.d < 1.45 && absf(h.n.y) < 0.7 && (h.tag & SLICK) == 0 { k.vel = V3 {}; k.wall = h.n; k.enter(CLIMB) } }
             }
         }
         ZIP => {
