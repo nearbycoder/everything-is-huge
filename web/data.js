@@ -20,7 +20,7 @@ export function readTables(t) {
   for (const f of rows(t.nodes ?? '')) D.nodes.push({ mesh: f[0], name: f[1], tool: f[2], tier: +f[3], drops: heaps(f[5]) });
   for (const f of rows(t.places)) D.places.push({ i: D.places.length, id: f[0], name: f[1], kind: f[2], zone: f[3], x: +f[4], y: +f[5], z: +f[6], gift: heaps(f[7]), text: f[8] });
   for (const f of rows(t.quests)) D.quests.push({ i: D.quests.length, id: f[0], name: f[1], who: +f[2], after: f[3], goal: f[4], what: f[5].split(','), n: +f[6], gift: heaps(f[7]), flag: f[8], text: f[9], end: f[10] });
-  for (const f of rows(t.folk ?? '')) { const p = (D.folk[+f[0]] ??= { who: +f[0], hi: [], talk: [], trust: [], camp: [], sells: [] }); if (f[1] === 'sells') p.sells = heaps(f[2]); else if (Array.isArray(p[f[1]])) p[f[1]] = f.slice(2); else p[f[1]] = f[2]; }
+  for (const f of rows(t.folk ?? '')) { const p = (D.folk[+f[0]] ??= { who: +f[0], hi: [], talk: [], echo: [], trust: [], camp: [], sells: [] }); if (f[1] === 'sells') p.sells = heaps(f[2]); else if (Array.isArray(p[f[1]])) p[f[1]] = f.slice(2); else p[f[1]] = f[2]; }
   for (const k of ['items', 'parts', 'species', 'places', 'quests']) D[k].by = Object.fromEntries(D[k].filter(Boolean).map((x) => [x.id, x]));
   return D;
 }
@@ -31,6 +31,7 @@ export function whereTo(q, seen = () => false) {
   if (q.goal === 'visit') return q.what.find((w) => !seen(w)) ?? q.what[0];
   if (q.goal === 'talk' && q.what[0][0] === 'f') return FOLK_AT[+q.what[0][1]];
   if (q.goal === 'kill') return ARENAS[q.what[0]];
+  if (q.goal === 'use' && /^(echo|fit_)/.test(q.what[0])) return q.what[0];
   return null;
 }
 

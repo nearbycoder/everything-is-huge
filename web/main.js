@@ -10,7 +10,7 @@ import { MODES, createUI, h } from './ui.js';
 import { createNet } from './net.js';
 import { createShare } from './share.js';
 
-const VERSION = '0.2.0', $ = (id) => document.getElementById(id), canvas = $('view'), query = new URLSearchParams(location.search);
+const VERSION = '0.3.0', $ = (id) => document.getElementById(id), canvas = $('view'), query = new URLSearchParams(location.search);
 const PRESETS = { Gentle: { hunger: 0.4, thirst: 0.4, cold: 0.3, hurt: 0.5, foe: 0.8, wear: 0.5, events: 0.7, peace: false, keep: true }, Standard: { hunger: 1, thirst: 1, cold: 1, hurt: 1, foe: 1, wear: 1, events: 1, peace: false, keep: true }, Harsh: { hunger: 1.5, thirst: 1.5, cold: 1.5, hurt: 1.5, foe: 1.3, wear: 1.3, events: 1.4, peace: false, keep: false }, 'Just looking': { hunger: 0, thirst: 0, cold: 0, hurt: 0, foe: 1, wear: 0, events: 0.6, peace: true, keep: true } };
 const weak = navigator.maxTouchPoints > 1 || (navigator.hardwareConcurrency ?? 8) < 6;
 const FRESH = { quality: weak ? 'medium' : 'high', scale: 1, blur: 0.5, grass: 1, auto: true, fps: false, master: 0.8, sfx: 0.9, music: 0.5, air: 0.7, speak: false, look: 1, invert: false, rumble: true, numbers: true, keys: { ...DEFAULT_KEYS }, rules: { ...PRESETS.Standard } };
@@ -90,7 +90,7 @@ function news(text) {
       case 'quest': jobs = true; { const q = D.quests.by[f[1]]; if (q.who === 99 && q.id !== 's_fiber') U.big('Next', q.name, q.text, 'var(--red)', 3.6); } break;
       case 'done': jobs = true; { const q = D.quests.by[f[1]]; if (q.who < 99) { U.big(`For ${D.folk[q.who].name}`, q.name, q.end, 'var(--blue)', 5); } else U.toast(q.end); audio.play('quest'); if (q.id === 's_end') setTimeout(() => U.show('ending', 'choose'), 1600); G.save(); } break;
       case 'step': jobs = true; break;
-      case 'found': { const p = D.places.by[f[1]]; if (p.kind !== 'chest' && p.id !== 'start') U.big(p.kind === 'guard' ? 'Danger' : p.kind === 'talk' ? 'Settlement' : 'Found', p.name, p.text, p.kind === 'guard' ? 'var(--red)' : 'var(--green)', 3.4); jobs = true; } break;
+      case 'found': { const p = D.places.by[f[1]]; if (p.kind !== 'chest' && p.kind !== 'fit' && p.id !== 'start') U.big(p.kind === 'guard' ? 'Danger' : p.kind === 'talk' ? 'Settlement' : p.kind === 'echo' ? 'A memory' : 'Found', p.name, p.text, p.kind === 'guard' ? 'var(--red)' : 'var(--green)', 3.4); jobs = true; } break;
       case 'cache': { const p = D.places.by[f[1]]; U.big('Hidden cache', p.name, p.text, '#b07a10', 3.4); } break;
       case 'zone': if (f[2] === '1' && f[1] !== 'lawn') U.big('New place', ZONES[f[1]], '', 'var(--green)', 2.6); break;
       case 'kill': case 'tame': G.seen.add(f[1]); break;

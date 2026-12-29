@@ -1,5 +1,5 @@
 # Every place with a name: homes, landmarks, hidden caches and arenas.
-# id | name | kind (talk visit chest guard) | zone | x | y (0 = on the ground, otherwise roughly which floor) | z | what is hidden there | what the card says
+# id | name | kind (talk visit chest guard, echo for a memory, fit for a job at the dryer) | zone | x | y (0 = on the ground, otherwise roughly which floor) | z | what is hidden there | what the card says
 # -- where the other house-sitters live
 potshard | Potshard | talk | lawn | -290 | 0 | 64 | | A flowerpot fell over years ago. Mabel Okafor put a door on it.
 underdeck | Underdeck | talk | deck | -120 | 0 | 28 | | A workshop between the joists. Theo Brandt has labelled every nail.
@@ -196,3 +196,18 @@ cache_pot | Broken Pot | chest | jungle | 628 | 0 | 270 | clay*12 brickette*8 ve
 cache_tyre2 | The Rubber Pond | chest | jungle | 706 | 0 | 98 | slime*6 silk*6 p_swift*2 | Tadpoles have right of way.
 gnome3 | Gerard | visit | jungle | 720 | 0 | 546 | | The other one. We do not talk about Gerard.
 cache_gerard | Gerard's Apology | chest | jungle | 730 | 0 | 566 | core coin*20 | It is a very good apology.
+# -- what the house remembers. The scenes are in echoes.txt.
+echo8 | The First Sock | echo | bath | -146 | 14 | -344 | | The air is creased here, and the crease is humming.
+echo_door | Who Rang the Bell | echo | front | -62 | 0 | -548 | | Somebody has stood on this spot and waited. Several somebodies.
+echo0 | Asking Permission | echo | garden | -262 | 0 | 176 | | The tomatoes all lean towards this spot.
+echo1 | Good Order | echo | garage | 380 | 0.5 | -150 | | One line of pencil on the concrete. It is perfectly straight.
+echo2 | Not in the Television | echo | living | 40 | 14 | -226 | | A very small screw, and the feeling of having been taken apart politely.
+echo3 | Dinner for Six | echo | kitchen | -112 | 14 | -128 | | It smells of soup here. There has not been soup for years.
+echo4 | Somebody Should | echo | front | -66 | 0 | -590 | | You feel looked after. You could not say why.
+echo5 | The Last Page | echo | deck | -10 | 12 | -14 | | A page number, and nothing else.
+echo6 | Good Morning, Pool | echo | pool | 112 | 0 | 224 | | You are standing up straight. You had not meant to.
+echo7 | All Afternoon | echo | jungle | 548 | 0 | 330 | | One very old, very slow silver trail.
+# -- three jobs at the dryer. They are only there while the story asks for them.
+fit_seal | the wax to the door | fit | bath | -208 | 14 | -330 | | -
+fit_chip | the chip behind the panel | fit | bath | -208 | 14 | -330 | | -
+fit_heart | the heart back where it was lost | fit | bath | -208 | 14 | -330 | | -

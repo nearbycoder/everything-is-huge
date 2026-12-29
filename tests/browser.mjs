@@ -11,8 +11,8 @@ const cmd = (p, ...a) => p.evaluate((a) => huge.E.cmd(...a), a), clean = (p) => 
 const give = (p, o) => p.evaluate((o) => { for (const [k, n] of Object.entries(o)) huge.E.cmd(22, huge.D.items.by[k].i, n, 77); }, o);
 /** Waits until somebody has got this far, however slowly the machine draws. Five seconds is plenty for a real one. */
 const walked = (p, a, far) => p.waitForFunction(([a, far]) => Math.hypot(huge.H[10] - a[0], huge.H[12] - a[2]) > far, [a, far], { timeout: soft ? long : 5000 });
-/** A picture that is not all one colour. */
-const drawn = async (p) => { const png = await p.screenshot(); const v = p.viewportSize(); assert.ok(png.length > v.width * v.height * 0.08, `the picture is only ${png.length} bytes`); };
+/** A picture that is not all one colour. A page that has just come to the front is blank until its next frame, which takes seconds in software, so it gets a few goes. */
+const drawn = async (p) => { const v = p.viewportSize(), least = v.width * v.height * 0.08; let size = 0; await p.bringToFront(); for (let k = 0; k < (soft ? 6 : 2) && size <= least; k++) { await frames(p, 2); size = (await p.screenshot()).length; } assert.ok(size > least, `the picture is only ${size} bytes`); };
 
 const TESTS = {
   async title() { const p = await open(); await drawn(p); await p.getByRole('button', { name: 'New game' }).click(); await p.getByRole('button', { name: 'Start small' }).click(); await p.waitForFunction('huge.running'); await frames(p, 60); await drawn(p); clean(p); },

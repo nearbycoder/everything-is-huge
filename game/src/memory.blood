@@ -1,0 +1,160 @@
+/// The house remembers. Where the space was folded it kept a crease, and in the crease a moment: people at the size they
+/// used to be, made of light, doing what they did. Also the last three jobs at the dryer, which is where the folding began.
+namespace huge
+
+/// The memory being played, if any, and how long the drum has been turning.
+@derive(Copy)
+pub struct Recall { place: i32 = -1, t: f32 = 0.0, last: f32 = 0.0, said: i32 = -1, spin: f32 = 0.0, wave: u32 = 0, turn: f32 = 0.0, crowd: f32 = -1.0 }
+
+/// How much bigger than you they were.
+const LIFE: f32 = 33.0
+/// How long the drum takes to wind up.
+const WIND_UP: f32 = 66.0
+const DRYER: V3 = V3 { x: -226.0, y: 14.0, z: -330.0 }
+
+/// Is there something at this place to press E on?
+pub fn Game.place_live(g: Game, i: u64) -> bool {
+    match WORDS[g.book.places[i].kind.to_u64()] {
+        "echo" => g.recall.place < 0 && g.recall.spin <= 0.0
+        "fit" => g.recall.spin <= 0.0 && g.asked_to(g.book.places[i].id)
+        _ => g.sites[std.num.min(i, 511u64)] != 0 && g.book.places[i].gift.len() > 0
+    }
+}
+/// Is there an open quest that wants exactly this used?
+fn Game.asked_to(g: Game, id: str) -> bool { for t in g.tale.open { if g.book.quests[t.quest.to_u64()].what == id { return true } }; false }
+/// Answers false if the place is an ordinary one.
+pub fn Game.recall_at(mut g: Game, i: u64) -> bool {
+    let kind = WORDS[g.book.places[i].kind.to_u64()].clone()
+    if kind != "echo" && kind != "fit" { return false }
+    if !g.place_live(i) { return true }
+    let id = g.book.places[i].id.clone(); let p = g.book.places[i].p
+    if kind == "echo" { g.recall.place = i.to_i32(); g.recall.t = 0.0; g.recall.said = -1; g.recall.last = g.length_of(id); g.noise("echo", p, 1.0); return true }
+    let part = match id { "fit_seal" => "crown_wax", "fit_chip" => "remote_chip", _ => "lint_heart" }
+    // Somebody who has already melted theirs down is let off: the job is never impossible.
+    let _ = g.spend(g.book.find(part), 1)
+    g.noise("build", p, 1.0); g.s.burst(p.mad(UP, 6.0), 40, 0xFFD070, 9.0, 0.16, 3.0, 2.0, 1.4)
+    if id == "fit_heart" { g.recall.spin = 0.01; g.recall.wave = 0; g.recall.crowd = -1.0; g.dottie("It is turning. I am not doing it. Please stay close to it."); return true }
+    g.flag(id); g.dottie(if id == "fit_seal" { "That tickles. I did not know I could be tickled." } else { "Oh. I can feel the dial now. There are two settings on it." })
+    g.goal("use", id, 1)
+    true
+}
+fn Game.length_of(g: Game, scene: str) -> f32 { let most: f32 = 0.0; for a in g.book.acts { if a.scene == scene { most = fmax(most, a.at + a.secs) } }; most }
+
+pub fn Game.tick_recall(mut g: Game, dt: f32) {
+    if g.recall.place >= 0 {
+        let i = g.recall.place.to_u64(); let id = g.book.places[i].id.clone(); let p = g.book.places[i].p
+        g.recall.t += dt
+        g.narrate(id, g.recall.t)
+        if p.dist(g.me.p) > 190.0 { g.recall.place = -1; return }
+        if g.recall.t >= g.recall.last {
+            g.recall.place = -1; let key = "m_$id"
+            if !g.has_flag(key) { g.flag(key); g.me.xp += 25.0; g.goal("use", "memory", 1) }
+            g.goal("use", id, 1)
+        }
+    }
+    let k = sat(g.recall.spin / WIND_UP)
+    let was = (g.recall.turn / 2.094).to_i32(); g.recall.turn += dt * (k * k * 14.0 + b2f(k > 0.0) * 1.5)
+    // One thump for every rib that goes by.
+    if (g.recall.turn / 2.094).to_i32() != was { g.noise("drum", DRYER.add(v(10.0, 4.0, 0.0)), 0.5 + k * 0.5) }
+    if g.recall.spin > 0.0 { g.wind_up(dt, k) }
+    if g.recall.crowd >= 0.0 {
+        g.recall.crowd += dt; g.narrate("spin", g.recall.crowd)
+        if g.recall.crowd > g.length_of("spin") { g.recall.crowd = -1.0; g.recall.said = -1 }
+    }
+}
+/// Says each line as its moment comes.
+fn Game.narrate(mut g: Game, scene: str, t: f32) {
+    for k in 0..g.book.acts.len() {
+        if k.to_i32() <= g.recall.said || g.book.acts[k].scene != scene || g.book.acts[k].at > t { continue }
+        g.recall.said = k.to_i32()
+        if g.book.acts[k].line.len() > 0 { let line = g.book.acts[k].line.clone(); g.dottie(line) }
+    }
+}
+/// The drum winds up, and everything made of lint comes to stop it.
+fn Game.wind_up(mut g: Game, dt: f32, k: f32) {
+    let p = DRYER.add(v(18.0, 0.0, 0.0))
+    if g.me.state == DEAD || p.dist(g.me.p) > 95.0 {
+        g.recall.spin = 0.0; g.recall.crowd = -1.0; g.toast("The drum winds down. The heart is still in there, and it will wait."); g.disperse(); return
+    }
+    g.recall.spin += dt; g.cam.shake = fmax(g.cam.shake, 0.04 + k * 0.10)
+    let calls: [(f32, str, u32, str); 5] = [(3.0, "lintling", 4, "Something is coming up through the vent. I am so sorry."), (16.0, "lintmoth", 3, ""), (28.0, "lintling", 5, "It only wants its heart back. It does not know what it is for."), (39.0, "lintspider", 2, "Nearly. I have turned on all the lights, in case that helps."), (50.0, "lintling", 4, "")]
+    if g.recall.wave < 5 { let (at, what, n, line) = calls[g.recall.wave.to_u64()]
+        if g.recall.spin > at { g.recall.wave += 1; let q = p.add(v(16.0, 0.0, 4.0)); g.brood(what, q, n); if line.len() > 0 { g.dottie(line) } } }
+    if g.r.next() < dt * (12.0 + 50.0 * k) { let a = g.r.range(0.0, TAU); let r = 26.0 * (1.0 - k * 0.3); g.s.mote(Mote { p: p.add(v(cos(a) * r, g.r.range(0.0, 20.0), sin(a) * r)), vel: v(-sin(a), 0.4, cos(a)).mul(8.0 + 20.0 * k), size: 0.14, life: 1.2, c: rgba(0x90C8FF, 0.9), kind: 2.0, lit: 1.0 }) }
+    if g.recall.spin < WIND_UP { return }
+    g.recall.spin = 0.0; g.recall.crowd = 0.0; g.recall.said = -1; g.cam.shake = 1.0; g.noise("echo", p, 1.0); g.disperse()
+    g.flag("fit_heart"); g.goal("use", "fit_heart", 1)
+}
+/// Sends for helpers. A visitor asks the host, whose engine has charge of everything wild.
+fn Game.brood(mut g: Game, what: str, p: V3, n: u32) {
+    if g.net.on && g.net.me > 0 { g.send(0, "brood|$what|${fixed(p.x)}|${fixed(p.y)}|${fixed(p.z)}|$n") } else { g.call_brood(what, p, n.to_u64(), 9.0) }
+}
+/// With the drum full or stopped, the lint has nothing left to be angry about.
+pub fn Game.disperse(mut g: Game) {
+    if g.net.on && g.net.me > 0 { g.send(0, "hush") }
+    for i in 0..g.bugs.len() { if g.bugs[i].id != 0 && g.bugs[i].lint && g.bugs[i].boss == 0 && !g.bugs[i].tame && g.ours(i) && g.bugs[i].p.dist(DRYER) < 110.0 { g.bugs[i].state = DYING; g.bugs[i].clock = 0.0 } }
+}
+
+/// Draws whoever is being remembered, and what has been done to the dryer.
+pub fn Game.draw_recall(mut g: Game) {
+    if g.recall.place >= 0 { let i = g.recall.place.to_u64(); let id = g.book.places[i].id.clone(); g.draw_scene(id, g.recall.t, g.book.places[i].p.y) }
+    if g.recall.crowd >= 0.0 { g.draw_scene("spin", g.recall.crowd, DRYER.y) }
+    for i in 0..g.book.places.len() {
+        let p = g.book.places[i].p; let kind = g.book.places[i].kind.to_u64()
+        if p.dist(g.s.cam.p) > 120.0 || kind < ECHO || !g.place_live(i) { continue }
+        let c: u32 = if kind == ECHO { 0x90C8FF } else { 0xFFC860 }; let high = if kind == ECHO { 2.0 } else { 5.5 }
+        if kind == ECHO { let id = g.show.shard; for j in 0..3u64 { let a = g.t * 0.6 + j.to_f32() * 2.09; let k: f32 = 0.9 - j.to_f32() * 0.2; g.s.add(Draw { mesh: id, m: Mat.new(p.add(v(cos(a) * 0.55, 1.1 + j.to_f32() * 0.35 + sin(g.t * 1.7 + j.to_f32()) * 0.18, sin(a) * 0.55)), Quat.euler(a, 0.2, 0.3), v(k, k, k)), tint: 0xFFF0B070, glow: 0.8 }) }; g.s.lamps.push(Lamp { p: p.mad(UP, 1.6), r: 13.0, c: v(0.45, 0.8, 1.7).mul(0.8 + 0.2 * sin(g.t * 2.0)) }) }
+        if g.r.next() < 0.14 { g.s.mote(Mote { p: p.add(v(g.r.range(-1.0, 1.0), high * 0.4, g.r.range(-1.0, 1.0))), vel: UP.mul(1.4), size: 0.10, life: 1.6, c: rgba(c, 0.9), kind: 5.0, lit: 1.0 }) }
+    }
+    g.draw_dryer()
+}
+fn Game.draw_dryer(mut g: Game) {
+    if DRYER.dist(g.s.cam.p) > 240.0 { return }
+    let q = Quat.yaw(-D90); let one = v(1.0, 1.0, 1.0); let m = Mat.new(DRYER, q, one)
+    if g.has_flag("fit_seal") { g.s.add(Draw { mesh: g.show.dryer[0], m, glow: 0.05 }) }
+    if g.has_flag("fit_chip") { g.s.add(Draw { mesh: g.show.dryer[1], m, glow: 0.3 }); g.s.lamps.push(Lamp { p: DRYER.add(v(18.0, 31.0, 0.0)), r: 26.0, c: v(0.3, 1.2, 0.6) }) }
+    if g.has_flag("fit_heart") { let turn = if g.tale.end == 1 { -0.9 } else if g.tale.end == 2 { 0.9 } else { 0.0 }; g.s.add(Draw { mesh: g.show.dryer[2], m: m.then(Mat.new(v(6.0, 31.6, -13.3), Quat.roll(turn), one)), glow: 0.12 }) }
+    if g.recall.spin > 0.0 || g.recall.crowd >= 0.0 {
+        let k = if g.recall.spin > 0.0 { sat(g.recall.spin / WIND_UP) } else { 1.0 - sat(g.recall.crowd / 5.0) }
+        g.s.add(Draw { mesh: g.show.dryer[3], m: m.then(Mat.new(v(0.0, 16.8, 0.0), Quat.roll(g.recall.turn), one)), glow: 0.2 + k * 0.8 })
+        g.s.lamps.push(Lamp { p: DRYER.add(v(8.0, 16.8, 0.0)), r: 40.0 + 60.0 * k, c: v(0.5, 0.9, 2.0).mul(1.0 + 4.0 * k + sin(g.t * 31.0) * 0.5 * k) })
+    }
+}
+/// One frame of a memory. People fade in with their first line and out with their last.
+fn Game.draw_scene(mut g: Game, scene: str, t: f32, floor: f32) {
+    for who in 0..10u32 {
+        let from: f32 = 999.0; let till: f32 = 0.0; let now: i32 = -1
+        for k in 0..g.book.acts.len() { if g.book.acts[k].who != who || g.book.acts[k].scene != scene { continue }; let a = g.book.acts[k].at; let z = a + g.book.acts[k].secs; from = fmin(from, a); till = fmax(till, z); if t >= a && t < z { now = k.to_i32() } }
+        if now < 0 { continue }
+        let k = now.to_u64(); let secs = g.book.acts[k].secs; let u = sat((t - g.book.acts[k].at) / secs); let does = g.book.acts[k].does
+        let path = g.book.acts[k].to.sub(g.book.acts[k].from); let gone = path.len()
+        let p = g.book.acts[k].from.mad(path, if does == 0 { u } else { ease(0.0, 1.0, u) }); p.y = floor
+        let shown = ease(from, from + 1.0, t) * (1.0 - ease(till - 1.0, till, t))
+        let size = if does == 6 { mixf(LIFE, 1.0, ease(0.25, 1.0, u)) } else if does == 7 { 1.0 } else { LIFE }
+        if does == 6 { p.y += 16.0 * ease(0.3, 0.6, u) * (1.0 - ease(0.75, 1.0, u)) }
+        let o = Pose { t: g.t * 0.7 + who.to_f32(), gait: 0.0 }
+        if does == 0 && gone > 0.5 { o.go = gone / secs / LIFE * 1.4; o.gait = gone * u / LIFE * 1.7 + who.to_f32() }
+        let w = ease(0.0, 0.15, u) * (1.0 - ease(0.88, 1.0, u))
+        if does == 2 { o.reach = w * (0.75 + 0.25 * sin(t * 3.0)); o.pitch = -0.5 * w } else if does == 3 { o.wave = w } else if does == 4 { o.sit = w } else if does == 5 { o.duck = w; o.pitch = -0.4 * w } else if does == 6 { o.reach = 1.0; o.pitch = -0.6; o.air = ease(0.3, 0.5, u) } else if scene == "spin" { o.pitch = -0.9 }
+        // Look the way you are going, or at whatever the walk led to; the crowd looks at you.
+        let face = if scene == "spin" { heading(g.me.p.sub(p)) } else { g.facing(k) }
+        let mesh = if who == 9 { g.show.hero } else { g.folk[who.to_u64()].mesh }
+        let h = pose_person(mut g.s, mesh, o)
+        // Clear glass from top to toe, brighter at the edges.
+        let a = (shown * (if size < 3.0 { 230.0 } else { 125.0 })).to_u32()
+        g.s.add(Draw { mesh, m: Mat.new(p, Quat.yaw(face), v(size, size, size)), bone: h.base, tint: a << 24 | 0xFFB878, glow: 0.42 * shown })
+        g.s.lamps.push(Lamp { p: p.mad(UP, size * 1.1), r: 14.0 + size * 2.2, c: v(0.35, 0.65, 1.4).mul(shown * 1.8) })
+        if g.r.next() < 0.3 { g.s.mote(Mote { p: p.add(v(g.r.range(-0.4, 0.4), g.r.range(0.0, 2.0), g.r.range(-0.4, 0.4)).mul(size)), vel: UP.mul(2.0), size: 0.05 + size * 0.006, life: 1.5, c: rgba(0x90C8FF, 0.8 * shown), kind: 2.0, lit: 1.0 }) }
+    }
+}
+/// The heading of an act, or of the last one before it that went anywhere.
+fn Game.facing(g: Game, k: u64) -> f32 {
+    let i = k
+    loop {
+        if g.book.acts[i].scene != g.book.acts[k].scene { return 0.0 }
+        let d = g.book.acts[i].to.sub(g.book.acts[i].from)
+        if g.book.acts[i].who == g.book.acts[k].who && d.len() > 0.5 { return heading(d) }
+        if i == 0 { return 0.0 }
+        i -= 1
+    }
+}

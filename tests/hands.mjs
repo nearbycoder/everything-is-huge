@@ -32,6 +32,9 @@ export function hands(E, D) {
     const dx = b[1] - q[0], dz = b[2] - q[2], wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), d = wrap(H()[13] - Math.atan2(-dx, -dz)), far = Math.hypot(dx, dz);
     W.play(1, { lx: Math.max(-0.2, Math.min(0.2, d)), my: far > 4.5 ? 1 : 0.1, mx: far < 12 ? 0.5 : 0, buttons: (t % 3 ? 0 : BTN.hit) | (far > 14 ? BTN.sprint : 0) | (t % 100 === 50 ? BTN.dodge : 0) });
     if (W.hp < 55 && t % 40 === 0) W.eat('tonic'); if (W.hp <= 0) { deaths++; E.cmd(10); W.play(20); W.go(...start.map((v, i) => v + (i === 1 ? 2 : 0)), 30); } if (W.log.some((l) => l.startsWith('beat|'))) return { took: t / 60, deaths }; } return null; };
+  /** Stands its ground near a spot and swings at whatever is closest, until `over()` or the time runs out. */
+  W.defend = (x, z, over, secs = 80) => { const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)); for (let t = 0; t < 60 * secs && !over(); t++) { const q = W.pos, near = t % 6 && W.foe ? W.foe : W.bugs().filter((b) => !b.tame && b.hp > 0 && Math.abs(b.y - q[1]) < 8).sort((a, b) => Math.hypot(a.x - q[0], a.z - q[2]) - Math.hypot(b.x - q[0], b.z - q[2]))[0]; W.foe = near; const home = Math.hypot(x - q[0], z - q[2]), far = near ? Math.hypot(near.x - q[0], near.z - q[2]) : 99, to = far < 16 ? near : { x, z }, d = wrap(H()[13] - Math.atan2(q[0] - to.x, q[2] - to.z));
+    W.play(1, { lx: Math.max(-0.2, Math.min(0.2, d)), my: far < 16 ? (far > 2.5 && home < 20 ? 1 : 0) : home > 6 ? 1 : 0, buttons: far < 5 && t % 3 === 0 ? BTN.hit : 0 }); if (W.hp < 55 && t % 40 === 0) W.eat('tonic'); if (W.hp <= 0) return false; } return true; };
   W.arm = (tier = 4) => { for (const a of ['beetle_helm', 'beetle_chest', 'beetle_pads', 'shield3']) W.wear(a); W.give(`sword${tier}`); W.hold(`sword${tier}`); W.give('tonic', 12); };
   return W;
 }

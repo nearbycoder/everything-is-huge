@@ -60,7 +60,8 @@ pub fn Game.erect(mut g: Game) {
     g.s.pools.push(Pool { c: v(300.0, -3.0, 190.0), hx: 131.0, hz: 81.0, wave: 0.35, clear: 0.45 })
     g.s.pools.push(Pool { c: v(0.0, -37.5, -742.0), hx: 610.0, hz: 12.0, wave: 0.12, clear: 1.2 })
     g.s.pools.push(Pool { c: v(90.0, 24.8, 480.0), hx: 10.0, hz: 10.0, wave: 0.06, clear: 1.4, round: true })
-    g.show.hero = g.s.id("hero0"); g.show.rope = g.s.id("rod"); g.show.head = g.s.id("b_turret_head"); g.show.blades_ = g.s.id("b_blades"); g.show.robot = g.s.id("b_robot"); g.show.slab = g.s.id("wood_floor"); g.show.eyes = g.s.id("linteyes")
+    g.show.hero = g.s.id("hero0"); g.show.rope = g.s.id("rod"); g.show.head = g.s.id("b_turret_head"); g.show.blades_ = g.s.id("b_blades"); g.show.robot = g.s.id("b_robot"); g.show.slab = g.s.id("wood_floor"); g.show.eyes = g.s.id("linteyes"); g.show.shard = g.s.id("i_shard")
+    g.show.dryer = [g.s.id("dryer_wax"), g.s.id("dryer_lights"), g.s.id("dryer_dial"), g.s.id("dryer_drum")]
     for i in 0..3u64 { g.show.crops[i] = g.s.id("b_crop$i") }
     g.show.mesh_mower = g.s.id("mower"); g.show.mesh_vac = g.s.id("vacuum"); g.show.mesh_drop = g.s.id("i_crumb"); g.show.mesh_bulb = g.s.id("i_bauble"); g.show.mesh_pumpkin = g.s.id("pumpkin")
     let slider = g.s.id("slider"); let pane = g.s.id("slider_glass"); let chair = g.s.id("dinechair")
@@ -71,6 +72,8 @@ pub fn Game.erect(mut g: Game) {
         let y = if p.y == 0.0 { g.w.land.height(p.x, p.z) } else { g.w.floor(v(p.x, p.y + 1.0, p.z), 14.0) }
         g.book.places[i].p.y = y; let kind = WORDS[g.book.places[i].kind.to_u64()].clone()
         g.book.places[i].r = if kind == "guard" { 20.0 } else if kind == "talk" { 13.0 } else if kind == "chest" { 4.5 } else { 9.0 }
+        // Grass does not grow where a memory is.
+        if kind == "echo" && p.y == 0.0 { for a in 0..18u64 { for b in 0..18u64 { let x = a.to_f32() - 8.5; let z = b.to_f32() - 8.5; if x * x + z * z < 72.0 { let c = g.w.land.cut_at(p.x + x, p.z + z); g.w.land.cut[c] = std.num.min(g.w.land.cut[c], 30) } } } }
     }
     g.bag = fill<Slot>(48, Slot {})
     g.settle_folk()
@@ -117,6 +120,7 @@ pub fn Game.step(mut g: Game, dt: f32, look_x: f32, look_y: f32, scroll: f32) {
     g.tick_shots(dt)
     g.tick_drops(dt)
     g.tick_tale(dt)
+    g.tick_recall(dt)
     if g.show.frame % 90 == 0 { g.regrow() }
     for i in 0..g.dents.len() { g.dents[i].t = fmax(0.0, g.dents[i].t - dt * 5.0) }
     g.s.drift(dt)
@@ -144,7 +148,7 @@ fn Game.compose(mut g: Game, dt: f32) {
     for d in g.dents { if d.t > 0.0 && g.s.props[d.prop.to_u64()].live { let i = d.prop.to_u64(); g.s.props[i].sway = fmax(g.s.props[i].sway, d.t * 0.35) } }
     g.s.gather()
     if glint >= 0 { g.s.props[glint.to_u64()].glow = was }
-    g.draw_me(dt); g.draw_bugs(); g.draw_folk(); g.draw_built(); g.draw_drops(); g.draw_shots(); g.draw_places(); g.draw_house()
+    g.draw_me(dt); g.draw_bugs(); g.draw_folk(); g.draw_built(); g.draw_drops(); g.draw_shots(); g.draw_places(); g.draw_recall(); g.draw_house()
     // House lamps after dark.
     if g.sky.hour > 18.5 || g.sky.hour < 1.0 || zone_of(g.s.cam.p) == 13 {
         for q in [v(-140.0, 96.0, -130.0), v(186.0, 74.0, -100.0), v(112.0, 50.0, -286.0), v(110.0, 98.0, -360.0), v(-180.0, 96.0, -340.0)] { if q.dist(g.s.cam.p) < 240.0 { g.s.lamps.push(Lamp { p: q, r: 130.0, c: v(1.0, 0.68, 0.36).mul(5.0) }) } }
@@ -274,7 +278,7 @@ fn Game.page(g: Game, which: u32) -> str {
                 2 => { let k = g.bugs[i].kind.to_u64(); let pc = whole(g.bugs[i].hp / g.bugs[i].full * 100.0); let verb = if g.bugs[i].tame && !g.ours(i) { "look" } else if g.bugs[i].tame { if g.bugs[i].size >= 1.5 && (g.book.species[k].role == "mount" || g.book.species[k].role == "fly") { "ride" } else { "order" } } else if g.held() > 0 && g.held() == g.book.species[k].food { "feed" } else { "look" }; let name = if g.bugs[i].name.len() > 0 { "${g.bugs[i].name} the ${g.book.species[k].name}" } else { g.book.species[k].name.clone() }; let mood = if g.bugs[i].tame { "friend" } else { TEMPERS[g.book.species[k].temper.to_u64()].clone() }; let bond = whole(g.bugs[i].bond * 100.0); s.push("$verb|$name|$pc|$mood|$bond|${g.book.species[k].food}") }
                 3 => { let k = g.built[i].part.to_u64(); let pc = whole(g.built[i].hp / g.built[i].full * 100.0); let sup = whole(g.built[i].sup * 100.0); let verb = if g.built[i].role == RIDER { "ride" } else if g.built[i].role > 0 || g.built[i].shape == DOOR || g.book.parts[k].get("station") > 0.0 { "use" } else { "-" }; let on = if g.built[i].power < 0.0 && !g.built[i].on { "no power" } else { "" }; s.push("$verb|${g.book.parts[k].name}|$pc|$sup|$on") }
                 4 => s.push("talk|${g.folk[i].who}|${g.folk[i].met}")
-                5 => s.push("open|${g.book.places[i].name}")
+                5 => { let what = if g.book.places[i].kind.to_u64() == ECHO { "watch" } else if g.book.places[i].kind.to_u64() > ECHO { "fit" } else { "open" }; s.push("$what|${g.book.places[i].name}") }
                 _ => if g.grass_ahead() { s.push("pull|Grass|0") }
             }
         }

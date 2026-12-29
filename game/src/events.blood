@@ -23,6 +23,9 @@ pub struct Show {
     robot: u32 = 0
     slab: u32 = 0
     eyes: u32 = 0
+    shard: u32 = 0
+    /// What gets added to the dryer: wax, lights, a dial, and the inside of a turning drum.
+    dryer: [u32; 4] = [0; 4]
     crops: [u32; 3] = [0, 0, 0]
     chest: i32 = -1
     mown: Vec<Mown> = []

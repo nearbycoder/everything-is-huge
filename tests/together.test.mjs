@@ -1,6 +1,6 @@
 // Two and three players sharing one garden: real engines, joined by a pretend network that is late and loses things.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { createShare } from '../web/share.js'; import { world, D, BTN } from './sim.mjs';
+import { createShare } from '../web/share.js'; import { world, upTo, D, BTN } from './sim.mjs';
 
 /** Joins worlds the way `web/net.js` joins browsers: everybody talks to the first, who passes things on. */
 function party(all, { late = 5, lose = 0.1 } = {}) {
@@ -60,8 +60,13 @@ test('a visitor wakes a boss, the two of them beat it, and both have it to their
   const P = await meet(), [A, B] = P.all; for (const W of P.all) { W.arm(); W.E.cmd(15, 3, 20); } B.E.cmd(26, -386, 4, 128); B.play(240, { until: () => B.H[24] >= 0 }); assert.ok(B.H[24] >= 0, 'nothing woke'); P.play(5); assert.ok(B.saw('boss|b_widow'), B.log.slice(-8).join(' ')); assert.ok(!A.saw('boss|'), 'the host is a long way off');
   A.E.cmd(26, -380, 4, 132); P.play(60); assert.ok(A.H[24] >= 0); const full = B.H[24]; B.fight(4); assert.ok(A.H[24] < full, 'the host sees it weaken'); B.log.length = 0; const r = B.fight(150); assert.ok(r, 'it was not beaten'); P.play(60); for (const W of P.all) { assert.ok(W.flag('beat_b_widow')); assert.ok(W.saw('beat|b_widow') || W.flag('beat_b_widow')); } assert.equal(wild(A).filter((b) => b.kind === 'b_widow').length, 0);
 });
+test('a visitor winds up the dryer in the host\'s house, and the lint comes for the visitor', async () => {
+  const A = await world(1, 1), B = await upTo('s_spin', 2), p = D.places.by.fit_heart; A.go(60, 4, -690, 60); const P = party([A, B]); P.play(30); B.arm(4); B.place('fit_heart', 2.5, 0, 60); assert.ok(B.useAt(p.x, p.z, 'fit'), B.E.text(2));
+  B.play(420); const lint = (W) => W.bugs().filter((b) => b.kind === 'lintling' && Math.hypot(b.x + 208, b.z + 330) < 60).length; assert.ok(lint(A) > 0, 'the host sent nothing'); assert.ok(lint(B) > 0, 'the visitor sees nothing'); assert.ok(A.hp > 90);
+  assert.ok(B.defend(p.x, p.z, () => B.flag('fit_heart')), 'the visitor did not live'); assert.ok(B.flag('fit_heart')); P.play(120); assert.ok(lint(A) < 2, 'the lint did not give up');
+});
 test('nonsense from another player is ignored', async () => {
   const P = await meet(), [A] = P.all, n = A.bugs().length, s = createShare(A.E, { lines() {}, packet() {}, players: () => [] });
-  for (const l of ['0|hit', '0|hit|1', '0|hit|999999999999|5', '0|wild|-4|ant_red', '0|wild|77|nobody|1|1|1', '0|yours|1|ant_red|0|0|0|1|Bob', '0|hurt|900|0|0|0|bite', '0|shot|1|1', '0|wake|ant_red|0|0|0', '0|fell|1|511', '9|name|1|<b>x</b>', '0|push|9|9|9', '|||', '0|fed|1|99999', '0|zzz|1|1']) s.lines(1, l);
+  for (const l of ['0|hit', '0|hit|1', '0|hit|999999999999|5', '0|wild|-4|ant_red', '0|wild|77|nobody|1|1|1', '0|yours|1|ant_red|0|0|0|1|Bob', '0|hurt|900|0|0|0|bite', '0|shot|1|1', '0|wake|ant_red|0|0|0', '0|fell|1|511', '9|name|1|<b>x</b>', '0|push|9|9|9', '|||', '0|fed|1|99999', '0|brood|ant_red|1|1|1|900', '0|brood|lintling', '0|zzz|1|1']) s.lines(1, l);
   for (const d of [[], new Int16Array(14), new Int16Array(400).fill(32767), new Int16Array(400).fill(-32768), new Int16Array(400).fill(1)]) s.packet(1, d); P.play(30); assert.ok(A.hp > 90); assert.ok(A.bugs().length < n + 12);
 });

@@ -1,0 +1,58 @@
+# What the house remembers: full-sized people made of light, acting out one short scene.
+# scene (a place, or "spin") | who (0 to 8 a house-sitter, 9 you) | starts at | lasts | from x z | to x z | what they do (walk stand reach wave sit crouch shrink small) | what DOTTIE says
+# Somebody with several lines does them one after another, and is only there while they have one.
+echo8 | 8 | 0 | 5 | -149 -264 | -188 -329 | walk | I kept this one. It is the first thing I remember.
+echo8 | 8 | 5 | 4.5 | -188 -329 | -190 -330 | reach | Nine years ago. He bought it second-hand, and he was so pleased.
+echo8 | 8 | 9.5 | 4.5 | -190 -330 | -190 -330 | stand | Everything came out again except one sock.
+echo8 | 8 | 14 | 5 | -190 -330 | -204 -330 | shrink | So he reached in after it.
+echo8 | 8 | 19 | 6 | -204 -330 | -204 -330 | small | I looked for him for nine years. I was looking too high up.
+echo_door | 0 | 0 | 6 | -62 -650 | -62 -462 | walk | He never came down, so I placed an advertisement. Mabel answered it.
+echo_door | 0 | 6 | 1.5 | -62 -462 | -62 -458 | reach | -
+echo_door | 1 | 5 | 6 | -62 -650 | -62 -462 | walk | Then Theo. He told me my gutters were a disgrace. He was right.
+echo_door | 1 | 11 | 1.5 | -62 -462 | -62 -458 | reach | -
+echo_door | 2 | 8.5 | 6 | -52 -650 | -58 -462 | walk | -
+echo_door | 2 | 14.5 | 1.5 | -58 -462 | -58 -458 | reach | -
+echo_door | 3 | 11.5 | 6 | -70 -650 | -66 -462 | walk | Priya. Gus. I wrote DO NOT USE THE DRYER in capitals.
+echo_door | 3 | 17.5 | 1.5 | -66 -462 | -66 -458 | reach | -
+echo_door | 4 | 14.5 | 5 | -62 -650 | -62 -462 | walk | -
+echo_door | 4 | 19.5 | 1.5 | -62 -462 | -62 -458 | reach | -
+echo_door | 5 | 17.5 | 6 | -54 -650 | -58 -462 | walk | Wren. The doctor. Everybody loses a sock in the end.
+echo_door | 5 | 23.5 | 1.5 | -58 -462 | -58 -458 | reach | -
+echo_door | 6 | 21 | 7 | -62 -650 | -62 -462 | walk | -
+echo_door | 6 | 28 | 1.5 | -62 -462 | -62 -458 | reach | -
+echo_door | 7 | 24 | 6 | -70 -650 | -66 -462 | walk | The Captain. Juniper. I did like having somebody to say goodnight to.
+echo_door | 7 | 30 | 1.5 | -66 -462 | -66 -458 | reach | -
+echo_door | 9 | 30.5 | 7 | -62 -650 | -62 -462 | walk | And this is you.
+echo_door | 9 | 37.5 | 3 | -62 -462 | -62 -458 | reach | You rang the bell twice. I thought that was very polite.
+echo_door | 9 | 40.5 | 3.5 | -62 -458 | -62 -458 | wave | -
+echo0 | 0 | 0 | 6 | -300 230 | -300 168 | walk | Mabel asked before she picked anything. She asked the plants.
+echo0 | 0 | 6 | 6 | -300 168 | -300 168 | crouch | The tomatoes have never been the same since.
+echo0 | 0 | 12 | 3 | -300 168 | -300 168 | wave | -
+echo1 | 1 | 0 | 4 | 370 -205 | 432 -205 | walk | Theo had been told the house was in good order.
+echo1 | 1 | 4 | 6 | 432 -205 | 432 -205 | reach | He mended eleven things on the first day. I had not known they were broken.
+echo1 | 1 | 10 | 4 | 432 -205 | 432 -205 | stand | -
+echo2 | 2 | 0 | 4 | 60 -190 | 100 -256 | walk | Priya took the television apart to see how I worked.
+echo2 | 2 | 4 | 6 | 100 -256 | 100 -256 | crouch | I am not in the television. She was very nice about it.
+echo2 | 2 | 10 | 4 | 100 -256 | 100 -256 | wave | -
+echo3 | 3 | 0 | 4 | -90 -150 | -180 -192 | walk | Gus cooked for six. There was only Gus.
+echo3 | 3 | 4 | 6 | -180 -192 | -180 -192 | reach | He set me a place. I did not know what to do with the soup.
+echo3 | 3 | 10 | 4 | -180 -192 | -180 -192 | wave | -
+echo4 | 4 | 0 | 3 | -250 -610 | -120 -600 | walk | Wren checked every window in the street before bed.
+echo4 | 4 | 3 | 3 | -120 -600 | -20 -640 | walk | Nobody had asked. Wren only said, somebody should.
+echo4 | 4 | 6 | 5 | -20 -640 | -20 -640 | wave | -
+echo5 | 5 | 0 | 5 | -20 40 | -60 34 | walk | The doctor came for one weekend, with one book.
+echo5 | 5 | 5 | 8 | -60 34 | -60 34 | stand | She read the last page first. I asked why. She said, to know if it was worth it.
+echo6 | 6 | 0 | 6 | 150 280 | 150 200 | walk | The Captain had been told there was a pool.
+echo6 | 6 | 6 | 7 | 150 200 | 150 200 | wave | He saluted it every morning. Then he saluted me. I saluted back, with the porch light.
+echo7 | 7 | 0 | 6 | 540 230 | 590 300 | walk | Juniper was meant to be watching the house.
+echo7 | 7 | 6 | 8 | 590 300 | 590 300 | crouch | There was a snail. It took all afternoon. I have never seen anybody so happy.
+spin | 0 | 0 | 14 | -168 -300 | -168 -300 | stand | Oh. They are all here.
+spin | 1 | 0.6 | 13.4 | -152 -318 | -152 -318 | stand | -
+spin | 2 | 1.2 | 12.8 | -148 -340 | -148 -340 | stand | -
+spin | 3 | 1.8 | 12.2 | -154 -362 | -154 -362 | stand | -
+spin | 4 | 2.4 | 11.6 | -176 -278 | -176 -278 | stand | -
+spin | 5 | 3.0 | 11.0 | -136 -304 | -136 -304 | stand | -
+spin | 6 | 3.6 | 10.4 | -130 -328 | -130 -328 | stand | -
+spin | 7 | 4.2 | 9.8 | -134 -352 | -134 -352 | stand | -
+spin | 8 | 5 | 9 | -178 -340 | -178 -340 | stand | -
+spin | 8 | 14 | 4 | -178 -340 | -178 -340 | wave | It is ready. It has been ready since somebody came back for the sock.

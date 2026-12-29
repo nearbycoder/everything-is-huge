@@ -110,7 +110,7 @@ fn Bug.gap(b: Bug) -> f32 { b.size * 0.055 }
 pub fn Game.populate(mut g: Game, dt: f32) {
     let who = g.net.acting.to_u64()
     g.show.spawn[who] -= dt
-    if g.show.spawn[who] > 0.0 || g.rules.mode == 5 { return }
+    if g.show.spawn[who] > 0.0 || g.rules.mode == 5 || g.recall.spin > 0.0 { return }
     g.show.spawn[who] = 0.22
     let wild: u64 = 0
     for b in g.bugs { if !b.tame && b.boss == 0 && b.p.dist(g.me.p) < 135.0 { wild += 1 } }

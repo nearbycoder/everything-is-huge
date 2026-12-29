@@ -12,6 +12,7 @@
 | `places.txt` | Named places, hidden caches and arenas |
 | `quests.txt` | The story and the favours |
 | `folk.txt` | What people say |
+| `echoes.txt` | The memories: who walks where, when, and what DOTTIE says about it |
 
 ## Properties
 
@@ -40,6 +41,16 @@ cache_teapot | The Cold Teapot | chest | kitchen | -90 | 44 | -150 | coin*4 suga
 ```
 
 Coordinates are inches: x runs east, z runs south. While playing, type `huge.H.slice(10, 13)` in the browser's console to see where you are. A height of 0 means "on the ground".
+
+## A memory
+
+Add a place of kind `echo`, then write its scene in `echoes.txt`, one line per thing somebody does:
+
+```
+echo3 | 3 | 4 | 6 | -180 -192 | -180 -192 | reach | He set me a place. I did not know what to do with the soup.
+```
+
+That is house-sitter 3, four seconds in, for six seconds, standing still and reaching, while DOTTIE says the line. A person fades in with their first line and out with their last.
 
 ## What the tests check
 

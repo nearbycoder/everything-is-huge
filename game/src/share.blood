@@ -335,6 +335,8 @@ pub fn Game.hear_line(mut g: Game, from: u32, text: [u8]) {
         }
         "wake" => if host { let k = g.book.beast(f[2]); if k >= 0 && g.book.species[k.to_u64()].get("boss") > 0.0 { let id = f[2].clone(); g.rouse(id, vec_at(f, 3)) } }
         "stagger" => if host { g.stagger(vec_at(f, 2)) }
+        "brood" => if host { let what = f[2].clone(); if what.starts_with("lint") { g.call_brood(what, vec_at(f, 3), std.num.min(6u64, nth(f, 6).to_u64()), 9.0) } }
+        "hush" => if host { g.disperse() }
         "lure" => if host { g.lure(vec_at(f, 2)) }
         "name" => { let i = g.bug_by(whole_of(f[2])); if i >= 0 && f.len() > 3 && g.bugs[i.to_u64()].whose == from { g.bugs[i.to_u64()].name = f[3].clone() } }
         "hint" => if from == 0 && f.len() > 5 && vec_at(f, 2).dist(g.me.p) < 100.0 { let line = f[5].clone(); g.tell("hint|$line") }

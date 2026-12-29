@@ -60,6 +60,7 @@ fn Game.already(g: Game, q: u64) -> u32 {
         "kill" => for w in words(what, 44) { if g.has_flag("beat_$w") { n += 1 } }
         "build" => for b in g.built { if b.live && (listed(what, g.book.parts[b.part.to_u64()].id) || what == g.book.parts[b.part.to_u64()].group) { n += 1 } }
         "tame" => for b in g.bugs { if b.tame && b.whose == g.net.me { n += 1 } }
+        "use" => if what == "memory" { for f in g.flags { if f.starts_with("m_echo") { n += 1 } } } else if g.has_flag("m_$what") { n = 1 }
         "talk" => for f in g.folk { if f.met > 0 && f.met < 9 && what == "f${f.who}" { n = 1 } }
         "visit" => if g.book.quests[q].id != "s_end" && g.book.quests[q].id != "s_dryer" { for w in words(what, 44) { if g.has_flag("p_$w") { n += 1 }; let z = at_word(ZONES, w); if z >= 0 && g.has_flag("zone$z") { n += 1 } } }
         _ => ()
@@ -87,10 +88,11 @@ pub fn Game.tick_tale(mut g: Game, dt: f32) {
     if zone != g.show.zone { g.show.zone = zone; let seen = "zone${zone}"; let first = !g.has_flag(seen); g.flag(seen); g.tell("zone|${ZONES[zone.to_u64()]}|${b2f(first).to_i32()}"); if first { g.me.xp += 15.0; g.goal("visit", ZONES[zone.to_u64()], 1) } }
     for p in 0..g.book.places.len() {
         let at = g.book.places[p].p; let r = g.book.places[p].r
-        if absf(at.y - me.y) > r + 4.0 || at.away(me) > r { continue }
+        if absf(at.y - me.y) > r + 4.0 || at.away(me) > r || g.book.places[p].kind.to_u64() == FIT { continue }
         let id = g.book.places[p].id.clone(); let key = "p_$id"
         if !g.has_flag(key) { g.flag(key); g.tale.found += 1; g.tell("found|$id"); g.me.xp += 8.0; let q = g.me.p; g.noise("found", q, 0.9) }
-        g.goal("visit", id, 1)
+        // The dial waits until everybody has had a look at you.
+        if g.recall.crowd < 0.0 || id != "dryer" { g.goal("visit", id, 1) }
         if WORDS[g.book.places[p].kind.to_u64()] == "guard" { let who = g.book.places[p].gift.len(); let _ = who; g.arena(id, at) }
     }
     if g.rules.mode == 5 { g.trial(0.4) }
@@ -138,7 +140,7 @@ pub fn Game.use_it(mut g: Game) {
     }
 }
 fn Game.open_place(mut g: Game, i: u64) {
-    if g.sites[std.num.min(i, 511u64)] == 0 { return }
+    if g.recall_at(i) || g.sites[std.num.min(i, 511u64)] == 0 { return }
     let id = g.book.places[i].id.clone()
     let gift = g.book.places[i].gift.clone()
     g.sites[std.num.min(i, 511u64)] = 0; g.flag("o_$id")

@@ -10,3 +10,9 @@ export const tables = Object.fromEntries([...TABLES, 'folk'].map((t) => [t, read
 export async function world(mode = 1, seed = 1) {
   const E = await loadEngine(wasm, manifest, tables); E.build(); E.cmd(16, mode, 0, seed); return hands(E, D);
 }
+
+/** A world where the story has got as far as the quest `id`. */
+export async function upTo(id, seed = 1) {
+  const W = await world(0, seed); W.play(5); const story = D.quests.filter((q) => q.who === 99), k = story.findIndex((q) => q.id === id);
+  const save = W.E.text(3).split('\n').filter((l) => !/^(open|done)\|/.test(l)).join('\n'); W.E.load(`${save}\n${story.slice(0, k).map((q) => `done|${q.id}`).join('\n')}\nopen|${id}|0\n`); W.play(5); return W;
+}

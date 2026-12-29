@@ -13,7 +13,7 @@ const KEYS: [str; 92] = ["food", "water", "hp", "stam", "note", "dmg", "dur", "s
     "metal", "boss", "cat", "spit", "strider", "haul", "zone", "x", "y", "z",
     "r", "kind", "flag", "needs", "count", "xp", "tame", "day", "who", "give", "n", "gift"]
 /// Properties whose value is a word stand for its place in this list.
-const WORDS: [str; 101] = ["", "poke", "slash", "stab", "smash", "shot", "arrow", "bolt", "glow", "crystal",
+const WORDS: [str; 103] = ["", "poke", "slash", "stab", "smash", "shot", "arrow", "bolt", "glow", "crystal",
     "helm", "chest", "pads", "swift", "strong", "tough", "warm", "cool", "breathe", "feather",
     "calm", "regen", "foundation", "floor", "wall", "half", "window", "doorway", "door", "roof",
     "gable", "stairs", "ramp", "pillar", "beam", "fence", "rail", "ladder", "bridge", "bench",
@@ -22,7 +22,10 @@ const WORDS: [str; 101] = ["", "poke", "slash", "stab", "smash", "shot", "arrow"
     "hopper", "fan", "dock", "crank", "wind", "solar", "battery", "post", "lamp", "turret",
     "spikes", "bell", "spring", "lift", "zip", "beacon", "stall", "ride", "research", "sap",
     "chop", "mine", "dig", "carry", "guard", "gather", "mount", "fly", "luck", "silk",
-    "milk", "till", "hatch", "have", "kill", "visit", "build", "tame", "talk", "craft", "use"]
+    "milk", "till", "hatch", "have", "kill", "visit", "build", "tame", "talk", "craft", "use", "echo", "fit"]
+/// Where two of those words stand.
+const ECHO: u64 = 101
+const FIT: u64 = 102
 const ZONES: [str; 20] = ["lawn", "puddle", "garden", "oak", "sand", "compost", "hill", "pool", "deck", "kitchen", "living", "play", "bath", "walls", "crawl", "attic", "garage", "front", "drain", "jungle"]
 const MATS: [str; 30] = ["plastic", "wood", "bark", "soil", "concrete", "fabric", "metal", "card", "brick", "tile", "carpet", "leaf", "stone", "chitin", "skin", "rust", "paper", "sponge", "rubber", "sand", "thatch", "foil", "plaster", "shingle", "asphalt", "glass", "fur", "floor", "glow", "knit"]
 const TEMPERS: [str; 5] = ["shy", "calm", "wary", "fierce", "boss"]
@@ -45,7 +48,12 @@ pub struct Source { mesh: str = "", name: str = "", tool: u32 = 0, tier: u32 = 0
 pub struct Place { id: str = "", name: str = "", kind: u32 = 0, zone: u32 = 0, p: V3 = V3 {}, r: f32 = 8.0, gift: Vec<Heap> = [] }
 pub struct Quest { id: str = "", name: str = "", who: u32 = 0, after: str = "", goal: u32 = 0, what: str = "", n: u32 = 1, gift: Vec<Heap> = [], flag: str = "" }
 
+/// One thing one person does in a memory.
+pub struct Act { scene: str = "", who: u32 = 0, at: f32 = 0.0, secs: f32 = 1.0, from: V3 = V3 {}, to: V3 = V3 {}, does: u32 = 0, line: str = "" }
+const DOES: [str; 8] = ["walk", "stand", "reach", "wave", "sit", "crouch", "shrink", "small"]
+
 pub struct Book {
+    acts: Vec<Act> = []
     things: Vec<Thing> = []
     recipes: Vec<Recipe> = []
     parts: Vec<Part> = []
@@ -141,7 +149,7 @@ pub fn Book.part(b: Book, id: str) -> i32 { for i in 0..b.parts.len() { if b.par
 pub fn Book.beast(b: Book, id: str) -> i32 { for i in 0..b.species.len() { if b.species[i].id == id { return i.to_i32() } }; -1 }
 pub fn Book.place(b: Book, id: str) -> i32 { for i in 0..b.places.len() { if b.places[i].id == id { return i.to_i32() } }; -1 }
 
-/// Reads one table. `which` says which: items, recipes, parts, species, nodes, places, quests, in that order.
+/// Reads one table. `which` says which: items, recipes, parts, species, nodes, places, quests, echoes, in that order.
 pub fn Book.read(mut b: Book, mut s: Scene, which: u32, text: [u8]) {
     if which == 0 { b.things.push(Thing {}) }
     let a: u64 = 0
@@ -151,7 +159,7 @@ pub fn Book.read(mut b: Book, mut s: Scene, which: u32, text: [u8]) {
         a = i + 1
         if line.len() < 3 || line[0] == 35 { continue }
         let f = cut_up(line, 124)
-        let want: u64 = match which { 0 => 10, 1 => 5, 2 => 8, 3 => 16, 4 => 8, 5 => 9, _ => 11 }
+        let want: u64 = match which { 0 => 10, 1 => 5, 2 => 8, 3 => 16, 4 => 8, 5 => 9, 7 => 8, _ => 11 }
         if f.len() != want { b.wrong.push("columns in table $which: ${f[0]}"); continue }
         match which {
             0 => {
@@ -171,6 +179,11 @@ pub fn Book.read(mut b: Book, mut s: Scene, which: u32, text: [u8]) {
             }
             4 => b.sources.push(Source { mesh: f[0].clone(), name: f[1].clone(), tool: b.known_word(f[2]), tier: number(f[3]).to_u32(), hp: number(f[4]), drops: b.heaps(f[5]), back: number(f[6]), haul: f[7].len() > 0 })
             5 => { let z = at_word(ZONES, f[3]); if z < 0 { b.wrong.push("zone ${f[3]}") }; b.places.push(Place { id: f[0].clone(), name: f[1].clone(), kind: b.known_word(f[2]), zone: std.num.max(0, z).to_u32(), p: v(number(f[4]), number(f[5]), number(f[6])), gift: b.heaps(f[7]) }) }
+            7 => {
+                let a = words(f[4], 32); let z = words(f[5], 32); let what = at_word(DOES, f[6])
+                if what < 0 || a.len() < 2 || z.len() < 2 { b.wrong.push("echo ${f[0]}"); continue }
+                b.acts.push(Act { scene: f[0].clone(), who: number(f[1]).to_u32(), at: number(f[2]), secs: number(f[3]), from: v(number(a[0]), 0.0, number(a[1])), to: v(number(z[0]), 0.0, number(z[1])), does: what.to_u32(), line: if f[7] == "-" { "" } else { f[7].clone() } })
+            }
             _ => b.quests.push(Quest { id: f[0].clone(), name: f[1].clone(), who: number(f[2]).to_u32(), after: f[3].clone(), goal: b.known_word(f[4]), what: f[5].clone(), n: number(f[6]).to_u32(), gift: b.heaps(f[7]), flag: f[8].clone() })
         }
     }

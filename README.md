@@ -10,11 +10,11 @@ It is a third-person survival adventure in one continuous world: a house, a gara
 
 ## What is in it
 
-- 20 connected areas and 173 named places, 71 of them hidden caches
+- 20 connected areas and 183 named places, 71 of them hidden caches
 - 120 creatures that forage, hunt one another, keep territories and can be tamed
 - 306 items, 314 recipes, and 261 building pieces with real supports
 - 15 bosses you can beat, and one cat you cannot
-- A 25-chapter story with two endings, 36 favours for the nine house-sitters who came before you
+- A 30-chapter story with two endings, 37 favours for the nine house-sitters who came before you
 - Story, survival, creative, hardcore, expeditions, boss trials, settlement, and two-to-four-player co-op
 
 Those are counts of what is in the tables today. [ROADMAP.md](ROADMAP.md) says plainly what is still thin.

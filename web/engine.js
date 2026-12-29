@@ -2,7 +2,7 @@
 export const MAX = { inst: 14000, batch: 3000, bones: 8192, motes: 2600, tiles: 2048, turf: 2400, pools: 24 };
 
 /** The text tables in `content/`, in the order the engine numbers them. */
-export const TABLES = ['items', 'recipes', 'parts', 'species', 'nodes', 'places', 'quests'];
+export const TABLES = ['items', 'recipes', 'parts', 'species', 'nodes', 'places', 'quests', 'echoes'];
 /** Buttons, as bits. */
 export const BTN = { jump: 1, sprint: 2, crouch: 4, hit: 8, aim: 16, use: 32, hook: 64, dodge: 128, zoom: 256 };
 

@@ -63,6 +63,7 @@ pub struct Game {
     town: Town = Town {}
     tale: Tale = Tale {}
     show: Show = Show {}
+    recall: Recall = Recall {}
     net: Net = Net {}
     stat: Stats = Stats {}
     sites: [i32; 512] = [-1; 512]

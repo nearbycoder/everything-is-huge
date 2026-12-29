@@ -62,10 +62,10 @@ pub fn Game.seek(mut g: Game) {
         }
     } }
     for i in 0..g.book.places.len() {
-        if g.sites[std.num.min(i, 511u64)] == 0 || g.book.places[i].gift.len() == 0 { continue }
         let p = g.book.places[i].p.mad(UP, 0.8)
-        if p.dist(me) > 5.0 { continue }
-        let k = meant(me, c, p, 1.0, 3.4) * 0.7
+        let big = g.book.places[i].kind.to_u64() >= ECHO
+        if p.dist(me) > (if big { 7.0 } else { 5.0 }) || !g.place_live(i) { continue }
+        let k = if big { meant(me, c, p, 2.0, 6.0) * 0.35 } else { meant(me, c, p, 1.0, 3.4) * 0.7 }
         if k < score { score = k; best = Aim { kind: 5, id: i.to_u32(), p, far: p.dist(me) } }
     }
     g.look_at = best
