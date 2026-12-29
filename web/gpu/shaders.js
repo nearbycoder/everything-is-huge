@@ -317,21 +317,23 @@ fn layer(p: vec2f, m: i32, dx: vec2f, dy: vec2f) -> vec4f { let t = F.mats[m * 2
   var w = textureSampleLevel(splat, lin, uv, 0); let cut = textureSampleLevel(cutMap, lin, uv, 0).x;
   let dx = dpdx(i.w.xz); let dy = dpdy(i.w.xz); let p = i.w.xz;
   // x lawn, y sand, z stone, w planting mix; what is left is bare soil. Heights decide who wins at the edges.
-  let soil = max(0.0, 1.0 - w.x - w.y - w.z - w.w);
-  let a = layer(p, 3, dx, dy); let b = layer(p, 20, dx, dy); let c = layer(p, 19, dx, dy); let d = layer(p, 4, dx, dy); let f = layer(p * 0.7, 3, dx, dy);
+  let soil0 = max(0.0, 1.0 - w.x - w.y - w.z - w.w); let lawn = w.x;
+  // Between the blades it is mostly crumbly earth, with mats of dead grass here and there.
+  let mat = lawn * smoothstep(0.50, 0.78, fbm2(p * 0.085 + 3.0)); let soil = soil0 + (lawn - mat); w.x = mat;
+  let a = layer(p, 3, dx, dy); let rp = mat2x2f(0.83, 0.56, -0.56, 0.83); let b = layer(rp * p, 20, rp * dx, rp * dy); let c = layer(p, 19, dx, dy); let d = layer(p, 4, dx, dy); let f = layer(p * 0.7, 3, dx, dy);
   var k = array<f32, 5>(soil + a.w * 0.4 * step(0.01, soil), w.x + b.w * 0.4 * step(0.01, w.x), w.y + c.w * 0.4 * step(0.01, w.y), w.z + d.w * 0.4 * step(0.01, w.z), w.w + f.w * 0.4 * step(0.01, w.w));
   let top = max(max(k[0], k[1]), max(k[2], max(k[3], k[4]))) - 0.22; var sum = 0.0;
   for (var j = 0; j < 5; j++) { k[j] = max(k[j] - top, 0.0); sum += k[j]; }
   let big = fbm2(p * 0.02);
   let tx = (a * k[0] + b * k[1] + c * k[2] + d * k[3] + f * k[4]) / sum;
-  let ca = vec3f(0.155, 0.085, 0.045); let cb = mix(vec3f(0.13, 0.105, 0.035), vec3f(0.085, 0.13, 0.03), big); let cc = vec3f(0.62, 0.47, 0.28); let cd = vec3f(0.36, 0.35, 0.33); let cf = vec3f(0.085, 0.048, 0.03);
+  let ca = mix(vec3f(0.155, 0.085, 0.045), vec3f(0.135, 0.095, 0.045), lawn); let cb = mix(vec3f(0.13, 0.105, 0.035), vec3f(0.085, 0.13, 0.03), big); let cc = vec3f(0.62, 0.47, 0.28); let cd = vec3f(0.36, 0.35, 0.33); let cf = vec3f(0.085, 0.048, 0.03);
   var alb = (ca * k[0] + cb * k[1] + cc * k[2] + cd * k[3] + cf * k[4]) / sum * tx.z * 2.0 * (0.8 + 0.4 * big);
   let bump = 1.7; n = normalize(n + vec3f(-(tx.x - 0.5) * 2.0 * bump, 0.0, -(tx.y - 0.5) * 2.0 * bump));
   // Far lawn: the ground takes on the colour of the blades that are no longer drawn.
-  let far = smoothstep(110.0, 230.0, distance(i.w, F.cam.xyz)) * w.x;
+  let far = smoothstep(110.0, 230.0, distance(i.w, F.cam.xyz)) * lawn;
   alb = mix(alb, mix(vec3f(0.075, 0.17, 0.025), vec3f(0.13, 0.24, 0.035), big) * (0.7 + 0.6 * tx.w), far);
   let wet = F.extra.x * (1.0 - 0.4 * tx.w) * inside(i.w).sky; let pud = wet * smoothstep(0.55, 0.35, tx.w) * smoothstep(0.35, 0.7, big);
-  let shadeUnder = mix(1.0, 0.62, w.x * (1.0 - far) * cut);
+  let shadeUnder = mix(1.0, 0.66, lawn * (1.0 - far) * cut);
   n = normalize(mix(n, vec3f(0, 1, 0), pud * 0.9));
   let s = Surf(i.w, n, alb * (1.0 - 0.45 * wet), mix(0.93, 0.06, max(pud, wet * 0.35)), 0.0, 0.0, 0.06, 0.0, (0.45 + 0.55 * tx.w) * shadeUnder);
   return Out(vec4f(haze(shade(s, i.pos.xy), i.w), 1.0), motion(i.now, i.was));

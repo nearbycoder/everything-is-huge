@@ -137,6 +137,8 @@ pub fn Game.draft(mut g: Game) {
                         let off = turn_to(0.0, y - yaw, 1.0)
                         // Prefer the way the player has turned it, then whatever is nearest the crosshair.
                         let mid = q.add(if shape >= 24 && shape <= 27 { v(0.0, 1.5, 0.0) } else { V3 {} })
+                        // A wall hung upside down under a floor is never what anybody meant.
+                        if shape >= 24 && shape <= 27 && mid.y < g.w.land.height(mid.x, mid.z) + 0.3 { continue }
                         let k = mid.dist(aim) + absf(off) * 0.9
                         if k >= best || g.taken(shape, q, y) { continue }
                         best = k; p = q; snap = true; g.plan.yaw = y
@@ -612,7 +614,7 @@ pub fn Game.draw_built(mut g: Game) {
         let k = g.plan.part.to_u64(); let size = g.book.parts[k].get("size"); if size <= 0.0 { size = 1.0 }
         let tint: u32 = if !g.plan.ok { 0xFF3030E0 } else if g.plan.weak { 0xFF30B0F0 } else { 0xFF70F090 }
         let mesh = g.book.parts[k].mesh
-        g.s.add(Draw { mesh, mask: 2, m: Mat.new(g.plan.p, Quat.yaw(g.plan.yaw), v(size * 1.003, size * 1.003, size * 1.003)), tint, mat: 1, glow: 0.35 })
+        g.s.add(Draw { mesh, mask: 2, m: Mat.new(g.plan.p, Quat.yaw(g.plan.yaw), v(size * 1.003, size * 1.003, size * 1.003)), tint, mat: 1, glow: 0.12 })
     }
     if g.plan.on && g.plan.remove && g.look_at.kind == 3 {
         let i = g.look_at.id.to_u64(); let k = g.built[i].part.to_u64(); let mesh = g.book.parts[k].mesh

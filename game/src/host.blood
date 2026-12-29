@@ -172,7 +172,7 @@ pub fn eih_frame(h: u64, input: [f32], mut view: [f32], mut inst: [f32], mut bat
         g.show_taken = g.pad.take
         g.seek(); g.draft()
     }
-    if g.cam.free { g.s.cam = Cam { p: v(input[11], input[12], input[13]), q: Quat.euler(input[14], input[15], 0.0), tan: input[16], aspect: input[1] } }
+    if g.cam.free { g.s.cam = Cam.aimed(v(input[11], input[12], input[13]), Quat.euler(input[14], input[15], 0.0), input[16], input[1]) }
     g.compose(dt)
     let (n, nb) = g.s.pack(mut inst, mut batch)
     counts[0] = n.to_u32(); counts[1] = nb.to_u32(); counts[2] = (g.s.bones.len() / 12).to_u32()
@@ -275,7 +275,7 @@ fn Game.page(g: Game, which: u32) -> str {
                 3 => { let k = g.built[i].part.to_u64(); let pc = whole(g.built[i].hp / g.built[i].full * 100.0); let sup = whole(g.built[i].sup * 100.0); let verb = if g.built[i].role == RIDER { "ride" } else if g.built[i].role > 0 || g.built[i].shape == DOOR || g.book.parts[k].get("station") > 0.0 { "use" } else { "-" }; let on = if g.built[i].power < 0.0 && !g.built[i].on { "no power" } else { "" }; s.push("$verb|${g.book.parts[k].name}|$pc|$sup|$on") }
                 4 => s.push("talk|${g.folk[i].who}|${g.folk[i].met}")
                 5 => s.push("open|${g.book.places[i].name}")
-                _ => ()
+                _ => if g.grass_ahead() { s.push("pull|Grass|0") }
             }
         }
         4 => { s.push("["); let first = true; for b in g.bugs { if b.tame { if !first { s.push(",") }; first = false; let pc = whole(b.hp / b.full * 100.0); s.push("[${b.id},\"${b.name}\",${b.kind},$pc,${b.order},${whole(b.p.dist(g.me.p))}]") } }; s.push("]") }

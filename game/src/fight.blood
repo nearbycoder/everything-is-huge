@@ -194,6 +194,24 @@ pub fn Game.mow(mut g: Game, p: V3, r: f32, sharp: bool) {
     g.wear_out(0.3); g.goal("have", "grass", 1)
 }
 
+/// Is there long grass within arm's reach?
+pub fn Game.grass_ahead(g: Game) -> bool {
+    let at = g.me.p.mad(g.me.faced(), 1.4); let z = zone_of(at.mad(UP, 0.5))
+    (z < 8 || z == 17 || z == 19) && g.me.ground && g.w.land.cut[g.w.land.cut_at(at.x, at.z)] > 90
+}
+/// Bare hands on a blade of grass: slow, but it is how everybody starts.
+pub fn Game.tug(mut g: Game) {
+    if g.me.swing >= 0.0 || g.me.pose.reach > 0.3 { return }
+    let p = g.me.p; let at = p.mad(g.me.faced(), 1.4)
+    g.me.pose.reach = 1.0; g.noise("pick", p, 0.7); g.s.burst(at.mad(UP, 1.2), 5, 0x7AA040, 3.0, 0.12, 1.0, 10.0, 0.7)
+    let c = g.w.land.cut_at(at.x, at.z); let now = g.w.land.cut[c]
+    // A clump gives a few handfuls before it is stripped.
+    if g.r.next() < 0.3 { let known = false; for k in g.show.mown { if k.at == c.to_u32() { known = true } }; if !known { g.show.mown.push(Mown { at: c.to_u32(), was: now, back: g.clock + 20.0 }) }; g.w.land.cut[c] = 70; g.w.land.cut_dirty = true }
+    let fib = g.book.find("fiber"); let k = g.r.next(); let n: u32 = if k < 0.4 { 2 } else { 1 }
+    let _ = g.give(fib, n, 0.0); g.me.xp += 0.3
+    if k > 0.86 { let s = g.book.find("seed"); let _ = g.give(s, 1, 0.0) } else if k > 0.74 { let s = g.book.find("twig"); let _ = g.give(s, 1, 0.0) } else if k > 0.62 { let s = g.book.find("pebble"); let _ = g.give(s, 1, 0.0) }
+}
+
 /// Hits something that can be harvested.
 pub fn Game.strike_prop(mut g: Game, id: u32, t: u64, dir: V3) {
     let i = id.to_u64()

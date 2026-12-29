@@ -46,7 +46,26 @@ fn Game.can_open(g: Game, q: u64) -> bool {
     for t in g.tale.open { if t.quest.to_u64() == q { return false } }
     true
 }
-pub fn Game.open_quest(mut g: Game, q: u64) { if !g.can_open(q) { return }; g.tale.open.push(Task { quest: q.to_u32() }); g.tell("quest|${g.book.quests[q].id}") }
+pub fn Game.open_quest(mut g: Game, q: u64) {
+    if !g.can_open(q) { return }
+    let n = g.already(q)
+    g.tale.open.push(Task { quest: q.to_u32(), n }); g.tell("quest|${g.book.quests[q].id}")
+    if n >= g.book.quests[q].n { g.finish(q) }
+}
+/// What has been done before anybody asked for it counts too.
+fn Game.already(g: Game, q: u64) -> u32 {
+    let n: u32 = 0; let what = g.book.quests[q].what
+    match WORDS[g.book.quests[q].goal.to_u64()] {
+        "craft" => for w in words(what, 44) { n += g.count(g.book.find(w)) }
+        "kill" => for w in words(what, 44) { if g.has_flag("beat_$w") { n += 1 } }
+        "build" => for b in g.built { if b.live && (listed(what, g.book.parts[b.part.to_u64()].id) || what == g.book.parts[b.part.to_u64()].group) { n += 1 } }
+        "tame" => for b in g.bugs { if b.tame { n += 1 } }
+        "talk" => for f in g.folk { if f.met > 0 && f.met < 9 && what == "f${f.who}" { n = 1 } }
+        "visit" => if g.book.quests[q].id != "s_end" && g.book.quests[q].id != "s_dryer" { for w in words(what, 44) { if g.has_flag("p_$w") { n += 1 }; let z = at_word(ZONES, w); if z >= 0 && g.has_flag("zone$z") { n += 1 } } }
+        _ => ()
+    }
+    std.num.min(n, g.book.quests[q].n)
+}
 
 /// Things that are true rather than things that happen: what is in the bag, and where you are.
 pub fn Game.tick_tale(mut g: Game, dt: f32) {
@@ -114,7 +133,7 @@ pub fn Game.use_it(mut g: Game) {
         3 => g.use_built(i)
         4 => g.talk(i)
         5 => g.open_place(i)
-        _ => ()
+        _ => if g.grass_ahead() { g.tug() }
     }
 }
 fn Game.open_place(mut g: Game, i: u64) {

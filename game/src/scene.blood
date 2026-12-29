@@ -35,6 +35,8 @@ pub struct Prop {
 @derive(Copy)
 pub struct Draw { mesh: u32, lod: u32 = 0, mask: u32 = 1, m: Mat, tint: u32 = 0xFF80_8080, mat: u32 = 0, bone: u32 = 0xFFFFFF, sway: f32 = 0.0, flash: f32 = 0.0, glow: f32 = 0.0, vel: V3 = V3 {} }
 
+/// Where the picture is taken from. `aimed` keeps the three axes in step with the turn.
+pub fn Cam.aimed(p: V3, q: Quat, tan: f32, aspect: f32) -> Cam { Cam { p, q, tan, aspect, r: q.rot(v(1.0, 0.0, 0.0)), u: q.rot(UP), f: q.rot(v(0.0, 0.0, -1.0)) } }
 @derive(Copy)
 pub struct Cam { p: V3 = V3 {}, q: Quat = Quat {}, tan: f32 = 0.6, aspect: f32 = 1.7, near: f32 = 0.08, r: V3 = V3 { x: 1.0 }, u: V3 = V3 { y: 1.0 }, f: V3 = V3 { z: -1.0 } }
 

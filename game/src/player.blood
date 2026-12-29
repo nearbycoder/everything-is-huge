@@ -85,7 +85,7 @@ pub struct Haul { on: bool = false, prop: u32 = 0, mesh: u32 = 0, size: f32 = 1.
 
 /// The camera, and the shake it is given.
 @derive(Copy)
-pub struct Eye { yaw: f32 = 2.4, pitch: f32 = -0.12, far: f32 = 6.4, want: f32 = 6.4, at: V3 = V3 {}, shake: f32 = 0.0, kick: f32 = 0.0, tan: f32 = 0.6, side: f32 = 0.0, free: bool = false, q: Quat = Quat {} }
+pub struct Eye { yaw: f32 = 2.4, pitch: f32 = -0.12, far: f32 = 5.0, want: f32 = 5.0, at: V3 = V3 {}, shake: f32 = 0.0, kick: f32 = 0.0, tan: f32 = 0.6, side: f32 = 0.0, free: bool = false, q: Quat = Quat {} }
 
 /// The height of the water here and which way it runs, or a very low number if there is none.
 pub fn Game.water_at(g: Game, p: V3) -> f32 {
@@ -508,7 +508,7 @@ pub fn Game.film(mut g: Game, look_x: f32, look_y: f32, scroll: f32, dt: f32) {
     if g.pad.zoom && g.wearing("zoom") > 0.0 { wide = 0.14 }
     c.tan = mixf(c.tan, wide, follow(7.0, dt)); c.q = q
     g.cam = c
-    if !c.free { g.s.cam = Cam { p, q, tan: c.tan, aspect: g.s.cam.aspect } }
+    if !c.free { g.s.cam = Cam.aimed(p, q, c.tan, g.s.cam.aspect) }
 }
 
 /// Turns state into a stance, and draws the player with everything they are holding.
@@ -524,6 +524,7 @@ pub fn Game.draw_me(mut g: Game, dt: f32) {
     o.air = mixf(o.air, b2f(is_air), follow(if is_air { 9.0 } else { 18.0 }, dt)); o.fall = mixf(o.fall, b2f(is_air && k.vel.y < -14.0), on)
     o.glide = mixf(o.glide, b2f(k.state == GLIDE || k.state == ZIP), on); o.climb = mixf(o.climb, b2f(k.state == CLIMB || k.state == MANTLE), follow(16.0, dt))
     o.swim = mixf(o.swim, b2f(k.state == SWIM), on); o.slide = mixf(o.slide, b2f(k.state == SLIDE), on); o.sit = mixf(o.sit, b2f(k.state == RIDE), on)
+    o.reach = fmax(0.0, o.reach - dt * 3.4)
     o.duck = mixf(o.duck, b2f(g.pad.crouch && k.ground && k.state == WALK), on); o.lie = mixf(o.lie, b2f(k.state == DEAD || k.state == REST), follow(6.0, dt))
     o.roll = if k.state == ROLL { sat(k.clock / 0.40) } else { 0.0 }
     o.hurt = k.hurt; o.guard = k.guard; o.aim = k.aim; o.carry = mixf(o.carry, b2f(k.haul.on), on)
