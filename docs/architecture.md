@@ -49,4 +49,10 @@ The renderer measures its own GPU time. It gives up resolution before it gives u
 
 ## Playing together
 
-One player hosts and runs the household. Players connect directly with WebRTC after swapping codes, so there is no server to run. The host sends the world once, and then everyone sends positions fifteen times a second and one line for each thing built, removed or harvested. Each player's own machine runs the creatures around them.
+One player hosts and runs the household. Players connect directly with WebRTC after swapping codes, so there is no server to run. The host sends the world once, and then everyone sends positions fifteen times a second and one line for each thing built, removed or harvested.
+
+The host's engine runs every wild creature, around every player. A creature thinks about `Game.me`, so for each visitor in turn the visitor is lent that part, and the same code hunts, flees and charges at them. Each player's own engine runs the friends that player has tamed, so a mount answers at once.
+
+Everyone else has a copy. Copies follow snapshots sent twelve times a second on a channel that may lose some. What must not be lost goes as lines on a second channel: a blow, a bite, a mouthful of food, a death. A blow on a copy is sent to whoever runs the real creature. A bite is judged by the engine of whoever was bitten, so a roll that worked on your screen worked.
+
+When something dies, everyone who hit it gets their own loot and credit. `game/src/share.blood` holds the rules, and `web/share.js` only carries the messages, which is how `tests/together.test.mjs` can join three engines without a browser.

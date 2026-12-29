@@ -2,7 +2,7 @@
 namespace huge
 
 @derive(Copy)
-pub struct Shot { p: V3 = V3 {}, vel: V3 = V3 {}, dmg: f32 = 5.0, foe: bool = false, look: u32 = 0, item: u32 = 0, age: f32 = 0.0, fall: f32 = 9.0, acid: bool = false, shock: bool = false, fire: bool = false, slow: bool = false, bomb: f32 = 0.0, bait: bool = false }
+pub struct Shot { p: V3 = V3 {}, vel: V3 = V3 {}, dmg: f32 = 5.0, foe: bool = false, look: u32 = 0, item: u32 = 0, age: f32 = 0.0, fall: f32 = 9.0, acid: bool = false, shock: bool = false, fire: bool = false, slow: bool = false, bomb: f32 = 0.0, bait: bool = false, far: bool = false }
 /// What the crosshair is on. `kind`: 0 nothing, 1 something to harvest, 2 a creature, 3 something built, 4 a person, 5 a place.
 @derive(Copy)
 pub struct Aim { kind: u32 = 0, id: u32 = 0, p: V3 = V3 {}, far: f32 = 0.0 }
@@ -309,7 +309,7 @@ pub fn Game.blast(mut g: Game, p: V3, r: f32, dmg: f32, s: Shot) {
     g.s.burst(p, 36, hue, 13.0, 0.35, if s.acid || s.slow { 0.0 } else { 2.0 }, 3.0, 0.9); g.s.burst(p, 14, 0x706050, 9.0, 0.6, 0.0, -1.0, 1.4)
     g.s.mote(Mote { p, size: 1.0, grow: 5.0, life: 0.4, c: rgba(hue, 0.7), kind: 4.0, lit: 1.0 })
     for i in 0..g.bugs.len() {
-        if g.bugs[i].id == 0 || g.bugs[i].state == DYING { continue }
+        if g.bugs[i].id == 0 || g.bugs[i].state == DYING || s.far { continue }
         let d = g.bugs[i].p.dist(p) - g.body_r(i)
         if d > r { continue }
         if s.acid { g.bugs[i].venom = 6.0 }; if s.slow { g.bugs[i].slow = 8.0 }; if s.shock { g.bugs[i].stun = 1.2 }
@@ -321,6 +321,7 @@ pub fn Game.tick_shots(mut g: Game, dt: f32) {
     let i: u64 = 0
     while i < g.shots.len() {
         let s = g.shots[i]
+        if g.net.on && s.age <= 0.0 && !s.far { g.share_shot(s) }
         s.age += dt; s.vel.y -= s.fall * dt
         let step = s.vel.len() * dt
         let dir = s.vel.norm()
@@ -336,7 +337,7 @@ pub fn Game.tick_shots(mut g: Game, dt: f32) {
                 // Closest approach along this step.
                 let a = clampf(c.sub(s.p).dot(dir), 0.0, step)
                 if s.p.mad(dir, a).dist(c) > r { continue }
-                if s.bomb <= 0.0 {
+                if s.bomb <= 0.0 && !s.far {
                     if s.acid { g.bugs[b].venom = 6.0 }; if s.shock { g.bugs[b].stun = fmax(g.bugs[b].stun, 0.35) }; if s.fire { g.bugs[b].venom = 3.0 }
                     let from = s.p.mad(dir, -3.0); let _ = g.harm(b, s.dmg, from, 6.0, true)
                     let p = c; g.noise("hit", p, 1.0); g.tell("mark|1")
@@ -348,9 +349,9 @@ pub fn Game.tick_shots(mut g: Game, dt: f32) {
         if s.bomb > 0.0 && end && s.age < 0.9 && !s.bait && h.d < 50.0 { s.vel = s.vel.mad(h.n, -s.vel.dot(h.n) * 1.5).mul(0.6); s.p = s.p.mad(h.n, 0.05); end = false }
         if s.bomb > 0.0 && s.age > 1.6 { end = true }
         if end {
-            if s.bait { g.lure(s.p) } else if s.bomb > 0.0 { g.blast(s.p, s.bomb, s.dmg, s) } else {
+            if s.bait { if !s.far { g.lure(s.p) } } else if s.bomb > 0.0 { g.blast(s.p, s.bomb, s.dmg, s) } else {
                 g.s.burst(s.p, 6, if s.acid { 0x90B030 } else if s.look == 2 { 0xC0F070 } else { 0xB0A890 }, 5.0, 0.09, if s.look == 2 { 2.0 } else { 1.0 }, 14.0, 0.5)
-                if s.look == 3 && s.item > 0 && g.r.next() < 0.45 && h.d < 50.0 { g.toss(s.item, 1, 0.0, s.p.mad(h.n, 0.2), h.n.mul(3.0)) }
+                if s.look == 3 && s.item > 0 && !s.far && g.r.next() < 0.45 && h.d < 50.0 { g.toss(s.item, 1, 0.0, s.p.mad(h.n, 0.2), h.n.mul(3.0)) }
             }
             let l = g.shots.len() - 1; g.shots[i] = g.shots[l]; g.shots.truncate(l); continue
         }
@@ -359,7 +360,8 @@ pub fn Game.tick_shots(mut g: Game, dt: f32) {
     }
 }
 /// Sugar brings everyone running, and keeps them busy.
-fn Game.lure(mut g: Game, p: V3) {
+pub fn Game.lure(mut g: Game, p: V3) {
+    if g.net.me > 0 { g.send(0, "lure|${fixed(p.x)}|${fixed(p.y)}|${fixed(p.z)}") }
     g.s.burst(p, 14, 0xF0E0C0, 4.0, 0.12, 1.0, 12.0, 1.0)
     for i in 0..g.bugs.len() { if g.bugs[i].boss == 0 && !g.bugs[i].tame && g.bugs[i].id != 0 && g.bugs[i].p.dist(p) < 40.0 { g.bugs[i].goal = p; g.bugs[i].home = p; g.bugs[i].foe = -1; g.bugs[i].angry = 0.0; g.bugs[i].state = ROAM; g.bugs[i].clock = -4.0 } }
 }
@@ -414,7 +416,7 @@ fn Game.use_thing(mut g: Game, t: u64) {
     let p = g.me.p
     if g.book.things[t].get("whistle") > 0.0 {
         g.noise("whistle", p, 1.0)
-        for i in 0..g.bugs.len() { if g.bugs[i].tame { g.bugs[i].order = 0; if g.bugs[i].p.dist(p) > 40.0 { g.bugs[i].p = p.mad(g.me.faced(), -5.0).mad(UP, 1.0); g.bugs[i].fall = 0.1 } } }
+        for i in 0..g.bugs.len() { if g.bugs[i].tame && g.ours(i) { g.bugs[i].order = 0; if g.bugs[i].p.dist(p) > 40.0 { g.bugs[i].p = p.mad(g.me.faced(), -5.0).mad(UP, 1.0); g.bugs[i].fall = 0.1 } } }
         return
     }
     if g.book.things[t].get("bed") > 0.0 { g.sleep(p, true); return }

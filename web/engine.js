@@ -24,7 +24,7 @@ export async function loadEngine(bytes, manifest, tables = {}) {
   const enc = new TextEncoder(), dec = new TextDecoder();
   const send = (s, f) => { const u = enc.encode(s), b = buf(Math.max(1, u.length), Uint8Array); b.v.set(u); const r = f(b.p, u.length); b.free(); return r; };
   TABLES.forEach((t, i) => { if (tables[t]) send(tables[t], (p, n) => e.eih_table(h, i, p, n)); });
-  const input = buf(64, Float32Array), view = buf(640, Float32Array), inst = buf(MAX.inst * 20, Float32Array), batch = buf(MAX.batch * 4, Uint32Array), bones = buf(MAX.bones * 12, Float32Array), motes = buf(MAX.motes * 12, Float32Array), tiles = buf(MAX.tiles * 4, Float32Array), turf = buf(MAX.turf * 3, Uint32Array), counts = buf(32, Uint32Array), hud = buf(64, Float32Array), text = buf(1 << 21, Uint8Array), guest = buf(16, Float32Array);
+  const input = buf(64, Float32Array), view = buf(640, Float32Array), inst = buf(MAX.inst * 20, Float32Array), batch = buf(MAX.batch * 4, Uint32Array), bones = buf(MAX.bones * 12, Float32Array), motes = buf(MAX.motes * 12, Float32Array), tiles = buf(MAX.tiles * 4, Float32Array), turf = buf(MAX.turf * 3, Uint32Array), counts = buf(32, Uint32Array), hud = buf(64, Float32Array), text = buf(1 << 21, Uint8Array), guest = buf(16, Float32Array), packet = buf(4000, Float32Array);
   let cutBuf;
   // Batch numbers count three levels of detail per mesh.
   const meshNames = manifest.meshes.flatMap((m) => [0, 1, 2].map((l) => (l ? `${m.name}@${Math.min(l, m.lods.length - 1)}` : m.name).replace(/@0$/, '')));
@@ -54,6 +54,9 @@ export async function loadEngine(bytes, manifest, tables = {}) {
     cmd: (op, a = 0, b = 0, c = 0) => e.eih_cmd(h, op, a, b, c),
     load: (s, which = 1) => send(s, (p, n) => e.eih_load(h, which, p, n)),
     guest(id, d) { guest.v.set(d); e.eih_guest(h, id, guest.p, guest.n); },
+    /** Everything this engine runs that player `to` could see, as small whole numbers, or null. */
+    share(to) { const n = e.eih_share(h, to, packet.p, packet.n); return n ? Int16Array.from(packet.v.subarray(0, n)) : null; },
+    heed(from, d) { packet.v.set(d); e.eih_heed(h, from, packet.p, d.length); }, hear: (from, line) => send(line, (p, n) => e.eih_hear(h, from, p, n)),
     trap() { const f = e.__blood_last_trap_ptr; return typeof f === 'function' ? [...new Uint32Array(e.memory.buffer, f() >>> 0, 6)] : null; },
   };
   return E;

@@ -22,4 +22,6 @@ test('a paperclip grapple pulls you up', async () => {
 });
 ```
 
-It finishes the whole story, builds and wires a camp, drives every vehicle, and checks that saves come back the same. It cannot tell you whether the game is fun. For that, play it.
+`tests/together.test.mjs` joins two or three robots over a pretend network with a delay and one snapshot in ten missing.
+
+The robot finishes the whole story, builds and wires a camp, drives every vehicle, and checks that saves come back the same. It cannot tell you whether the game is fun. For that, play it.

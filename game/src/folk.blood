@@ -23,7 +23,7 @@ pub struct Folk {
 }
 /// Another player, seen from here.
 @derive(Copy)
-pub struct Guest { id: u32 = 0, p: V3 = V3 {}, to: V3 = V3 {}, vel: V3 = V3 {}, yaw: f32 = 0.0, look: f32 = 0.0, state: u32 = 0, hero: u32 = 0, item: u32 = 0, swing: f32 = -1.0, gait: f32 = 0.0, seen: f32 = 0.0, pose: Pose = Pose {} }
+pub struct Guest { id: u32 = 0, p: V3 = V3 {}, to: V3 = V3 {}, vel: V3 = V3 {}, yaw: f32 = 0.0, look: f32 = 0.0, state: u32 = 0, hero: u32 = 0, item: u32 = 0, swing: f32 = -1.0, gait: f32 = 0.0, seen: f32 = 0.0, ground: bool = false, low: bool = false, calm: bool = false, safe: f32 = 0.0, pose: Pose = Pose {} }
 @derive(Copy)
 pub struct Bench { kind: u32 = 0, p: V3 = V3 {} }
 pub struct Town { stations: Vec<Bench> = [], food: f32 = 0.0, beds: u32 = 0, raid: f32 = 0.0, wave: u32 = 0, left: u32 = 0 }
@@ -147,10 +147,12 @@ pub fn Game.tick_guests(mut g: Game, dt: f32) {
     let i: u64 = 0
     while i < g.guests.len() {
         let q = g.guests[i]
-        q.seen += dt
+        q.seen += dt; q.safe = fmax(0.0, q.safe - dt)
         if q.seen > 12.0 { let l = g.guests.len() - 1; g.guests[i] = g.guests[l]; g.guests.truncate(l); continue }
         let aim = q.to.mad(q.vel, fmin(q.seen, 0.25))
         q.p = if q.p.dist(aim) > 14.0 { aim } else { q.p.mix(aim, follow(12.0, dt)) }
+        // Sit on what they are riding, not near it.
+        if q.state == RIDE { for b in g.bugs { if b.state == MOUNTED && b.whose == q.id - 1 && b.p.dist(q.p) < 14.0 { q.p = b.p.mad(b.up, b.size * b.seat() - 0.35) } } }
         q.gait += dt * q.vel.level().len() * 0.9
         let o = q.pose; let k: f32 = follow(12.0, dt); let run = q.vel.level().len()
         o.t = g.t; o.go = mixf(o.go, run, k); o.gait = q.gait

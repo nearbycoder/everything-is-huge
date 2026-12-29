@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Co-op shares its creatures. Everybody sees the same ones, fights them together, and gets their own loot for helping. Bosses, turrets, arrows and the mower are shared too.
+- A friend you tame is yours: others see it and see you ride it, and it goes home with you
+- The host can look at another tab without stopping the garden
+- Something that dies of poison now counts as your kill
+
 ## 0.2.0, first public release
 
 The house is open.

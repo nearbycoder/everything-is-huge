@@ -1,0 +1,360 @@
+/// Playing together. The host's engine runs every wild creature. Each player's own engine runs the friends that player
+/// has made, so a mount answers at once. Everybody else sees a copy that follows the snapshots arriving for it, and a
+/// blow landed on a copy is sent to whoever runs the real one.
+///
+/// Two kinds of thing travel. Snapshots go many times a second and may be lost. Lines, `to|verb|...`, always arrive.
+namespace huge
+
+/// Everybody, as an address.
+const ALL: u32 = 9
+/// Ids start here for player one, at twice this for player two, and so on, so that nobody's creatures share one.
+const PLOT: u32 = 1000000
+const HEAD: u64 = 14
+const EACH: u64 = 24
+const NEAR: f32 = 125.0
+
+@derive(Copy)
+pub struct Grave { id: u32 = 0, t: f32 = 0.0 }
+@derive(Copy)
+pub struct Blow { dmg: f32 = 0.0, from: V3 = V3 {}, kind: u32 = 0 }
+pub struct Net {
+    on: bool = false
+    /// This player's number. The host is nought, and so is anybody playing alone.
+    me: u32 = 0
+    /// Whose place `Game.me` is standing in. Creatures think about `Game.me`, so a visitor is lent the part for a moment.
+    acting: u32 = 0
+    /// Whose blow is being dealt.
+    by: u32 = 0
+    body: Player = Player {}
+    pad: Pad = Pad {}
+    calm: bool = false
+    item: u32 = 0
+    shake: f32 = 0.0
+    out: str = ""
+    seq: u32 = 0
+    names: f32 = 0.0
+    heard: [i32; 10] = [-1; 10]
+    graves: Vec<Grave> = []
+    later: Vec<Blow> = []
+    met: Vec<u32> = []
+}
+const HURTS: [str; 8] = ["bite", "venom_bite", "slam", "charge", "dive", "swipe", "paw", "blast"]
+
+pub fn Game.send(mut g: Game, to: u32, line: str) { if g.net.on && g.net.out.len() < 40000 { g.net.out.push("$to|$line\n") } }
+/// Is somebody else standing in for the player just now?
+pub fn Game.proxy(g: Game) -> bool { g.net.acting != g.net.me }
+fn Game.my_place(g: Game) -> V3 { if g.proxy() { g.net.body.p } else { g.me.p } }
+pub fn Game.ours(g: Game, i: u64) -> bool { g.bugs[i].whose == g.net.me }
+/// What the player a creature is looking at has in hand, and whether they are to be left alone.
+pub fn Game.tempting(g: Game) -> u32 { if g.proxy() { g.net.item } else { g.held() } }
+pub fn Game.at_peace(g: Game) -> bool { g.rules.peace || g.me.state == DEAD || (if g.proxy() { g.net.calm } else { g.buff("calm") || (g.rules.free && g.show.fly) }) }
+/// Something everyone close by should read.
+pub fn Game.announce(mut g: Game, line: str, p: V3) {
+    if !g.net.on || g.my_place().dist(p) < 100.0 { g.tell("hint|$line") }
+    g.send(ALL, "hint|${spot(p)}|$line")
+}
+fn spot(p: V3) -> str { "${fixed(p.x)}|${fixed(p.y)}|${fixed(p.z)}" }
+
+/// Joins as a player, or with -1, goes back to being alone.
+pub fn Game.go_online(mut g: Game, who: i32) {
+    let me = g.net.me
+    let i: u64 = 0
+    while i < g.bugs.len() {
+        // A visitor leaves its own wildlife behind. Whoever is left alone keeps only what it was running itself.
+        let drop = g.bugs[i].whose != me || (who > 0 && !g.bugs[i].tame)
+        if drop { let l = g.bugs.len() - 1; g.bugs.swap(i, l); g.bugs.truncate(l) } else { i += 1 }
+    }
+    g.net.on = who >= 0; g.net.out = ""; g.net.graves.clear(); g.net.later.clear(); g.net.met.clear(); g.net.heard = [-1; 10]
+    g.net.me = if who > 0 { std.num.min(who, 8).to_u32() } else { 0 }
+    g.net.acting = g.net.me; g.net.by = g.net.me
+    if who > 0 { g.show.next_id = g.net.me * PLOT }
+    for j in 0..g.bugs.len() {
+        g.bugs[j].whose = g.net.me; g.bugs[j].prey = g.net.me; g.bugs[j].by = 0
+        if who > 0 { let old = g.bugs[j].id.to_i32(); g.show.next_id += 1; g.bugs[j].id = g.show.next_id; g.bugs[j].foe = -1; if g.me.ride_bug == old { g.me.ride_bug = g.show.next_id.to_i32() } }
+    }
+}
+/// Somebody left, and their friends went with them.
+pub fn Game.bid_farewell(mut g: Game, who: u32) {
+    if who > 8 || who == g.net.me { return }
+    g.net.heard[who.to_u64()] = -1
+    for i in 0..g.guests.len() { if g.guests[i].id == who + 1 { g.guests[i].seen = 99.0 } }
+    let i: u64 = 0
+    while i < g.bugs.len() { if g.bugs[i].whose == who { let l = g.bugs.len() - 1; g.bugs.swap(i, l); g.bugs.truncate(l) } else { i += 1 } }
+}
+
+// Whose problem is it ---------------------------------------------------------------------------------------------
+
+/// How far a place is from the closest player.
+pub fn Game.company(g: Game, p: V3) -> f32 { let d = g.me.p.dist(p); for q in g.guests { d = fmin(d, q.p.dist(p)) }; d }
+/// Which player a wild creature should be thinking about.
+pub fn Game.pick_player(g: Game, b: Bug) -> u32 {
+    if !g.net.on || g.net.me > 0 || b.tame { return g.net.me }
+    let hold: f32 = if b.grudge > 0.0 { 60.0 } else if b.foe == 0 { 8.0 } else { 0.0 }
+    let best: u32 = 0; let score = g.me.p.dist(b.p) - (if b.prey == 0 { hold } else { 0.0 }) + (if g.me.state == DEAD { 500.0 } else { 0.0 })
+    for q in g.guests { let who = q.id - 1; let d = q.p.dist(b.p) - (if b.prey == who { hold } else { 0.0 }) + (if q.state == DEAD { 500.0 } else { 0.0 }); if d < score { score = d; best = who } }
+    best
+}
+pub fn Game.stand_in(mut g: Game, k: u64) {
+    let q = g.guests[k]
+    let s = Player { p: q.p, vel: q.vel, yaw: q.yaw, state: q.state, ground: q.ground, safe: q.safe, level: g.me.level, top: q.p.y }
+    g.net.body = std.mem.replace(mut g.me, move s)
+    g.net.acting = q.id - 1; g.net.calm = q.calm; g.net.item = q.item; g.net.pad = g.pad; g.net.shake = g.cam.shake
+    g.pad = Pad { crouch: q.low }
+}
+pub fn Game.stand_down(mut g: Game, k: u64) {
+    let s = std.mem.replace(mut g.me, Player {})
+    g.me = std.mem.replace(mut g.net.body, Player {})
+    g.guests[k].safe = s.safe
+    if s.p.dist(g.me.p) > 60.0 { g.cam.shake = g.net.shake }
+    g.net.acting = g.net.me; g.pad = g.net.pad
+}
+/// The real player and the stand-in change places. Prizes are for the real one.
+pub fn Game.swap_me(mut g: Game) { let a = std.mem.replace(mut g.me, Player {}); g.me = std.mem.replace(mut g.net.body, Player {}); g.net.body = move a }
+/// A blow meant for a visitor. Their own engine decides what armour, a shield or a well-timed roll makes of it.
+pub fn Game.hurt_far(mut g: Game, amount: f32, from: V3, kind: str) -> bool {
+    if g.me.safe > 0.0 || g.me.state == DEAD { return false }
+    g.me.safe = 0.35; let to = g.net.acting
+    g.send(to, "hurt|${fixed(amount)}|${spot(from)}|$kind")
+    true
+}
+/// A big swing catches everybody in reach, not only whoever it was meant for. `low`: runs along the ground, and can be jumped.
+pub fn Game.sweep(mut g: Game, p: V3, r: f32, dmg: f32, kind: u64, low: bool) {
+    if !g.net.on || g.net.me > 0 { return }
+    if g.proxy() && g.net.body.safe <= 0.0 && g.net.body.state != DEAD && struck_by(g.net.body.p, g.net.body.ground, p, r, low) { g.net.body.safe = 0.6; g.net.later.push(Blow { dmg, from: p, kind: kind.to_u32() }) }
+    for i in 0..g.guests.len() {
+        let q = g.guests[i]
+        if q.id - 1 == g.net.acting || q.safe > 0.0 || q.state == DEAD || !struck_by(q.p, q.ground, p, r, low) { continue }
+        g.guests[i].safe = 0.6; g.send(q.id - 1, "hurt|${fixed(dmg)}|${spot(p)}|${HURTS[kind]}")
+    }
+}
+fn struck_by(me: V3, ground: bool, p: V3, r: f32, low: bool) -> bool { if low { me.away(p) < r && me.y < p.y + 1.6 && me.y > p.y - 4.0 && ground } else { me.dist(p) < r } }
+pub fn Game.late_blows(mut g: Game) {
+    if g.net.later.len() == 0 { return }
+    let all = std.mem.replace(mut g.net.later, [])
+    for b in all { g.me.safe = 0.0; let _ = g.hurt_me(b.dmg, b.from, HURTS[b.kind.to_u64()]) }
+}
+
+// Copies ----------------------------------------------------------------------------------------------------------
+
+/// Hits a creature somebody else is running: show it here, and tell them.
+pub fn Game.harm_far(mut g: Game, i: u64, amount: f32, from: V3, push: f32, mine: bool) -> bool {
+    if g.bugs[i].id == 0 || g.bugs[i].state == DYING || (g.bugs[i].tame && mine) { return false }
+    let b = std.mem.replace(mut g.bugs[i], Bug {})
+    let much = if b.boss > 0 { g.boss_hit(mut b, amount, from) } else { amount }
+    b.hurt = 1.0
+    let p = b.p.mad(b.up, b.size * 0.3); let hue: u32 = if b.lint { 0x9098B8 } else { 0xA8C040 }
+    g.s.burst(p, 6, hue, 5.0, 0.10, 1.0, 18.0, 0.6)
+    if mine { g.tell("num|${whole(much)}|${tenths(p.x)}|${tenths(p.y + 0.6)}|${tenths(p.z)}") }
+    let stun = if b.stun > 0.3 { b.stun } else { 0.0 }
+    g.send(b.whose, "hit|${b.id}|${fixed(amount)}|${spot(from)}|${fixed(push)}|${b2f(mine).to_i32()}|${fixed(b.venom)}|${fixed(stun)}|${fixed(b.slow)}")
+    b.venom = 0.0; b.slow = 0.0
+    g.bugs[i] = move b
+    false
+}
+/// Keeps a copy moving between the snapshots that arrive for it. Returns true when nobody has mentioned it for a while.
+fn Game.follow_copy(mut g: Game, mut b: Bug, dt: f32) -> bool {
+    b.seen += dt; b.clock += dt
+    b.hurt = fmax(0.0, b.hurt - dt * 4.0); b.stun = fmax(0.0, b.stun - dt); b.slow = fmax(0.0, b.slow - dt); b.extra[1] = fmax(0.0, b.extra[1] - dt)
+    b.fly = mixf(b.fly, b2f(b.aloft), follow(9.0, dt)); b.rear *= std.f32.exp(-5.0 * dt); b.bite *= std.f32.exp(-8.0 * dt)
+    if b.state == WINDUP { b.rear = mixf(b.rear, 1.0, follow(12.0, dt)) }
+    if b.boss == 10 { b.bite = 0.4 + 0.4 * sin(g.t * 9.0) }
+    let aim = b.to.mad(b.vel, fmin(b.seen, 0.25))
+    if b.p.dist(aim) > 16.0 { b.p = aim; if b.chain { b.lay_trail() } } else { b.p = b.p.mix(aim, follow(14.0, dt)) }
+    b.up = b.up.mix(b.to_up, follow(12.0, dt)).norm(); b.face = b.face.mix(b.to_face, follow(12.0, dt)).norm()
+    b.gait += dt * b.go * fmax(1.0, b.size) / b.size * 9.5
+    if b.boss > 0 && b.go > 0.5 && (b.size > 3.0 || b.size <= 1.0) { b.make += dt * b.go * fmax(1.0, b.size); if b.make > 7.0 { b.make = 0.0; let p = b.p; g.noise("thud", p, 0.6); g.cam.shake = fmax(g.cam.shake, 0.16 * sat(1.0 - p.dist(g.me.p) / 40.0)) } }
+    b.trace()
+    b.seen > 2.5
+}
+pub fn Game.tick_copies(mut g: Game, dt: f32) {
+    let i: u64 = 0
+    while i < g.bugs.len() {
+        // A visitor never runs anything wild. What it lets go of, or loses the trust of, becomes the host's.
+        if g.net.me > 0 && g.bugs[i].whose == g.net.me && !g.bugs[i].tame && g.bugs[i].state != DYING {
+            let b = std.mem.replace(mut g.bugs[i], Bug {})
+            b.whose = 0; b.seen = 0.0; b.to = b.p; b.to_up = b.up; b.to_face = b.face
+            g.send(0, "wild|${b.id}|${g.book.species[b.kind.to_u64()].id}|${spot(b.p)}|${fixed(b.hp)}|${fixed(b.full)}|${fixed(b.size)}")
+            g.bugs[i] = move b
+        }
+        if g.bugs[i].whose == g.net.me { i += 1; continue }
+        let b = std.mem.replace(mut g.bugs[i], Bug {})
+        let lost = g.follow_copy(mut b, dt)
+        g.bugs[i] = move b
+        if lost { let l = g.bugs.len() - 1; g.bugs.swap(i, l); g.bugs.truncate(l) } else { i += 1 }
+    }
+    let k: u64 = 0
+    while k < g.net.graves.len() { g.net.graves[k].t -= dt; if g.net.graves[k].t <= 0.0 { let l = g.net.graves.len() - 1; g.net.graves[k] = g.net.graves[l]; g.net.graves.truncate(l) } else { k += 1 } }
+    g.net.names -= dt
+    if g.net.names <= 0.0 { g.net.names = 4.0; for j in 0..g.bugs.len() { if g.bugs[j].tame && g.ours(j) { let id = g.bugs[j].id; let n = g.bugs[j].name.clone(); g.send(ALL, "name|$id|$n") } } }
+}
+
+// Snapshots -------------------------------------------------------------------------------------------------------
+
+/// Whole numbers that fit in sixteen bits.
+fn pin(x: f32, k: f32) -> f32 { clampf(std.f32.floor(x * k + 0.5), -32000.0, 32000.0) }
+fn put(mut o: [f32], at: u64, p: V3, k: f32) { o[at] = pin(p.x, k); o[at + 1] = pin(p.y, k); o[at + 2] = pin(p.z, k) }
+fn take(d: [f32], at: u64, k: f32) -> V3 { v(d[at] / k, d[at + 1] / k, d[at + 2] / k) }
+fn bit(on: bool, k: u32) -> u32 { if on { k } else { 0 } }
+
+/// Writes what this engine runs, for one player to see. Returns how many numbers that took.
+pub fn Game.snapshot(mut g: Game, to: u32, mut o: [f32]) -> u64 {
+    let eye = V3 {}; let known = false
+    for q in g.guests { if q.id == to + 1 { eye = q.p; known = true } }
+    if !g.net.on || !known || o.len() < HEAD { return 0 }
+    g.net.seq = (g.net.seq + 1) % 30000
+    let n: u64 = 0
+    for b in g.bugs {
+        let at = HEAD + n * EACH
+        if at + EACH > o.len() { break }
+        if b.id == 0 || b.whose != g.net.me { continue }
+        let far = b.p.dist(eye)
+        if far > NEAR && g.net.me == 0 { continue }
+        // The far ones take turns.
+        if far > 60.0 && b.boss == 0 && (b.id + g.net.seq) % 3 != 0 { continue }
+        o[at] = (b.id % 32768).to_f32(); o[at + 1] = (b.id / 32768).to_f32(); o[at + 2] = b.kind.to_f32()
+        o[at + 3] = (b.state + b.act % 8 * 16 + b.phase % 16 * 128).to_f32()
+        put(mut o, at + 4, b.p, 28.0); put(mut o, at + 7, b.up, 1000.0); put(mut o, at + 10, b.face, 1000.0); put(mut o, at + 13, b.vel, 100.0)
+        o[at + 16] = pin(b.hp / fmax(1.0, b.full), 10000.0); o[at + 17] = pin(b.full, 4.0); o[at + 18] = pin(b.size, 500.0); o[at + 19] = pin(b.go, 50.0)
+        o[at + 20] = (bit(b.tame, 1) + bit(b.aloft, 2) + bit(b.hurt > 0.7, 4) + bit(b.stun > 0.0, 8) + bit(b.foe == 0, 16) + bit(b.name == "Elder", 32) + bit(b.fall > 0.12, 64) + bit(b.extra[1] > 0.0, 128)).to_f32()
+        o[at + 21] = pin(b.bond, 1000.0); o[at + 22] = b.load.item.to_f32(); o[at + 23] = pin(b.clock, 200.0)
+        n += 1
+    }
+    let m = g.show.mower; let w = g.show.vac
+    o[0] = g.net.me.to_f32(); o[1] = g.net.seq.to_f32(); o[2] = n.to_f32(); o[3] = (bit(m.on, 1) + bit(w.on, 2)).to_f32()
+    put(mut o, 4, m.p, 28.0); o[7] = pin(turn_to(0.0, m.yaw, 1.0), 5000.0); put(mut o, 8, w.p, 28.0); o[11] = pin(turn_to(0.0, w.yaw, 1.0), 5000.0); o[12] = pin(m.turn, 1000.0); o[13] = pin(w.turn, 1000.0)
+    HEAD + n * EACH
+}
+/// Reads somebody else's snapshot.
+pub fn Game.heed(mut g: Game, from: u32, d: [f32]) {
+    if !g.net.on || from > 8 || from == g.net.me || d.len() < HEAD { return }
+    // Late ones are worse than none.
+    let seq = d[1].to_i32(); let last = g.net.heard[from.to_u64()]
+    if last >= 0 && seq <= last && last - seq < 15000 { return }
+    g.net.heard[from.to_u64()] = seq
+    if from == 0 {
+        let on = clampf(d[3], 0.0, 3.0).to_u32()
+        g.show.mower = heel(g.show.mower, on % 2 == 1, take(d, 4, 28.0), d[7] / 5000.0, d[12] / 1000.0)
+        g.show.vac = heel(g.show.vac, on >= 2, take(d, 8, 28.0), d[11] / 5000.0, d[13] / 1000.0)
+    }
+    let n = std.num.min(clampf(d[2], 0.0, 400.0).to_u64(), (d.len() - HEAD) / EACH)
+    for k in 0..n {
+        let at = HEAD + k * EACH
+        let id = clampf(d[at], 0.0, 32767.0).to_u32() + clampf(d[at + 1], 0.0, 600.0).to_u32() * 32768; let kind = clampf(d[at + 2], 0.0, 9999.0).to_u64()
+        let bits = clampf(d[at + 20], 0.0, 255.0).to_u32(); let tame = bits % 2 == 1
+        // Only the host may speak for anything wild.
+        if id == 0 || kind >= g.book.species.len() || (from > 0 && !tame) || g.buried(id) { continue }
+        let i = g.bug_by(id.to_i32())
+        if i >= 0 && (g.ours(i.to_u64()) || (from > 0 && g.bugs[i.to_u64()].whose == 0 && !g.bugs[i.to_u64()].tame)) { continue }
+        let p = take(d, at + 4, 28.0)
+        let b = if i >= 0 { std.mem.replace(mut g.bugs[i.to_u64()], Bug {}) } else { g.blank(id, kind, p) }
+        b.whose = from; b.seen = 0.0; b.to = p; b.to_up = take(d, at + 7, 1000.0); b.to_face = take(d, at + 10, 1000.0); b.vel = take(d, at + 13, 100.0)
+        let fresh = i < 0
+        if fresh { b.up = b.to_up; b.face = b.to_face; b.size = clampf(d[at + 18] / 500.0, 0.05, 60.0); if b.chain { b.lay_trail() } }
+        b.size = clampf(d[at + 18] / 500.0, 0.05, 60.0); b.full = fmax(1.0, d[at + 17] / 4.0); b.hp = b.full * clampf(d[at + 16] / 10000.0, 0.0, 1.0); b.go = fmax(0.0, d[at + 19] / 50.0)
+        let pack = clampf(d[at + 3], 0.0, 4095.0).to_u32(); let state = pack % 16; b.act = pack / 16 % 8; b.phase = pack / 128 % 16
+        let aloft = (bits / 2) % 2 == 1; if aloft && !b.aloft && !fresh { g.noise("flap", p, 0.4) }
+        b.tame = tame; b.aloft = aloft; if (bits / 4) % 2 == 1 { b.hurt = fmax(b.hurt, 0.7) }; if (bits / 8) % 2 == 1 { b.stun = fmax(b.stun, 0.15) }
+        b.foe = if (bits / 16) % 2 == 1 { 0 } else { -1 }; if (bits / 32) % 2 == 1 { b.name = "Elder" }; b.fall = if (bits / 64) % 2 == 1 { 0.2 } else { 0.0 }; if (bits / 128) % 2 == 1 { b.extra[1] = 0.5 }
+        b.bond = clampf(d[at + 21] / 1000.0, 0.0, 1.0); b.load.item = if d[at + 22] > 0.0 && d[at + 22] < g.book.things.len().to_f32() { d[at + 22].to_u32() } else { 0 }
+        if state != b.state { b.state = state; b.clock = d[at + 23] / 200.0; if !fresh { g.sound_of(mut b, state) } }
+        if b.boss > 0 && b.boss != 16 && p.dist(g.me.p) < 100.0 && !g.net.met.contains(id) { g.net.met.push(id); let sort = g.book.species[kind].id.clone(); let name = g.book.species[kind].name.clone(); g.tell("boss|$sort|$name"); g.noise("roar", p, 1.0); g.cam.shake = 0.6 }
+        if i >= 0 { g.bugs[i.to_u64()] = move b } else { g.bugs.push(move b) }
+    }
+}
+fn heel(t: Trundler, on: bool, p: V3, yaw: f32, turn: f32) -> Trundler { let m = t; m.p = if !m.on || m.p.dist(p) > 12.0 { p } else { m.p.mix(p, 0.25) }; m.yaw = turn_to(m.yaw, yaw, if m.on { 0.3 } else { 1.0 }); m.turn = turn; m.on = on; m }
+fn Game.buried(g: Game, id: u32) -> bool { for q in g.net.graves { if q.id == id { return true } }; false }
+/// A creature with somebody else's number on it.
+fn Game.blank(mut g: Game, id: u32, kind: u64, p: V3) -> Bug { let next = g.show.next_id; let b = g.new_bug(kind, p); g.show.next_id = next; b.id = id; b.clock = 0.0; b }
+/// What a creature is heard doing when it changes its mind.
+fn Game.sound_of(mut g: Game, mut b: Bug, state: u32) {
+    let p = b.p
+    match state {
+        HUNT => if b.foe == 0 { b.rear = 1.0; g.noise(if b.size > 2.2 { "growl" } else { "chitter" }, p, 0.9) }
+        WINDUP => if b.foe == 0 || b.boss > 0 { g.noise(if b.boss > 0 && b.act == 3 { "revv" } else { "hiss" }, p, 0.8) }
+        STRIKE => { b.bite = 1.0; g.noise(if b.boss > 0 { "swing" } else { "bite" }, p, 0.8) }
+        DYING => g.noise(if b.boss > 0 { "roar" } else { "squish" }, p, 0.8)
+        _ => ()
+    }
+}
+
+// Lines -----------------------------------------------------------------------------------------------------------
+
+/// What another player's engine has to say to this one.
+pub fn Game.hear_line(mut g: Game, from: u32, text: [u8]) {
+    let f = cut_up(text, 124)
+    if !g.net.on || f.len() < 3 || from > 8 { return }
+    let to = nth(f, 0).to_u32()
+    if to != ALL && to != g.net.me { return }
+    let host = g.net.me == 0
+    match f[1] {
+        // Somebody hit something that is run from here.
+        "hit" => {
+            let i = g.bug_by(whole_of(f[2])); if i < 0 || !g.ours(i.to_u64()) { return }
+            let k = i.to_u64(); let mine = nth(f, 8) > 0.0
+            if g.bugs[k].tame && mine { return }
+            g.bugs[k].venom = fmax(g.bugs[k].venom, clampf(nth(f, 9), 0.0, 10.0)); g.bugs[k].stun = fmax(g.bugs[k].stun, clampf(nth(f, 10), 0.0, 3.0)); g.bugs[k].slow = fmax(g.bugs[k].slow, clampf(nth(f, 11), 0.0, 10.0))
+            g.net.by = from
+            let _ = g.harm(k, clampf(nth(f, 3), 0.0, 9999.0), vec_at(f, 4), clampf(nth(f, 7), 0.0, 30.0), mine)
+            g.net.by = g.net.me
+        }
+        // The host's creatures got this player.
+        "hurt" => if from == 0 { let kind = f[f.len() - 1].clone(); let _ = g.hurt_me(clampf(nth(f, 2), 0.0, 500.0), vec_at(f, 3), kind) }
+        "push" => if from == 0 && g.me.state != DEAD { let q = vec_at(f, 2); if q.len() < 80.0 { g.me.vel = q } }
+        // Something finished dying. Everybody who hit it is paid, and a boss pays everybody who was there.
+        "fell" => {
+            let id = whole_of(f[2]); let i = g.bug_by(id); if i < 0 || g.ours(i.to_u64()) || g.bugs[i.to_u64()].whose != from { return }
+            g.net.graves.push(Grave { id: id.to_u32(), t: 5.0 })
+            let b = std.mem.replace(mut g.bugs[i.to_u64()], Bug {})
+            let l = g.bugs.len() - 1; g.bugs.swap(i.to_u64(), l); g.bugs.truncate(l)
+            b.by = clampf(nth(f, 3), 0.0, 511.0).to_u32()
+            if g.owed(b) { g.slain(b); g.pay_out(b) }
+        }
+        "fed" => if host {
+            let i = g.bug_by(whole_of(f[2])); if i < 0 { return }
+            let k = i.to_u64(); if !g.ours(k) || g.bugs[k].tame || g.bugs[k].boss > 0 { return }
+            g.bugs[k].bond += clampf(nth(f, 3), 0.0, 1.0); g.bugs[k].foe = -1; g.bugs[k].grudge = 0.0; g.bugs[k].angry = 0.0; g.bugs[k].state = IDLE; g.bugs[k].clock = -3.0
+            if g.bugs[k].bond < 1.0 { return }
+            g.befriend(k); g.bugs[k].whose = from; g.bugs[k].prey = from; g.bugs[k].seen = 0.0; let p = g.bugs[k].p; g.bugs[k].to = p; g.bugs[k].to_up = g.bugs[k].up; g.bugs[k].to_face = g.bugs[k].face
+            let sort = g.book.species[g.bugs[k].kind.to_u64()].id.clone(); let n = g.bugs[k].name.clone()
+            g.send(from, "yours|${f[2]}|$sort|${spot(p)}|${fixed(g.bugs[k].size)}|$n")
+        }
+        "yours" => if from == 0 {
+            let kind = g.book.beast(f[3]); if kind < 0 { return }
+            let i = g.bug_by(whole_of(f[2]))
+            if i < 0 { let b = g.blank(whole_of(f[2]).to_u32(), kind.to_u64(), vec_at(f, 4)); b.size = clampf(nth(f, 7), 0.05, 20.0); if b.chain { b.lay_trail() }; g.bugs.push(move b); i = g.bugs.len().to_i32() - 1 }
+            let k = i.to_u64(); g.bugs[k].whose = g.net.me; g.bugs[k].prey = g.net.me; g.befriend(k); if f.len() > 8 { g.bugs[k].name = f[8].clone() }
+            g.new_friend(k)
+        }
+        // Let go by a visitor, or set loose by one.
+        "wild" => if host {
+            let kind = g.book.beast(f[3]); let id = whole_of(f[2]); if kind < 0 || id <= 0 { return }
+            let i = g.bug_by(id); if i >= 0 && g.ours(i.to_u64()) { return }
+            if i < 0 { if g.bugs.len() > 300 { return }; let b = g.blank(id.to_u32(), kind.to_u64(), vec_at(f, 4)); g.bugs.push(move b); i = g.bugs.len().to_i32() - 1 }
+            let k = i.to_u64(); g.bugs[k].whose = 0; g.bugs[k].tame = false; g.bugs[k].bond = 0.0; g.bugs[k].state = IDLE; g.bugs[k].clock = 0.0; g.bugs[k].home = g.bugs[k].p; g.bugs[k].foe = -1
+            g.bugs[k].full = clampf(nth(f, 8), 1.0, 9000.0); g.bugs[k].hp = clampf(nth(f, 7), 1.0, g.bugs[k].full); g.bugs[k].size = clampf(nth(f, 9), 0.05, 20.0); if g.bugs[k].chain { g.bugs[k].lay_trail() }
+        }
+        "wake" => if host { let k = g.book.beast(f[2]); if k >= 0 && g.book.species[k.to_u64()].get("boss") > 0.0 { let id = f[2].clone(); g.rouse(id, vec_at(f, 3)) } }
+        "stagger" => if host { g.stagger(vec_at(f, 2)) }
+        "lure" => if host { g.lure(vec_at(f, 2)) }
+        "name" => { let i = g.bug_by(whole_of(f[2])); if i >= 0 && f.len() > 3 && g.bugs[i.to_u64()].whose == from { g.bugs[i.to_u64()].name = f[3].clone() } }
+        "hint" => if from == 0 && f.len() > 5 && vec_at(f, 2).dist(g.me.p) < 100.0 { let line = f[5].clone(); g.tell("hint|$line") }
+        "wave" => if from == 0 { let p = vec_at(f, 2); if p.dist(g.me.p) < 90.0 { g.ripple(p, clampf(nth(f, 5), 1.0, 60.0)) } }
+        "shot" => {
+            let p = vec_at(f, 2); let bits = clampf(nth(f, 12), 0.0, 63.0).to_u32(); let foe = bits % 2 == 1; let item = clampf(nth(f, 11), 0.0, 9999.0).to_u32()
+            if p.dist(g.me.p) > 130.0 || g.shots.len() > 200 || item.to_u64() >= g.book.things.len() || (foe && from > 0) { return }
+            g.shots.push(Shot { p, vel: vec_at(f, 5), dmg: clampf(nth(f, 8), 0.0, 300.0), look: clampf(nth(f, 9), 0.0, 4.0).to_u32(), fall: clampf(nth(f, 10), 0.0, 40.0), item, foe, acid: bits / 2 % 2 == 1, shock: bits / 4 % 2 == 1, fire: bits / 8 % 2 == 1, slow: bits / 16 % 2 == 1, bait: bits / 32 % 2 == 1, bomb: clampf(nth(f, 13), 0.0, 9.0), far: true })
+        }
+        _ => ()
+    }
+}
+/// Ids are too long for a float to be trusted with.
+fn whole_of(s: str) -> i32 { let x: i32 = 0; for i in 0..std.num.min(s.len(), 9u64) { let c = s.byte(i); if c < 48 || c > 57 { return -1 }; x = x * 10 + (c - 48).to_i32() }; x }
+pub fn Game.share_shot(mut g: Game, s: Shot) {
+    let bits = bit(s.foe, 1) + bit(s.acid, 2) + bit(s.shock, 4) + bit(s.fire, 8) + bit(s.slow, 16) + bit(s.bait, 32)
+    g.send(ALL, "shot|${spot(s.p)}|${spot(s.vel)}|${fixed(s.dmg)}|${s.look}|${fixed(s.fall)}|${s.item}|$bits|${fixed(s.bomb)}")
+}
+/// Does this player have a share in what just died?
+pub fn Game.owed(g: Game, b: Bug) -> bool {
+    if !g.net.on || ((b.by >> g.net.me) & 1) == 1 { return true }
+    let far = g.me.p.dist(b.p); if b.boss > 0 { far < 90.0 } else { b.by == 0 && far < 40.0 }
+}

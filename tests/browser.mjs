@@ -29,7 +29,12 @@ const TESTS = {
     const [A, B] = await Promise.all([start(2), start(1)]); await cmd(A, 26, 60, 4, -690); await cmd(B, 26, 64, 4, -684); await frames(A, 40);
     const code = await A.evaluate(async () => { huge.net.host(); return huge.net.invite(); }), back = await B.evaluate((c) => huge.net.join(c), code); await A.evaluate((c) => huge.net.accept(c), back); await A.waitForFunction('huge.net.count() === 1', null, { timeout: long }); await B.waitForFunction('huge.mates().length === 1', null, { timeout: long }); await A.waitForFunction('huge.mates().length === 1', null, { timeout: long }); assert.equal(await A.evaluate(() => huge.E.cmd(36)), 1);
     const n = () => B.evaluate(() => huge.E.text(9).split('\n').filter((l) => l[0] === 'b').length); assert.equal(await n(), 0);
-    assert.equal(await A.evaluate(() => huge.E.load('b|chest|0|0|0|0', 2)), 1); await B.waitForFunction("huge.E.text(9).includes('chest')", null, { timeout: long }); clean(A); clean(B);
+    assert.equal(await A.evaluate(() => huge.E.load('b|chest|0|0|0|0', 2)), 1); await B.waitForFunction("huge.E.text(9).includes('chest')", null, { timeout: long });
+    // The visitor's creatures are the host's, a friend stays with whoever made it, and a hidden host keeps the garden going.
+    await A.evaluate(() => huge.E.cmd(21, huge.D.species.by.lady_red.i, 0, 77)); const seen = "huge.E.text(10).split('\\n').some((l) => { const f = l.split('|'); return f[1] === 'lady_red' && f[8] === '0'; })"; await B.waitForFunction(seen, null, { timeout: long });
+    await B.evaluate(() => huge.E.cmd(21, huge.D.species.by.lady_red.i, 1, 77)); await A.waitForFunction("huge.E.text(10).split('\\n').some((l) => { const f = l.split('|'); return f[1] === 'lady_red' && f[6] === '1' && f[8] === '1'; })", null, { timeout: long }); await drawn(B);
+    await A.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); globalThis.requestAnimationFrame = () => 0; document.dispatchEvent(new Event('visibilitychange')); }); const clock = () => A.evaluate(() => huge.E.hud()[35]), was = await clock(); await A.waitForFunction((was) => huge.E.hud()[35] > was, was, { timeout: long, polling: 200 });
+    await B.evaluate(() => huge.net.leave()); await A.waitForFunction("huge.net.count() === 0 && !huge.E.text(10).split('\\n').some((l) => l.split('|')[8] === '1')", null, { timeout: long, polling: 200 }); clean(A); clean(B);
   },
 };
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(TESTS); let bad = 0; const queue = [...names];

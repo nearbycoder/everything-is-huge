@@ -12,7 +12,7 @@ pub struct Trundler { on: bool = false, p: V3 = V3 {}, yaw: f32 = 0.0, vel: V3 =
 pub struct Show {
     frame: u32 = 0
     next_id: u32 = 0
-    spawn: f32 = 0.0
+    spawn: [f32; 10] = [0.0; 10]
     power: f32 = 0.0
     stop: f32 = 0.0
     fly: bool = false
@@ -150,7 +150,7 @@ fn Game.trundle_mower(mut g: Game, dt: f32) {
     let l = Quat.yaw(-m.yaw).rot(g.me.p.sub(m.p))
     if absf(l.x) < 8.4 && absf(l.z) < 9.6 && l.y < 3.2 && l.y > -2.0 { let from = m.p; if g.hurt_me(64.0, from, "mower") { g.me.vel = g.me.p.sub(from).level().norm().mul(26.0).mad(UP, 12.0) } }
     if g.me.ground && g.me.floor_of == -7 { g.me.p = g.me.p.add(m.vel.mul(dt)); if g.show.said != 7 { g.show.said = 7; g.goal("use", "mower", 1) } }
-    for i in 0..g.bugs.len() { if g.bugs[i].id != 0 && !g.bugs[i].aloft && g.bugs[i].state != DYING && g.bugs[i].p.away(m.p) < 11.0 && g.bugs[i].p.y < m.p.y + 3.0 && g.bugs[i].boss == 0 { if g.bugs[i].wings { g.bugs[i].aloft = true; g.bugs[i].vel = UP.mul(12.0) } else if g.bugs[i].p.away(m.p) < 7.0 && !g.bugs[i].tame { let from = m.p; g.harm_other(i, 60.0, from) } else { g.bugs[i].state = FLEE; g.bugs[i].clock = 0.0 } } }
+    for i in 0..g.bugs.len() { if g.bugs[i].id != 0 && g.ours(i) && !g.bugs[i].aloft && g.bugs[i].state != DYING && g.bugs[i].p.away(m.p) < 11.0 && g.bugs[i].p.y < m.p.y + 3.0 && g.bugs[i].boss == 0 { if g.bugs[i].wings { g.bugs[i].aloft = true; g.bugs[i].vel = UP.mul(12.0) } else if g.bugs[i].p.away(m.p) < 7.0 && !g.bugs[i].tame { let from = m.p; g.harm_other(i, 60.0, from) } else { g.bugs[i].state = FLEE; g.bugs[i].clock = 0.0 } } }
     for i in 0..g.drops.len() { if g.drops[i].p.away(m.p) < 7.0 { g.drops[i].vel = v(g.r.range(-14.0, 14.0), 12.0, g.r.range(-14.0, 14.0)); g.drops[i].still = false } }
     g.show.mower = m
 }

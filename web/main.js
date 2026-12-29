@@ -8,6 +8,7 @@ import { ZONES, ZONE_IDS, createIcons, readTables } from './data.js';
 import { Saves } from './saves.js';
 import { MODES, createUI, h } from './ui.js';
 import { createNet } from './net.js';
+import { createShare } from './share.js';
 
 const VERSION = '0.2.0', $ = (id) => document.getElementById(id), canvas = $('view'), query = new URLSearchParams(location.search);
 const PRESETS = { Gentle: { hunger: 0.4, thirst: 0.4, cold: 0.3, hurt: 0.5, foe: 0.8, wear: 0.5, events: 0.7, peace: false, keep: true }, Standard: { hunger: 1, thirst: 1, cold: 1, hurt: 1, foe: 1, wear: 1, events: 1, peace: false, keep: true }, Harsh: { hunger: 1.5, thirst: 1.5, cold: 1.5, hurt: 1.5, foe: 1.3, wear: 1.3, events: 1.4, peace: false, keep: false }, 'Just looking': { hunger: 0, thirst: 0, cold: 0, hurt: 0, foe: 1, wear: 0, events: 0.6, peace: true, keep: true } };
@@ -43,7 +44,7 @@ async function boot() {
   input = G.input = createInput(canvas, settings, action); input.playing = () => G.running && !U.open; net = G.net = createNet(NET); U = G.ui = createUI(G);
   if ('ontouchstart' in globalThis) input.touchUI($('touch'));
   for (const k of ['pointerdown', 'keydown', 'touchend']) addEventListener(k, () => audio.start(), { passive: true });
-  addEventListener('resize', fitCanvas); addEventListener('visibilitychange', () => { if (document.hidden && G.running) { G.save(); if (!U.open && !net.role) U.show('pause'); } }); addEventListener('pagehide', () => G.running && G.save());
+  addEventListener('resize', fitCanvas); addEventListener('visibilitychange', () => { if (document.hidden && G.running) { G.save(); if (!U.open && !net.role) U.show('pause'); } backstage(); }); addEventListener('pagehide', () => G.running && G.save());
   const bad = E.text(8); if (bad) console.warn(`Problems in the tables:\n${bad}`);
   applySettings(); say('Mind the step', 1); requestAnimationFrame(frame);
   await U.title(); if (query.has('mode')) G.newGame({ mode: +query.get('mode'), hero: +(query.get('hero') ?? 0), preset: 'Standard', name: 'Quick start' }); setTimeout(() => $('load').classList.add('gone'), 250); await later; document.documentElement.dataset.ready = 'all';
@@ -137,11 +138,21 @@ const mates = new Map(); G.mates = () => [...mates.values()];
 const NET = {
   guest(id, d, n) { if (!mates.has(id)) U.toast(`${n || 'A friend'} is here`); mates.set(id, { x: d[0], y: d[1], z: d[2], n: n || 'Friend', t: performance.now() }); E.guest(id + 1, d); },
   line: (t) => E.load(t, 3), say: (t) => { U.chat(t); audio.play('ui'); }, gift(i, c, n) { if (!G.D.items[i]) return; E.cmd(22, i, c, 77); U.toast(`${n} gave you ${c} ${G.D.items[i].name}`); },
-  join(id) { U.toast('Connected'); audio.play('found'); if (net.role === 'host') net.to(id, { k: 'world', t: E.text(9), from: 0 }); if (U.open === 'together') U.close(); }, gone(id) { const m = mates.get(id); if (m) U.toast(`${m.n} left`); mates.delete(id); E.cmd(37, id + 1); }, clock(hr, rain) { if (Math.abs(((hr - G.H[8] + 36) % 24) - 12) > 0.15) E.cmd(23, 0, Math.round(hr * 100), 77); if (rain > 0.3 && G.H[26] < 0.1) E.cmd(29, 60, 0); },
+  join(id) { U.toast('Connected'); audio.play('found'); if (net.role === 'host') net.to(id, { k: 'world', t: E.text(9), from: 0 }); if (U.open === 'together') U.close(); }, gone(id) { const m = mates.get(id); if (m) U.toast(`${m.n} left`); mates.delete(id); E.cmd(37, id + 1); }, role(n) { E.cmd(38, n); setTimeout(backstage); share = n < 0 ? null : createShare(E, { lines: (t) => net.send({ k: 'do', t }), packet: net.packet, players: net.players }); }, lines: (id, t) => share?.lines(id, t), packet: (id, d) => share?.packet(id, d), clock(hr, rain) { if (Math.abs(((hr - G.H[8] + 36) % 24) - 12) > 0.15) E.cmd(23, 0, Math.round(hr * 100), 77); if (rain > 0.3 && G.H[26] < 0.1) E.cmd(29, 60, 0); },
 };
-let netT = 0, netSlow = 0;
-function network(dt) { if (!net.role || !G.running) return; const H = G.H; netT -= dt; netSlow -= dt; if (netT <= 0) { netT = 1 / 15; const b = G.bagHot; net.name = settings.name ?? 'Friend'; net.send({ k: 'at', d: [H[10], H[11], H[12], ...velocity, H[34], H[15], game.hero, b ?? 0, H[42] >= 0 ? 1 : 0].map((v) => Math.round(v * 100) / 100) }); } if (netSlow <= 0) { netSlow = 5; if (net.role === 'host') net.send({ k: 'clock', h: H[8], r: H[26] }); } }
+let netT = 0, netSlow = 0, share = null;
+function network(dt) { if (!net.role || !G.running) return; const H = G.H; netT -= dt; netSlow -= dt; if (netT <= 0) { netT = 1 / 15; const b = G.bagHot; net.name = settings.name ?? 'Friend'; net.send({ k: 'at', d: [H[10], H[11], H[12], ...velocity, H[34], H[15], game.hero, b ?? 0, H[42] >= 0 ? 1 : 0, (H[40] ? 1 : 0) + (E.input[7] & BTN.crouch ? 2 : 0) + (H[48] ? 4 : 0)].map((v) => Math.round(v * 100) / 100) }); } if (netSlow <= 0) { netSlow = 5; if (net.role === 'host') net.send({ k: 'clock', h: H[8], r: H[26] }); } share?.tick(dt); }
 const velocity = [0, 0, 0]; let wasAt = null;
+
+// ------------------------------------------------------------------ carrying on behind another tab
+// A hidden page is given no frames. Alone, that is a pause. With company it would freeze the wildlife for everybody, and
+// swapping codes means looking at another tab, so a worker keeps time instead and nothing is drawn.
+let ticker = null, unseen = 0;
+function backstage() {
+  const on = document.hidden && G.running && !!net?.role; if (!on) { ticker?.terminate(); ticker = null; return; } if (ticker) return;
+  const u = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 33)'], { type: 'text/javascript' })); ticker = new Worker(u); URL.revokeObjectURL(u); unseen = performance.now();
+  ticker.onmessage = () => { if (!document.hidden || !G.running || !net.role) { backstage(); return; } const now = performance.now(), dt = Math.min(0.1, (now - unseen) / 1000); unseen = now; const i = E.input; i.fill(0); i[0] = dt; i[1] = canvas.width / canvas.height; i[2] = 1; i[17] = -1; E.frame(); G.H = E.hud(); velocity.fill(0); wasAt = null; news(E.text(0)); network(dt); };
+}
 
 // ------------------------------------------------------------------ the clock
 let last = 0, times = [], cpu = 0, saveT = 60, orbit = 0, dyn = 1, dynT = 0, dullT = 0;

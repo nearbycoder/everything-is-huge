@@ -447,7 +447,8 @@ pub fn Game.tick_built(mut g: Game, dt: f32) {
                     if best >= 0 {
                         let q = g.bugs[best.to_u64()].p.mad(UP, 0.3); let to = q.sub(head)
                         g.built[i].aim = turn_to(g.built[i].aim, std.f32.atan2(-to.x, -to.z), follow(8.0, dt))
-                        if g.built[i].t > 1.1 && g.w.ray(head.mad(to.norm(), 1.2), to.norm(), fmax(0.1, far - 2.0), 0.05, 0).0 > far - 2.5 {
+                        // Everybody has a copy of the turret. The one beside the engine that runs the target does the shooting.
+                        if g.built[i].t > 1.1 && g.ours(best.to_u64()) && g.w.ray(head.mad(to.norm(), 1.2), to.norm(), fmax(0.1, far - 2.0), 0.05, 0).0 > far - 2.5 {
                             g.built[i].t = 0.0
                             let part = g.built[i].part.to_u64(); let dmg = g.book.parts[part].get("dmg"); let shock = g.book.parts[part].get("shock") > 0.0
                             g.shots.push(Shot { p: head.mad(to.norm(), 1.2), vel: lob(head, q, 38.0, 5.0), dmg, look: if shock { 2 } else { 3 }, item: g.book.find("shot"), fall: 5.0, shock }); g.noise(if shock { "zap" } else { "shoot" }, p, 0.7)
@@ -455,7 +456,7 @@ pub fn Game.tick_built(mut g: Game, dt: f32) {
                     } else { g.built[i].aim += dt * 0.5 }
                 }
             }
-            70 => { if g.built[i].t > 0.7 { for b in 0..g.bugs.len() { if g.bugs[b].id != 0 && !g.bugs[b].tame && g.bugs[b].p.dist(p.mad(UP, 0.5)) < 2.0 + g.bugs[b].size * 0.4 && g.bugs[b].state != DYING { g.built[i].t = 0.0; let _ = g.harm(b, 16.0, p, 5.0, false); g.built[i].hp -= 2.0 } }; if g.built[i].hp <= 0.0 { g.unbuild(i, 0.0) } } }
+            70 => { if g.built[i].t > 0.7 { for b in 0..g.bugs.len() { if g.bugs[b].id != 0 && g.ours(b) && !g.bugs[b].tame && g.bugs[b].p.dist(p.mad(UP, 0.5)) < 2.0 + g.bugs[b].size * 0.4 && g.bugs[b].state != DYING { g.built[i].t = 0.0; let _ = g.harm(b, 16.0, p, 5.0, false); g.built[i].hp -= 2.0 } }; if g.built[i].hp <= 0.0 { g.unbuild(i, 0.0) } } }
             71 => { if g.built[i].t > 6.0 { for b in 0..g.bugs.len() { if g.bugs[b].id != 0 && !g.bugs[b].tame && g.bugs[b].p.dist(p) < 30.0 && g.book.species[g.bugs[b].kind.to_u64()].temper == 3 { g.built[i].t = 0.0; g.noise("bell", p, 1.0); break } } } }
             73 => {
                 // The platform rises under whoever stands on it.
@@ -503,8 +504,8 @@ pub fn Game.use_built(mut g: Game, i: u64) {
         76 => g.tell("open|trade|0")
         77 => g.board(i)
         78 => g.tell("open|craft|research")
-        56 => { for b in 0..g.bugs.len() { if g.bugs[b].tame && g.bugs[b].p.dist(p) < 30.0 && g.bugs[b].order == 0 { g.bugs[b].order = 2; g.bugs[b].home = p; let n = g.bugs[b].name.clone(); g.toast("$n will work from here"); return } }; g.toast("Bring a friend here to give it a home") }
-        71 => { g.noise("bell", mid, 1.0); for b in 0..g.bugs.len() { if g.bugs[b].tame { g.bugs[b].order = 0 } } }
+        56 => { for b in 0..g.bugs.len() { if g.bugs[b].tame && g.ours(b) && g.bugs[b].p.dist(p) < 30.0 && g.bugs[b].order == 0 { g.bugs[b].order = 2; g.bugs[b].home = p; let n = g.bugs[b].name.clone(); g.toast("$n will work from here"); return } }; g.toast("Bring a friend here to give it a home") }
+        71 => { g.noise("bell", mid, 1.0); for b in 0..g.bugs.len() { if g.bugs[b].tame && g.ours(b) { g.bugs[b].order = 0 } } }
         _ => ()
     }
 }

@@ -35,4 +35,5 @@ Every key can be changed in Settings.
 - **Creatures have favourite foods.** Hold the right one, crouch and wait. The field guide says which.
 - **Buildings need support.** A piece with nothing under it falls down.
 - **It can be gentler.** Hunger, thirst, cold, damage, enemies, household events and wear each have their own slider, all the way to off.
+- **Friends can visit.** Pause, then Play together. The host's garden is the one you share: its creatures, bosses, weather and time. Everyone who helps with a fight gets their own loot. Whatever you tame is yours, and goes home with you.
 - **Your save lives in this browser.** Export a copy from the pause menu now and then, or link a file in a synced folder.

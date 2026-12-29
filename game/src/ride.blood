@@ -10,6 +10,8 @@ pub fn Game.mount(mut g: Game, i: u64) -> bool {
     true
 }
 fn Game.board(mut g: Game, i: u64) { g.me.ride_car = i.to_i32(); g.me.state = RIDE; g.me.clock = 0.0; g.built[i].on = true; let p = g.me.p; g.noise("mount", p, 0.8); g.goal("use", "drive", 1) }
+/// How far up a creature its rider sits.
+pub fn Bug.seat(b: Bug) -> f32 { if b.chain { 0.16 } else if b.beast { 0.30 } else { 0.36 } }
 pub fn Game.dismount(mut g: Game) {
     let p = g.me.p
     if g.me.ride_bug >= 0 { let j = g.bug_by(g.me.ride_bug); if j >= 0 { g.bugs[j.to_u64()].state = FOLLOW; g.bugs[j.to_u64()].order = 0; g.me.vel = g.bugs[j.to_u64()].vel.mul(0.6).mad(UP, 7.0) } }
@@ -53,8 +55,7 @@ pub fn Game.riding(mut g: Game, dt: f32) {
             b.cool = 0.7; b.bite = 1.0; b.rear = 0.6; let at = b.p.mad(b.face, b.size * 0.8); let dmg = fmax(10.0, g.book.species[k].dmg * 1.6); let size = b.size; let p = b.p; g.noise("bite", p, 0.9)
             for o in 0..g.bugs.len() { if g.bugs[o].id != 0 && !g.bugs[o].tame && g.bugs[o].state != DYING && g.bugs[o].p.dist(at) < size * 0.8 + 1.2 + g.body_r(o) { let _ = g.harm(o, dmg, p, 8.0, true) } }
         }
-        let seat = if b.chain { 0.16 } else if b.beast { 0.30 } else { 0.36 }
-        g.me.p = b.p.mad(b.up, b.size * seat - 0.35); g.me.vel = b.vel; g.me.yaw = heading(b.face); g.me.ground = !b.aloft && b.fall <= 0.0; g.me.top = g.me.p.y
+        g.me.p = b.p.mad(b.up, b.size * b.seat() - 0.35); g.me.vel = b.vel; g.me.yaw = heading(b.face); g.me.ground = !b.aloft && b.fall <= 0.0; g.me.top = g.me.p.y
         g.bugs[i] = move b
         return
     }

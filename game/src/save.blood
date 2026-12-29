@@ -32,7 +32,7 @@ pub fn Game.save(g: Game) -> str {
         for c in 0..3u64 { p.s(g.book.things[b.crop[c].to_u64()].id); p.f(b.grow[c]) }
         let s = ""; for i in 0..b.store.len() { if b.store[i].item > 0 { let k = g.pack_slot(b.store[i]); s.push("$i:$k,") } }; p.s(s)
     } }
-    for b in g.bugs { if b.tame { p.start("pet"); p.s(g.book.species[b.kind.to_u64()].id); p.v(b.p); p.f(b.hp); p.s(b.name); p.n(b.order.to_i64()); p.v(b.home); p.f(b.size) } }
+    for b in g.bugs { if b.tame && b.whose == g.net.me { p.start("pet"); p.s(g.book.species[b.kind.to_u64()].id); p.v(b.p); p.f(b.hp); p.s(b.name); p.n(b.order.to_i64()); p.v(b.home); p.f(b.size) } }
     for f in g.folk { if f.met == 1 || f.met == 2 { p.start("folk"); p.n(f.who.to_i64()); p.n(f.met.to_i64()); p.n(f.job.to_i64()); p.f(f.mood); p.f(f.fed) } }
     p.out
 }

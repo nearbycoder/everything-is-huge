@@ -13,7 +13,7 @@ What is true today, and what comes next. Nothing here has a date.
 | 20 ways to travel | 11 vehicles, 29 creatures you can ride, gliders, grapples, zip lines, lifts and springs |
 | 15 bosses | 15, and the cat |
 | 100 hidden places | 173 named places, 71 of them hidden caches |
-| Co-op for 2 to 4 | Works by swapping codes. The host runs the world. |
+| Co-op for 2 to 4 | Works by swapping codes. The host runs the world, creatures included. |
 | 30 to 50 hours | Not measured. The story is much shorter than that. |
 
 ## Next
@@ -21,7 +21,7 @@ What is true today, and what comes next. Nothing here has a date.
 - **Playtesting with people.** Balance so far comes from a robot and a handful of sessions.
 - **More of the story on the ground.** Late chapters lean on letters and conversations.
 - **More distinct creatures.** Some share a body plan and differ in size, colour and temper.
-- **Co-op that shares creatures.** Building, harvesting and players are shared. Each player still sees their own insects.
+- **Co-op between real homes.** It is tested on one computer and on a pretend network that is late and loses things. Quests are still each player's own.
 - **Older graphics cards.** Low settings work but have not been tried on much hardware.
 
 ## Later

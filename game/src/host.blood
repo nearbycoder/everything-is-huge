@@ -235,16 +235,16 @@ pub fn eih_hud(h: u64, mut o: [f32]) {
         g.me.p.x, g.me.p.y, g.me.p.z, g.cam.yaw, zone_of(g.me.p.mad(UP, 0.5)).to_f32(), g.me.state.to_f32(), g.hot.to_f32(), g.me.level.to_f32(), g.me.xp / need, g.look_at.kind.to_f32(),
         g.me.pull, b2f(g.plan.on), g.plan.why.to_f32(), g.plan.sup, if boss >= 0 { g.bugs[boss.to_u64()].hp / g.bugs[boss.to_u64()].full } else { -1.0 }, g.me.venom, g.sky.rain, g.me.hurt, g.s.cam.p.x, g.s.cam.p.y,
         g.s.cam.p.z, g.me.guard, b2f(g.me.haul.on), g.me.vel.len(), g.me.yaw, g.clock, cool, g.me.aim, g.bugs.len().to_f32(), b2f(g.plan.remove),
-        b2f(g.me.ground), g.cam.pitch, g.me.swing, g.cam.tan, b2f(g.rules.free), b2f(g.sky.night()), g.sky.wind, if boss >= 0 && g.bugs[boss.to_u64()].stun > 0.0 { 1.0 } else { 0.0 }]
+        b2f(g.me.ground), g.cam.pitch, g.me.swing, g.cam.tan, b2f(g.rules.free), b2f(g.sky.night()), g.sky.wind, if boss >= 0 && g.bugs[boss.to_u64()].stun > 0.0 { 1.0 } else { 0.0 }, b2f(g.at_peace())]
     for i in 0..std.num.min(all.len(), o.len()) { o[i] = all[i] }
     shut(move lease, move g)
 }
 fn slots_json(g: Game, mut s: str, list: [Slot]) { s.push("["); for i in 0..list.len() { if i > 0 { s.push(",") }; let k = list[i]; if k.item == 0 { s.push("0") } else { let full = g.book.things[k.item.to_u64()].get("dur"); let d = if full > 0.0 { whole(k.dur / full * 100.0) } else { -1 }; s.push("[${k.item},${k.n},$d]") } }; s.push("]") }
-/// Text for the page. `which`: 0 what happened, 1 bag and stores, 2 what E would do, 3 a save, 4 friends, 5 quests, 6 a blueprint, 7 map marks, 8 problems in the tables, 9 other things to share, 10 every creature about
+/// Text for the page. `which`: 0 what happened, 1 bag and stores, 2 what E would do, 3 a save, 4 friends, 5 quests, 6 a blueprint, 7 map marks, 8 problems in the tables, 9 other things to share, 10 every creature about, 11 lines for the other players
 @export("eih_text")
 pub fn eih_text(h: u64, which: u32, mut out: [u8]) -> u32 {
     let (lease, g) = open(h)
-    let s = match which { 0 => std.mem.replace(mut g.news, ""), 3 => g.save(), 6 => g.blueprint(), _ => g.page(which) }
+    let s = match which { 0 => std.mem.replace(mut g.news, ""), 11 => std.mem.replace(mut g.net.out, ""), 3 => g.save(), 6 => g.blueprint(), _ => g.page(which) }
     let n = std.num.min(s.len(), out.len())
     for i in 0..n { out[i] = s.byte(i) }
     shut(move lease, move g)
@@ -271,14 +271,14 @@ fn Game.page(g: Game, which: u32) -> str {
             let a = g.look_at; let i = a.id.to_u64()
             match a.kind {
                 1 => { let n = g.s.props[i].node.to_u64(); let need = g.book.sources[n].tier; let tool = WORDS[g.book.sources[n].tool.to_u64()].clone(); let verb = if g.book.sources[n].haul && g.book.sources[n].mesh != "marble" { "carry" } else if tool == "hand" { "take" } else { "$tool" }; s.push("$verb|${g.book.sources[n].name}|$need") }
-                2 => { let k = g.bugs[i].kind.to_u64(); let pc = whole(g.bugs[i].hp / g.bugs[i].full * 100.0); let verb = if g.bugs[i].tame { if g.bugs[i].size >= 1.5 && (g.book.species[k].role == "mount" || g.book.species[k].role == "fly") { "ride" } else { "order" } } else if g.held() > 0 && g.held() == g.book.species[k].food { "feed" } else { "look" }; let name = if g.bugs[i].name.len() > 0 { "${g.bugs[i].name} the ${g.book.species[k].name}" } else { g.book.species[k].name.clone() }; let mood = if g.bugs[i].tame { "friend" } else { TEMPERS[g.book.species[k].temper.to_u64()].clone() }; let bond = whole(g.bugs[i].bond * 100.0); s.push("$verb|$name|$pc|$mood|$bond|${g.book.species[k].food}") }
+                2 => { let k = g.bugs[i].kind.to_u64(); let pc = whole(g.bugs[i].hp / g.bugs[i].full * 100.0); let verb = if g.bugs[i].tame && !g.ours(i) { "look" } else if g.bugs[i].tame { if g.bugs[i].size >= 1.5 && (g.book.species[k].role == "mount" || g.book.species[k].role == "fly") { "ride" } else { "order" } } else if g.held() > 0 && g.held() == g.book.species[k].food { "feed" } else { "look" }; let name = if g.bugs[i].name.len() > 0 { "${g.bugs[i].name} the ${g.book.species[k].name}" } else { g.book.species[k].name.clone() }; let mood = if g.bugs[i].tame { "friend" } else { TEMPERS[g.book.species[k].temper.to_u64()].clone() }; let bond = whole(g.bugs[i].bond * 100.0); s.push("$verb|$name|$pc|$mood|$bond|${g.book.species[k].food}") }
                 3 => { let k = g.built[i].part.to_u64(); let pc = whole(g.built[i].hp / g.built[i].full * 100.0); let sup = whole(g.built[i].sup * 100.0); let verb = if g.built[i].role == RIDER { "ride" } else if g.built[i].role > 0 || g.built[i].shape == DOOR || g.book.parts[k].get("station") > 0.0 { "use" } else { "-" }; let on = if g.built[i].power < 0.0 && !g.built[i].on { "no power" } else { "" }; s.push("$verb|${g.book.parts[k].name}|$pc|$sup|$on") }
                 4 => s.push("talk|${g.folk[i].who}|${g.folk[i].met}")
                 5 => s.push("open|${g.book.places[i].name}")
                 _ => if g.grass_ahead() { s.push("pull|Grass|0") }
             }
         }
-        4 => { s.push("["); let first = true; for b in g.bugs { if b.tame { if !first { s.push(",") }; first = false; let pc = whole(b.hp / b.full * 100.0); s.push("[${b.id},\"${b.name}\",${b.kind},$pc,${b.order},${whole(b.p.dist(g.me.p))}]") } }; s.push("]") }
+        4 => { s.push("["); let first = true; for b in g.bugs { if b.tame && b.whose == g.net.me { if !first { s.push(",") }; first = false; let pc = whole(b.hp / b.full * 100.0); s.push("[${b.id},\"${b.name}\",${b.kind},$pc,${b.order},${whole(b.p.dist(g.me.p))}]") } }; s.push("]") }
         5 => {
             s.push("{\"open\":["); for i in 0..g.tale.open.len() { if i > 0 { s.push(",") }; s.push("[${g.tale.open[i].quest},${g.tale.open[i].n}]") }
             s.push("],\"done\":["); for i in 0..g.tale.done.len() { if i > 0 { s.push(",") }; s.push("\"${g.tale.done[i]}\"") }
@@ -296,7 +296,7 @@ fn Game.page(g: Game, which: u32) -> str {
             if g.show.mower.on { if !first { s.push(",") }; first = false; s.push("[\"mower\",${whole(g.show.mower.p.x)},${whole(g.show.mower.p.z)},0,0]") }
             s.push("]")
         }
-        10 => { for b in g.bugs { if b.id != 0 { s.push("${b.id}|${g.book.species[b.kind.to_u64()].id}|${fixed(b.p.x)}|${fixed(b.p.y)}|${fixed(b.p.z)}|${whole(b.hp)}|${b2f(b.tame).to_i32()}|${b.state}\n") } } }
+        10 => { for b in g.bugs { if b.id != 0 { s.push("${b.id}|${g.book.species[b.kind.to_u64()].id}|${fixed(b.p.x)}|${fixed(b.p.y)}|${fixed(b.p.z)}|${whole(b.hp)}|${b2f(b.tame).to_i32()}|${b.state}|${b.whose}|${b.name}\n") } } }
         9 => {
             for b in g.built { if b.live { s.push("b|${g.book.parts[b.part.to_u64()].id}|${fixed(b.p.x)}|${fixed(b.p.y)}|${fixed(b.p.z)}|${fixed(b.yaw)}\n") } }
             for k in g.gone { s.push("r|${k.prop}\n") }
@@ -306,6 +306,19 @@ fn Game.page(g: Game, which: u32) -> str {
     }
     s
 }
+/// What this engine runs, for player `to`. Returns how many numbers were written, all of them whole and small.
+@export("eih_share")
+pub fn eih_share(h: u64, to: u32, mut out: [f32]) -> u32 {
+    let (lease, g) = open(h)
+    let n = g.snapshot(to, mut out)
+    shut(move lease, move g)
+    n.to_u32()
+}
+@export("eih_heed")
+pub fn eih_heed(h: u64, from: u32, data: [f32]) { let (lease, g) = open(h); g.heed(from, data); shut(move lease, move g) }
+/// A line another player's engine sent.
+@export("eih_hear")
+pub fn eih_hear(h: u64, from: u32, text: [u8]) { let (lease, g) = open(h); g.hear_line(from, text); shut(move lease, move g) }
 /// A save (1), a blueprint (2) or word of what another player did (3) coming in.
 @export("eih_load")
 pub fn eih_load(h: u64, which: u32, text: [u8]) -> i32 {
@@ -315,7 +328,7 @@ pub fn eih_load(h: u64, which: u32, text: [u8]) -> i32 {
     shut(move lease, move g)
     r
 }
-/// Another player's snapshot: place, speed, turn, stance, face, item, swing.
+/// Another player's snapshot: place, speed, turn, stance, face, item, swing, and bits: 1 on the ground, 2 crouching, 4 to be left alone.
 @export("eih_guest")
 pub fn eih_guest(h: u64, id: u32, d: [f32]) {
     let (lease, g) = open(h)
@@ -324,6 +337,7 @@ pub fn eih_guest(h: u64, id: u32, d: [f32]) {
     if at < 0 { g.guests.push(Guest { id, p: v(d[0], d[1], d[2]) }); at = g.guests.len().to_i64() - 1 }
     let i = at.to_u64()
     g.guests[i].to = v(d[0], d[1], d[2]); g.guests[i].vel = v(d[3], d[4], d[5]); g.guests[i].yaw = d[6]; g.guests[i].state = d[7].to_u32(); g.guests[i].hero = d[8].to_u32(); g.guests[i].item = d[9].to_u32(); g.guests[i].seen = 0.0
+    let bits = clampf(d[11], 0.0, 7.0).to_u32(); g.guests[i].ground = bits % 2 == 1; g.guests[i].low = bits / 2 % 2 == 1; g.guests[i].calm = bits / 4 == 1
     if d[10] > 0.5 && g.guests[i].swing < 0.0 { g.guests[i].swing = 0.0 }
     shut(move lease, move g)
 }
@@ -377,7 +391,7 @@ fn Game.command(mut g: Game, op: u32, a: i32, b: i32, c: i32) -> i32 {
             let here = false; for q in g.built { if q.live && q.role == BEACON && q.p.dist(p) < 9.0 { here = true } }
             if !here { g.toast("Stand by a beacon first"); return 0 }
             let to = g.built[i].p.add(v(1.8, 1.0, 1.0)); g.me.p = to; g.me.vel = V3 {}; g.me.top = to.y; g.cam.at = to; g.noise("warp", to, 1.0); g.s.burst(to, 30, 0x80D0FF, 6.0, 0.12, 2.0, 0.0, 1.0)
-            for j in 0..g.bugs.len() { if g.bugs[j].tame && g.bugs[j].order == 0 { g.bugs[j].p = to.add(v(3.0, 1.0, 0.0)); g.bugs[j].fall = 0.05; if g.bugs[j].chain { g.bugs[j].lay_trail() } } }
+            for j in 0..g.bugs.len() { if g.bugs[j].tame && g.ours(j) && g.bugs[j].order == 0 { g.bugs[j].p = to.add(v(3.0, 1.0, 0.0)); g.bugs[j].fall = 0.05; if g.bugs[j].chain { g.bugs[j].lay_trail() } } }
             return 1
         }
         15 => { let x = b.to_f32() / 100.0; match a { 1 => g.rules.hunger = x, 2 => g.rules.thirst = x, 3 => g.rules.hurt = x, 4 => g.rules.foe = fmax(0.1, x), 5 => g.rules.cold = x, 6 => g.rules.events = x, 7 => g.rules.wear = x, 8 => g.rules.peace = b > 0, 9 => g.rules.keep = b > 0, 10 => g.sky.length = fmax(120.0, b.to_f32()), _ => () } }
@@ -416,7 +430,8 @@ fn Game.command(mut g: Game, op: u32, a: i32, b: i32, c: i32) -> i32 {
         34 => { let i = g.book.place(FOLK_AT[std.num.max(0, a % 9).to_u64()]); if i >= 0 { return i } }
         35 => { g.show.month = a.to_u32() }
         36 => return g.guests.len().to_i32()
-        37 => { for i in 0..g.guests.len() { if g.guests[i].id.to_i32() == a { g.guests[i].seen = 99.0 } } }
+        37 => { if a > 0 { g.bid_farewell(a.to_u32() - 1) } }
+        38 => g.go_online(a)
         _ => ()
     }
     1

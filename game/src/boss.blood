@@ -5,21 +5,27 @@ namespace huge
 
 /// Wakes a boss when the player walks onto its ground.
 pub fn Game.wake_boss(mut g: Game, id: str, p: V3) {
+    if g.has_flag("beat_$id") { return }
+    // A visitor asks the host to do it.
+    if g.net.me > 0 { for b in g.bugs { if b.boss > 0 && g.book.species[b.kind.to_u64()].id == id { return } }; g.send(0, "wake|$id|${fixed(p.x)}|${fixed(p.y)}|${fixed(p.z)}"); return }
+    g.rouse(id, p)
+}
+pub fn Game.rouse(mut g: Game, id: str, p: V3) {
     let k = g.book.beast(id)
-    if k < 0 || g.has_flag("beat_$id") { return }
+    if k < 0 { return }
     for b in g.bugs { if b.kind == k.to_u32() && b.boss > 0 { return } }
     let b = g.new_bug(k.to_u64(), p)
     b.home = p; b.state = IDLE; b.clock = 0.0; b.size = g.book.species[k.to_u64()].scale
     if b.chain { b.lay_trail() }
     let name = g.book.species[k.to_u64()].name.clone()
-    g.tell("boss|$id|$name"); g.noise("roar", p, 1.0); g.cam.shake = 0.6
+    if !g.net.on || p.dist(g.me.p) < 100.0 { g.tell("boss|$id|$name"); g.noise("roar", p, 1.0); g.cam.shake = 0.6 }
     g.bugs.push(move b)
 }
 pub fn Game.boss_name(g: Game) -> i32 { let best: i32 = -1; let far: f32 = 80.0; for i in 0..g.bugs.len() { if g.bugs[i].boss > 0 && g.bugs[i].boss != 16 && g.bugs[i].state != DYING { let d = g.bugs[i].p.dist(g.me.p); if d < far { far = d; best = i.to_i32() } } }; best }
 
 fn Bug.reach(b: Bug) -> f32 { if b.size <= 1.0 { if b.boss == 5 { 8.0 } else { 6.5 } } else { b.size * 0.55 } }
 /// Rules about what hurts a boss, and what does not.
-fn Game.boss_hit(mut g: Game, mut b: Bug, dmg: f32, from: V3) -> f32 {
+pub fn Game.boss_hit(mut g: Game, mut b: Bug, dmg: f32, from: V3) -> f32 {
     let front = from.sub(b.p).level().norm().dot(b.face.level().norm())
     let p = b.p.mad(UP, b.reach() * 0.4)
     let k: f32 = 1.0
@@ -32,25 +38,28 @@ fn Game.boss_hit(mut g: Game, mut b: Bug, dmg: f32, from: V3) -> f32 {
         16 => { k = 0.0 }
         _ => { k = if b.stun > 0.0 { 1.7 } else { 0.9 } }
     }
-    if k < 0.5 { g.noise("clink", p, 1.0); g.s.burst(p, 8, 0xFFF0C0, 8.0, 0.05, 2.0, 10.0, 0.4); b.extra[2] += 1.0; if b.extra[2] == 4.0 { let tip = match b.boss { 1 => "The key. Get behind him.", 3 => "Armoured in front. Make it charge into something.", 5 => "It is all fluff while the lint is flying in. Break the loose balls.", 6 => "Plated in front. Dodge the bucket, then hit the battery at the back.", _ => "Go round, or wait for it to tire." }; g.tell("hint|$tip") } }
+    if k < 0.5 { g.noise("clink", p, 1.0); g.s.burst(p, 8, 0xFFF0C0, 8.0, 0.05, 2.0, 10.0, 0.4); b.extra[2] += 1.0; if b.extra[2] == 4.0 { let tip = match b.boss { 1 => "The key. Get behind him.", 3 => "Armoured in front. Make it charge into something.", 5 => "It is all fluff while the lint is flying in. Break the loose balls.", 6 => "Plated in front. Dodge the bucket, then hit the battery at the back.", _ => "Go round, or wait for it to tire." }; if g.net.by == g.net.me { g.tell("hint|$tip") } } }
     dmg * k
 }
 fn Game.boss_down(mut g: Game, b: Bug) {
     let id = g.book.species[b.kind.to_u64()].id.clone()
     g.flag("beat_$id"); g.tell("beat|$id"); let p = b.p; g.noise("fanfare", p, 1.0); g.me.xp += 120.0; g.cam.shake = 0.9; g.me.hp = g.me.max_hp(g)
     g.s.burst(p, 60, 0xFFE0A0, 14.0, 0.2, 2.0, 4.0, 1.8)
-    for i in 0..g.bugs.len() { if g.bugs[i].lint && g.bugs[i].boss == 0 && b.boss == 5 { g.bugs[i].state = DYING; g.bugs[i].clock = 0.0 } }
 }
 fn Game.call_brood(mut g: Game, id: str, p: V3, n: u64, r: f32) {
     let k = g.book.beast(id); if k < 0 { return }
     let have: u64 = 0; for b in g.bugs { if b.kind == k.to_u32() && !b.tame { have += 1 } }
     if have > 7 { return }
-    for i in 0..n { let a = i.to_f32() / n.to_f32() * TAU + g.t; let q = p.add(v(cos(a) * r, 2.0, sin(a) * r)); q.y = g.w.floor(q.mad(UP, 2.0), 12.0) + 0.1; let b = g.new_bug(k.to_u64(), q); b.foe = 0; b.angry = 60.0; b.state = HUNT; if b.wings { b.aloft = true; b.fly = 1.0; b.p.y += 4.0 }; g.puff(q, 6, 0.6); g.bugs.push(move b) }
+    for i in 0..n { let a = i.to_f32() / n.to_f32() * TAU + g.t; let q = p.add(v(cos(a) * r, 2.0, sin(a) * r)); q.y = g.w.floor(q.mad(UP, 2.0), 12.0) + 0.1; let b = g.new_bug(k.to_u64(), q); b.foe = 0; b.prey = g.net.acting; b.angry = 60.0; b.state = HUNT; if b.wings { b.aloft = true; b.fly = 1.0; b.p.y += 4.0 }; g.puff(q, 6, 0.6); g.bugs.push(move b) }
+}
+/// What a shock looks like, which is all of it that a visitor's own engine has to do.
+pub fn Game.ripple(mut g: Game, p: V3, r: f32) {
+    g.noise("boom", p, 1.0); g.cam.shake = fmax(g.cam.shake, 0.7); g.puff(p, 26, 1.0)
+    for i in 0..3u64 { g.s.mote(Mote { p: p.mad(UP, 0.2 + i.to_f32() * 0.1), size: r * 0.25, grow: 3.4, life: 0.55, c: rgba(0xE8D8B0, 0.6), kind: 4.0 }) }
 }
 /// A shock that runs along the ground: jump it.
 fn Game.shockwave(mut g: Game, p: V3, r: f32, dmg: f32) {
-    g.noise("boom", p, 1.0); g.cam.shake = fmax(g.cam.shake, 0.7); g.puff(p, 26, 1.0)
-    for i in 0..3u64 { g.s.mote(Mote { p: p.mad(UP, 0.2 + i.to_f32() * 0.1), size: r * 0.25, grow: 3.4, life: 0.55, c: rgba(0xE8D8B0, 0.6), kind: 4.0 }) }
+    g.ripple(p, r); g.send(9, "wave|${fixed(p.x)}|${fixed(p.y)}|${fixed(p.z)}|${fixed(r)}"); g.sweep(p, r, dmg, 2, true)
     if g.me.p.away(p) < r && g.me.p.y < p.y + 1.6 && g.me.p.y > p.y - 4.0 && g.me.ground { let _ = g.hurt_me(dmg, p, "slam") }
 }
 fn Game.boss_think(mut g: Game, mut b: Bug, dt: f32) {
@@ -86,6 +95,7 @@ fn Game.boss_think(mut g: Game, mut b: Bug, dt: f32) {
                 let was = b.p; let f = b.vel.level().norm()
                 b.step(g.w, f, speed * 3.1, 1.2, dt)
                 if g.r.next() < dt * 30.0 { let p = b.p; g.puff(p, 2, 0.9) }
+                { let from = b.p; g.sweep(from, reach + 1.2, dmg, 3, false) }
                 if b.extra[0] == 0.0 && b.p.dist(me) < reach + 1.2 { b.extra[0] = 1.0; let from = b.p; let _ = g.hurt_me(dmg, from, "charge") }
                 if b.clock > 0.25 && b.p.dist(was) < speed * 3.1 * dt * 0.25 { b.stun = 2.8; b.enter(PAUSE); let p = b.p; g.noise("crash", p, 1.0); g.cam.shake = 0.7; g.puff(p, 20, 1.2) }
                 if b.clock > 1.7 { b.enter(PAUSE) }
@@ -93,7 +103,7 @@ fn Game.boss_think(mut g: Game, mut b: Bug, dt: f32) {
             }
             if b.act == 4 {
                 // A leap or a dive onto where the player was.
-                if b.aloft { let d = b.goal.mad(UP, 0.8).sub(b.p); b.p = b.p.mad(d.norm(), fmin(d.len(), speed * 3.0 * dt)); if d.len() < 1.2 || b.clock > 1.4 { let from = b.p; if from.dist(me) < reach + 1.0 { let _ = g.hurt_me(dmg, from, "dive") }; g.shockwave(from, reach + 2.0, dmg * 0.4); b.enter(PAUSE); b.stun = 1.1 } }
+                if b.aloft { let d = b.goal.mad(UP, 0.8).sub(b.p); b.p = b.p.mad(d.norm(), fmin(d.len(), speed * 3.0 * dt)); if d.len() < 1.2 || b.clock > 1.4 { let from = b.p; g.sweep(from, reach + 1.0, dmg, 4, false); if from.dist(me) < reach + 1.0 { let _ = g.hurt_me(dmg, from, "dive") }; g.shockwave(from, reach + 2.0, dmg * 0.4); b.enter(PAUSE); b.stun = 1.1 } }
                 else { b.step(g.w, V3 {}, 0.0, 1.0, dt); if b.clock > 0.3 && b.fall <= 0.0 { let p = b.p; g.shockwave(p, reach * 2.0 + 3.0, dmg * 0.8); b.enter(PAUSE) }; if b.clock > 3.0 { b.enter(PAUSE) } }
                 b.trace(); return
             }
@@ -118,7 +128,7 @@ fn Game.express(mut g: Game, mut b: Bug, me: V3, phase: u32, dt: f32) {
     if b.goal.x == 0.0 || absf(b.goal.x - b.p.x) < 9.0 || b.clock > 14.0 {
         b.goal = v(b.home.x + (if b.p.x > b.home.x { -62.0 } else { 62.0 }), b.home.y, me.z + g.r.range(-2.0, 2.0)); b.clock = 0.0; b.extra[0] += 1.0
         let p = b.p; g.noise("revv", p, 1.0)
-        if b.extra[0] > 3.0 { b.extra[0] = 0.0; b.stun = 5.0 - 0.7 * phase.to_f32(); g.noise("stun", p, 1.0); g.tell("hint|The Express stops for breath. Now!") }
+        if b.extra[0] > 3.0 { b.extra[0] = 0.0; b.stun = 5.0 - 0.7 * phase.to_f32(); g.noise("stun", p, 1.0); g.announce("The Express stops for breath. Now!", p) }
         return
     }
     b.bite = 0.4 + 0.4 * sin(g.t * 9.0)
@@ -127,6 +137,7 @@ fn Game.express(mut g: Game, mut b: Bug, me: V3, phase: u32, dt: f32) {
     b.make += dt * rate; if b.make > 5.0 { b.make = 0.0; let p = b.p; g.noise("thud", p, 0.6); g.cam.shake = fmax(g.cam.shake, 0.25 * sat(1.0 - me.dist(p) / 40.0)) }
     // Anything still on the line gets run over, by the front end or by any of the legs.
     let dmg = g.book.species[b.kind.to_u64()].dmg; let near = b.p.dist(me) < 4.4; let from = b.p
+    g.sweep(from, 4.4, dmg, 3, false)
     if near { if g.hurt_me(dmg, from, "charge") { g.me.vel = v(0.0, 11.0, if me.z > b.p.z { 15.0 } else { -15.0 }) }; return }
     for i in 0..b.trail.len() { if b.trail[i].dist(me) < 2.6 { let q = b.trail[i]; let _ = g.hurt_me(dmg * 0.4, q, "charge"); return } }
 }
@@ -154,7 +165,7 @@ fn Game.boss_choose(mut g: Game, mut b: Bug, far: f32, reach: f32, phase: u32) {
 fn Game.boss_strike(mut g: Game, mut b: Bug, dmg: f32, dir: V3, far: f32) {
     let reach = b.reach(); let p = b.p; let me = g.me.p
     match b.act {
-        1 => { g.noise("swing", p, 1.0); if far < reach + 2.2 && absf(me.y - p.y) < reach + 2.0 && dir.dot(b.face.level().norm()) > 0.1 { let _ = g.hurt_me(dmg, p, if b.boss == 2 { "venom_bite" } else { "swipe" }) }; if b.boss == 1 || b.boss == 6 { g.shockwave(p.mad(b.face, reach * 0.7), 4.0, dmg * 0.4) } }
+        1 => { g.noise("swing", p, 1.0); g.sweep(p.mad(b.face, reach * 0.4), reach + 1.2, dmg, 5, false); if far < reach + 2.2 && absf(me.y - p.y) < reach + 2.0 && dir.dot(b.face.level().norm()) > 0.1 { let _ = g.hurt_me(dmg, p, if b.boss == 2 { "venom_bite" } else { "swipe" }) }; if b.boss == 1 || b.boss == 6 { g.shockwave(p.mad(b.face, reach * 0.7), 4.0, dmg * 0.4) } }
         2 => {
             // A spread of whatever it spits, throws or sheds.
             let n: u64 = 3 + b.phase.to_u64() * 2
@@ -180,8 +191,8 @@ fn Game.boss_strike(mut g: Game, mut b: Bug, dmg: f32, dir: V3, far: f32) {
 }
 fn Game.boss_turn(mut g: Game, mut b: Bug, phase: u32) {
     let line = match b.boss { 1 => if phase == 1 { "The Marshal winds himself tighter." } else { "The key is spinning so fast it whistles." }, 2 => "The Widow cuts her threads.", 3 => "Bulldozer stops being polite.", 4 => "Vesper calls the household guard.", 5 => if phase == 1 { "Every sock in the house stirs." } else { "It is not angry. It does not want to be left behind." }, 6 => "LOW BATTERY, says a small red light.", _ => "It is angrier now." }
-    g.tell("hint|$line")
-    b.act = 5; b.enter(STRIKE); let p = b.p; let d = g.me.p.sub(p); g.boss_strike(mut b, 20.0, d.level().norm(), d.len())
+    let p = b.p; g.announce(line, p)
+    b.act = 5; b.enter(STRIKE); let d = g.me.p.sub(p); g.boss_strike(mut b, 20.0, d.level().norm(), d.len())
 }
 /// Admiral Biscuit. Not evil. Just a cat, and you just moved.
 fn Game.cat_think(mut g: Game, mut b: Bug, dt: f32) {
@@ -192,16 +203,16 @@ fn Game.cat_think(mut g: Game, mut b: Bug, dt: f32) {
     let sees = far < (if loud { 95.0 } else { 34.0 }) && !cover && g.w.clear_line(b.p.mad(UP, 12.0), me.mad(UP, 1.5))
     let want = V3 {}; let rate: f32 = 0.0
     match b.state {
-        HUNT => { want = to; rate = 9.0; b.angry += dt * (if sees { 1.0 } else { -1.4 }); if b.angry <= 0.0 { b.enter(IDLE); g.tell("hint|The cat loses interest. Cats do.") } else if far < 30.0 && b.clock > 1.4 && sees { b.enter(WINDUP); let p = b.p; g.noise("purr", p, 1.0) } }
+        HUNT => { want = to; rate = 9.0; b.angry += dt * (if sees { 1.0 } else { -1.4 }); if b.angry <= 0.0 { b.enter(IDLE); let p = b.p; g.announce("The cat loses interest. Cats do.", p) } else if far < 30.0 && b.clock > 1.4 && sees { b.enter(WINDUP); let p = b.p; g.noise("purr", p, 1.0) } }
         WINDUP => { b.rear = -0.4; b.face = b.face.mix(to.level().norm(), follow(6.0, dt)).norm(); if b.clock > 0.9 { b.enter(STRIKE); b.vel = to.level().norm().mul(fmin(44.0, far * 1.7)).mad(UP, 13.0); b.fall = 0.05; b.p.y += 0.3; b.act = 0; let p = b.p; g.noise("meow", p, 1.0) } }
-        STRIKE => { if b.act == 0 && far < 8.5 { b.act = 1; let from = b.p; let _ = g.hurt_me(38.0, from, "paw"); g.me.vel = to.level().norm().mul(16.0).mad(UP, 9.0) }; if b.clock > 0.8 && b.fall <= 0.0 { b.enter(PAUSE) } }
+        STRIKE => { if b.act == 0 && far < 8.5 { b.act = 1; let from = b.p; g.sweep(from, 8.5, 38.0, 6, false); let _ = g.hurt_me(38.0, from, "paw"); g.me.vel = to.level().norm().mul(16.0).mad(UP, 9.0) }; if b.clock > 0.8 && b.fall <= 0.0 { b.enter(PAUSE) } }
         PAUSE => { if b.clock > 2.6 { b.enter(if b.angry > 0.0 { HUNT } else { IDLE }) } }
         _ => {
             // Walks its rounds, from sunbeam to food bowl.
             let stops = [v(-92.0, 14.0, -100.0), v(-60.0, 14.0, -130.0), v(60.0, 14.0, -160.0), v(112.0, 14.0, -200.0), v(190.0, 14.0, -130.0), v(20.0, 14.0, -110.0), v(-123.0, 14.0, -76.0)]
             let g_ = stops[b.phase.to_u64() % 7]; let d = g_.sub(b.p)
             if d.level().len() < 7.0 { if b.clock > 9.0 { b.phase += 1; b.clock = 0.0 } } else { want = d; rate = 10.0 }
-            if sees && !g.rules.peace && !g.buff("calm") { b.angry = 4.0; b.enter(HUNT); g.tell("hint|Admiral Biscuit has seen you. Get under something."); let p = b.p; g.noise("meow", p, 1.0) }
+            if sees && !g.at_peace() { b.angry = 4.0; b.enter(HUNT); let p = b.p; g.announce("Admiral Biscuit has seen you. Get under something.", p); g.noise("meow", p, 1.0) }
         }
     }
     b.go = 0.0

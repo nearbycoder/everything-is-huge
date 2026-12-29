@@ -442,6 +442,7 @@ pub fn Game.splash(mut g: Game, p: V3, k: f32) {
 
 /// Hurts the player, unless they rolled, blocked, or are being let off.
 pub fn Game.hurt_me(mut g: Game, amount: f32, from: V3, kind: str) -> bool {
+    if g.proxy() { return g.hurt_far(amount, from, kind) }
     let k = std.mem.replace(mut g.me, Player {})
     let hit = g.wound(mut k, amount, from, kind)
     g.me = move k
