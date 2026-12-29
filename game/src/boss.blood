@@ -68,6 +68,7 @@ fn Game.boss_think(mut g: Game, mut b: Bug, dt: f32) {
     let rage = 1.0 - b.hp / b.full
     let phase: u32 = if rage > 0.66 { 2 } else if rage > 0.33 { 1 } else { 0 }
     if phase > b.phase { b.phase = phase; b.stun = 0.0; b.rear = 1.0; let p = b.p; g.noise("roar", p, 1.0); g.cam.shake = 0.6; g.boss_turn(mut b, phase) }
+    if b.boss == 10 && b.stun <= 0.0 { g.express(mut b, me, phase, dt); return }
     if b.stun > 0.0 { if g.r.next() < dt * 6.0 { let a = g.t * 5.0; let p = b.p.add(v(cos(a) * 2.0, b.reach() * 0.9, sin(a) * 2.0)); g.s.mote(Mote { p, size: 0.3, life: 0.6, c: rgba(0xFFE880, 0.9), kind: 5.0, lit: 1.0 }) }; if b.aloft { b.aloft = false; b.fall = 0.1 }; b.step(g.w, V3 {}, 0.0, 2.0, dt); b.trace(); return }
     let speed = g.book.species[k].speed * (1.0 + 0.18 * phase.to_f32()); let dmg = g.book.species[k].dmg; let reach = b.reach()
     let want = V3 {}; let rate: f32 = 0.0
@@ -111,6 +112,23 @@ fn Game.boss_think(mut g: Game, mut b: Bug, dt: f32) {
     b.step(g.w, want, rate, 3.4, dt)
     b.trace()
     if rate > 0.0 && (b.size > 3.0 || b.size <= 1.0) { b.make += dt * rate; if b.make > 7.0 { b.make = 0.0; let p = b.p; g.noise("thud", p, 0.6); g.cam.shake = fmax(g.cam.shake, 0.16 * sat(1.0 - far / 40.0)) } }
+}
+/// The Express does not fight. It runs, end to end, and the drain is not wide. After three trips it has to stop for breath.
+fn Game.express(mut g: Game, mut b: Bug, me: V3, phase: u32, dt: f32) {
+    if b.goal.x == 0.0 || absf(b.goal.x - b.p.x) < 9.0 || b.clock > 14.0 {
+        b.goal = v(b.home.x + (if b.p.x > b.home.x { -62.0 } else { 62.0 }), b.home.y, me.z + g.r.range(-2.0, 2.0)); b.clock = 0.0; b.extra[0] += 1.0
+        let p = b.p; g.noise("revv", p, 1.0)
+        if b.extra[0] > 3.0 { b.extra[0] = 0.0; b.stun = 5.0 - 0.7 * phase.to_f32(); g.noise("stun", p, 1.0); g.tell("hint|The Express stops for breath. Now!") }
+        return
+    }
+    b.bite = 0.4 + 0.4 * sin(g.t * 9.0)
+    let rate = 25.0 + 6.0 * phase.to_f32()
+    b.step(g.w, b.goal.sub(b.p).norm(), rate, 5.0, dt); b.trace()
+    b.make += dt * rate; if b.make > 5.0 { b.make = 0.0; let p = b.p; g.noise("thud", p, 0.6); g.cam.shake = fmax(g.cam.shake, 0.25 * sat(1.0 - me.dist(p) / 40.0)) }
+    // Anything still on the line gets run over, by the front end or by any of the legs.
+    let dmg = g.book.species[b.kind.to_u64()].dmg; let near = b.p.dist(me) < 4.4; let from = b.p
+    if near { if g.hurt_me(dmg, from, "charge") { g.me.vel = v(0.0, 11.0, if me.z > b.p.z { 15.0 } else { -15.0 }) }; return }
+    for i in 0..b.trail.len() { if b.trail[i].dist(me) < 2.6 { let q = b.trail[i]; let _ = g.hurt_me(dmg * 0.4, q, "charge"); return } }
 }
 /// Which move suits the moment. 1 swipe, 2 something thrown, 3 charge, 4 leap or dive, 5 its own trick.
 fn Game.boss_choose(mut g: Game, mut b: Bug, far: f32, reach: f32, phase: u32) {

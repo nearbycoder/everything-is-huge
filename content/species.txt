@@ -107,15 +107,15 @@ toy_soldier | Tin Soldier | beetle | 1.4 | B02828 | 55 | 14 | 5 | fierce | play 
 b_marshal | The Tin Marshal | marshal | 1.0 | 808080 | 900 | 34 | 7 | boss | play | key_wind gear*6 brass*6 spring*3 | - | - | 1 | boss=1 | The playroom's last commanding officer. The key in its back is still turning. Nobody knows who winds it.
 b_widow | The Widow Gardener | spider | 9.0 | 281830 | 1100 | 32 | 10 | boss | garden | heart_silk silk*20 venom*8 fang*6 | - | - | 1 | boss=2 web=1 poison=1 | Something in the garden drank from the dryer vent. It has been pruning ever since.
 b_bulldozer | Bulldozer | stag | 9.0 | 604028 | 1200 | 42 | 8 | boss | oak | horn_great hardshell*14 meat*10 | - | - | 1 | boss=3 | Owns the oak. Charges first and checks later.
-b_vesper | Vesper, Queen of the Eaves | wasp | 8.0 | B07818 | 1500 | 36 | 13 | boss | front | crown_wax stinger*8 jelly*6 honey*10 | - | - | 1 | boss=4 fly=1 poison=1 | Her paper palace hangs over the porch. She collects rent.
+b_vesper | Vesper, Queen of the Eaves | wasp | 8.0 | B07818 | 2100 | 36 | 13 | boss | front | crown_wax stinger*8 jelly*6 honey*10 | - | - | 1 | boss=4 fly=1 poison=1 | Her paper palace hangs over the porch. She collects rent.
 b_lint | The Lint | lint | 1.0 | 808080 | 2200 | 44 | 6 | boss | crawl | lint_heart crystal*14 core*2 | - | - | 1 | boss=5 lint=1 | Nine years of lost socks, one bad dryer and a great deal of loneliness.
-b_digger | Little Digger | digger | 1.0 | 808080 | 1700 | 46 | 6 | boss | garage | remote_chip motor*4 battery*6 steel*12 | - | - | 1 | boss=6 metal=1 | A radio-controlled excavator that lost its controller. It has found its own purpose.
-b_antqueen | Her Majesty of the Hill | ant | 6.0 | 702818 | 1000 | 28 | 6 | boss | hill | jelly*5 egg*8 chitin*16 | - | - | 1 | boss=7 | Forty thousand children, and she knows all their names. They are all called Ant.
-b_mantis | The Vicar | mantis | 8.5 | 60803C | 1300 | 48 | 9 | boss | jungle | fang*8 eye*4 legbit*10 | - | - | 1 | boss=8 | Presides over the neighbour's jungle, hands folded.
-b_toad | Old Gulp | frog | 16.0 | 586038 | 1600 | 50 | 8 | boss | jungle drain | slime*16 leather*12 marble*2 | - | - | 1 | boss=9 hop=1 | Has swallowed a croquet ball. Twice.
+b_digger | Little Digger | digger | 1.0 | 808080 | 2300 | 46 | 6 | boss | garage | remote_chip motor*4 battery*6 steel*12 | - | - | 1 | boss=6 metal=1 | A radio-controlled excavator that lost its controller. It has found its own purpose.
+b_antqueen | Her Majesty of the Hill | ant | 6.0 | 702818 | 1300 | 28 | 6 | boss | hill | jelly*5 egg*8 chitin*16 | - | - | 1 | boss=7 | Forty thousand children, and she knows all their names. They are all called Ant.
+b_mantis | The Vicar | mantis | 8.5 | 60803C | 1900 | 48 | 9 | boss | jungle | fang*8 eye*4 legbit*10 | - | - | 1 | boss=8 | Presides over the neighbour's jungle, hands folded.
+b_toad | Old Gulp | frog | 16.0 | 586038 | 2200 | 50 | 8 | boss | jungle drain | slime*16 leather*12 marble*2 | - | - | 1 | boss=9 hop=1 | Has swallowed a croquet ball. Twice.
 b_cent | The Express | centipede | 14.0 | 882010 | 1500 | 40 | 14 | boss | drain | legbit*24 venom*10 hardshell*8 | - | - | 1 | boss=10 chain=1 | Runs non-stop from the drain to the end of the line.
-b_crab | The Bottle Crab | spider | 6.0 | B05838 | 1100 | 30 | 7 | boss | sand | glass*12 hardshell*8 lens*2 | - | - | 1 | boss=11 | Someone brought a shell home from the beach. Someone else moved in.
-b_diver | The Admiral | beetle | 8.0 | 203830 | 1200 | 34 | 9 | boss | pool | hardshell*10 rubber*6 wax*6 | - | - | 1 | boss=12 swim=1 | Commands the deep end.
+b_crab | The Bottle Crab | spider | 6.0 | B05838 | 1500 | 30 | 7 | boss | sand | glass*12 hardshell*8 lens*2 | - | - | 1 | boss=11 | Someone brought a shell home from the beach. Someone else moved in.
+b_diver | The Admiral | beetle | 8.0 | 203830 | 1600 | 34 | 9 | boss | pool | hardshell*10 rubber*6 wax*6 | - | - | 1 | boss=12 swim=1 | Commands the deep end.
 b_moth | The Curtain | moth | 9.0 | 504858 | 1300 | 30 | 10 | boss | attic | scale*20 silk*12 wing*8 | - | - | 1 | boss=13 fly=1 lint=1 | It was a curtain. Then it was hungry.
 b_roach | Baron Crumb | roach | 8.0 | 5A2818 | 1200 | 32 | 13 | boss | kitchen | chitin*16 crumb*20 brass*4 | - | - | 1 | boss=14 | Lord of the space behind the fridge.
 b_worm | The Root | worm | 22.0 | 704050 | 1400 | 38 | 5 | boss | compost | leather*14 compost*30 crystal*4 | - | - | 1 | boss=15 chain=1 | It goes down further than the garden does.
