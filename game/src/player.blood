@@ -30,6 +30,8 @@ pub struct Player {
     floor_of: i32 = -1
     loose: i32 = -1
     lean_t: f32 = 0.0
+    /// Set while swinging round a lip: take hold of the wall at the far end instead of standing.
+    hang: bool = false
     coyote: f32 = 0.0
     wants: f32 = 0.0
     wall: V3 = V3 {}
@@ -178,9 +180,12 @@ pub fn Game.move_me(mut g: Game, dt: f32) {
             let t = sat(k.clock / long)
             // Up first, then over.
             let up = ease(0.0, 0.72, t); let over = ease(0.45, 1.0, t)
+            // Round a lip it is the other way about: out first, then up.
+            if k.hang { long += 0.2; t = sat(k.clock / long); over = ease(0.0, 0.55, t); up = ease(0.25, 1.0, t) }
             k.p = v(mixf(k.from.x, k.to.x, over), mixf(k.from.y, k.to.y, up) + sin(t * PI) * 0.12, mixf(k.from.z, k.to.z, over))
             k.vel = V3 {}
-            if t >= 1.0 { k.p = k.to; k.enter(WALK); k.ground = true; k.coyote = 0.12; k.top = k.p.y; k.vel = wish.mul(6.0) }
+            if t >= 1.0 && k.hang { k.p = k.to; k.hang = false; k.enter(CLIMB); k.top = k.p.y }
+            else if t >= 1.0 { k.p = k.to; k.enter(WALK); k.ground = true; k.coyote = 0.12; k.top = k.p.y; k.vel = wish.mul(6.0) }
         }
         CLIMB => g.on_wall(mut k, pad, was, dt)
         SWIM => {
@@ -352,6 +357,29 @@ fn Game.haul_up(mut g: Game, mut k: Player, dir: V3, reach: f32) -> bool {
     let p = k.p; g.noise("grab", p, 0.6)
     true
 }
+/// Swings out from under an overhang: to the face above it, or straight onto its top if it is thin.
+fn Game.round_lip(mut g: Game, mut k: Player, out: V3) -> bool {
+    let mid = k.p.mad(UP, 0.95)
+    for i in 1..11u64 {
+        let far = i.to_f32() * 0.45
+        if g.w.near(mid.mad(out, far), 0.6).d < 0.3 { return false }
+        let col = mid.mad(out, far)
+        if g.w.ray(col, UP, 3.4, 0.36, 0).0 < 3.4 { continue }
+        for up in 0..4u64 {
+            let high = col.mad(UP, 1.4 + up.to_f32() * 0.6)
+            let (t, h) = g.w.ray(high, out.mul(-1.0), far + 0.7, 0.1, 0)
+            if h.d > 50.0 || absf(h.n.y) > 0.5 || (h.tag & SLICK) != 0 || t > far - 0.1 { continue }
+            k.hang = true; k.to = high.mad(out, -t).mad(h.n, 0.34).mad(UP, -0.95)
+            k.from = k.p; k.vel = V3 {}; k.wall = out; k.yaw = heading(out.mul(-1.0)); k.lean_t = 0.0; k.enter(MANTLE); k.stam = fmax(0.0, k.stam - 3.0)
+            let p = k.p; g.noise("grab", p, 0.7)
+            return true
+        }
+        let from = k.p; k.p = col.mad(UP, -0.15)
+        if g.haul_up(mut k, out.mul(-1.0), 2.5) { k.from = from; return true }
+        k.p = from
+    }
+    false
+}
 fn Game.on_wall(mut g: Game, mut k: Player, pad: Pad, was: Pad, dt: f32) {
     let mid = k.p.mad(UP, 0.95)
     let n = g.w.lean(mid, 1.6)
@@ -370,8 +398,10 @@ fn Game.on_wall(mut g: Game, mut k: Player, pad: Pad, was: Pad, dt: f32) {
     k.vel = k.vel.mix(go.limit(1.0).mul(rate), follow(14.0, dt))
     let off = clampf(h.d - 0.42, -0.4, 1.0)
     let was_at = k.p
-    // Under a lip there is nowhere to go but out: let go of the wall a little and swing round it.
-    if k.lean_t > 0.12 || lip { let out = n.level().norm(); k.p = k.p.mad(out, 5.5 * dt).mad(UP, 2.0 * dt) } else { k.p = k.p.mad(h.n, -off * follow(18.0, dt)) }
+    // Under a lip there is nowhere to go but out and round it.
+    if (k.lean_t > 0.12 || lip) && pad.my > 0.3 && g.round_lip(mut k, n.level().norm()) { return }
+    // Snagged on a bump too small to swing round: ease away from the wall and slide over it.
+    if k.lean_t > 0.12 { k.p = k.p.mad(n.level().norm(), 5.5 * dt).mad(UP, 2.0 * dt) } else { k.p = k.p.mad(h.n, -off * follow(18.0, dt)) }
     k.p = k.p.mad(k.vel, dt)
     let b = g.w.push_out(k.p.mad(UP, 1.5), 0.34); k.p = b.p.mad(UP, -1.5)
     let a = g.w.push_out(k.p.mad(UP, 0.4), 0.34); k.p = a.p.mad(UP, -0.4)
