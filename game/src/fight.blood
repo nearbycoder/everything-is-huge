@@ -393,7 +393,7 @@ pub fn Game.eat(mut g: Game) {
     if g.book.things[t].get("cure") > 0.0 { g.me.venom = 0.0 }
     let b = g.book.things[t].get("buff").to_u32(); if b > 0 { let secs = g.book.things[t].get("bufft"); g.add_buff(b, secs) }
     let p = g.me.p; let drink = g.book.things[t].kind == 2 || g.book.things[t].kind == 3
-    g.noise(if drink { "gulp" } else { "munch" }, p, 0.9); g.tell("ate|${g.book.things[t].id}")
+    g.noise(if drink { "gulp" } else { "munch" }, p, 0.9); let id = g.book.things[t].id.clone(); g.tell("ate|$id"); g.goal("use", id, 1)
     g.bag[h].n -= 1; if g.bag[h].n == 0 { g.bag[h] = Slot {} }
     g.me.pose.reach = 1.0
 }
@@ -418,5 +418,5 @@ fn Game.use_thing(mut g: Game, t: u64) {
         return
     }
     if g.book.things[t].get("bed") > 0.0 { g.sleep(p, true); return }
-    if g.book.things[t].get("saddle") > 0.0 { g.toast("Climb onto a tame creature with F: no saddle needed, but it is a kinder ride with one in your bag.") }
+    if g.book.things[t].get("saddle") > 0.0 { g.toast("Climb onto a tame creature with the use key: no saddle needed, but it is a kinder ride with one in your bag.") }
 }

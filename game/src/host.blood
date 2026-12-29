@@ -240,7 +240,7 @@ pub fn eih_hud(h: u64, mut o: [f32]) {
     shut(move lease, move g)
 }
 fn slots_json(g: Game, mut s: str, list: [Slot]) { s.push("["); for i in 0..list.len() { if i > 0 { s.push(",") }; let k = list[i]; if k.item == 0 { s.push("0") } else { let full = g.book.things[k.item.to_u64()].get("dur"); let d = if full > 0.0 { whole(k.dur / full * 100.0) } else { -1 }; s.push("[${k.item},${k.n},$d]") } }; s.push("]") }
-/// Text for the page. `which`: 0 what happened, 1 bag and stores, 2 what E would do, 3 a save, 4 friends, 5 quests, 6 a blueprint, 7 map marks, 8 problems in the tables, 9 other things to share
+/// Text for the page. `which`: 0 what happened, 1 bag and stores, 2 what E would do, 3 a save, 4 friends, 5 quests, 6 a blueprint, 7 map marks, 8 problems in the tables, 9 other things to share, 10 every creature about
 @export("eih_text")
 pub fn eih_text(h: u64, which: u32, mut out: [u8]) -> u32 {
     let (lease, g) = open(h)
@@ -296,6 +296,7 @@ fn Game.page(g: Game, which: u32) -> str {
             if g.show.mower.on { if !first { s.push(",") }; first = false; s.push("[\"mower\",${whole(g.show.mower.p.x)},${whole(g.show.mower.p.z)},0,0]") }
             s.push("]")
         }
+        10 => { for b in g.bugs { if b.id != 0 { s.push("${b.id}|${g.book.species[b.kind.to_u64()].id}|${fixed(b.p.x)}|${fixed(b.p.y)}|${fixed(b.p.z)}|${whole(b.hp)}|${b2f(b.tame).to_i32()}|${b.state}\n") } } }
         9 => {
             for b in g.built { if b.live { s.push("b|${g.book.parts[b.part.to_u64()].id}|${fixed(b.p.x)}|${fixed(b.p.y)}|${fixed(b.p.z)}|${fixed(b.yaw)}\n") } }
             for k in g.gone { s.push("r|${k.prop}\n") }
