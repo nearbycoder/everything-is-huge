@@ -19,8 +19,9 @@ function page(path, { title, text, body, home, js, at }) {
 <header class="top"><a class="home" href="${up || './'}">Everything is huge</a><button id="more" aria-expanded="false" aria-controls="nav">Menu</button><nav id="nav" aria-label="Pages">${nav.map(([u, n]) => `<a href="${up}${u}"${at === u ? ' aria-current="page"' : ''}>${n}</a>`).join('')}<a href="${REPO}">GitHub</a></nav><a class="btn" href="${up}play/">Play now</a></header>
 <main id="main">${body.replaceAll('%UP%', up)}</main>
 <footer><a href="${up}play/">Play</a>${nav.map(([u, n]) => `<a href="${up}${u}">${n}</a>`).join('')}<a href="${REPO}">Source code</a><a href="${REPO}/issues">Report a bug</a> <a href="https://buymeacoffee.com/nearbycoder" target="_blank" rel="noopener noreferrer">Buy me a coffee</a>
-<p>Everything Is Huge ${version} is free and open source. Code is MIT, creative work is CC BY 4.0. It keeps your saves in your browser and collects nothing about you.</p></footer>
-<script type="module" src="${up}site.js"></script></body></html>`;
+<p>Everything Is Huge ${version} is free and open source. Code is MIT, creative work is CC BY 4.0. It keeps your saves in your browser. No accounts, cookies or player tracking. This website counts visitors, page views and play clicks anonymously.</p></footer>
+<script type="module" src="${up}site.js"></script>${home ? `
+<script referrerpolicy="no-referrer">(async u=>{try{await fetch(u,{referrerPolicy:"no-referrer"});await import(u)}catch{}})("https://app.bloodhog.com/t.js?k=bhp_ci2JCxg_lWwow9cTGsaihjA_RM4cjleOqO3-Ub_Z39M")</script>` : ''}</body></html>`;
   const f = `dist/${path}`; mkdirSync(f.slice(0, f.lastIndexOf('/')), { recursive: true }); writeFileSync(f, html);
 }
 const clip = (n) => `<video data-play muted loop playsinline preload="none" poster="%UP%media/${n}.jpg" src="%UP%media/${n}.mp4" aria-hidden="true"></video>`;
