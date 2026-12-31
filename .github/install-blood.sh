@@ -4,14 +4,14 @@
 # change workspace.blood and the four values below.
 set -eu
 
-version=0.0.25
-# tools/install/install.sh at the commit tagged v0.0.25
-commit=427981f4d5a53da52eaa1f70b75170bd23c2de46
-installer=274a4dcb8b763c0f565110f77aa764f26b1d46dd071cbed569ecf195ede8adb3
+version=0.0.28
+# tools/install/install.sh at the commit tagged v0.0.28
+commit=c3b7430d145ebedb7248e0b92a86780d14c8c211
+installer=29e42b571c5a519500dd65a94a285d20ade25f9a953f78c935f139309b526251
 case "$(uname -sm)" in
-  "Linux x86_64") host=linux-x86_64 archive=0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84 ;;
-  "Linux aarch64") host=linux-arm64 archive=68a0dd09f4386ee8a39c4120857e015fc94afa1830ca98341bb7a0fb294b2249 ;;
-  "Darwin arm64") host=macos-arm64 archive=d480f13c805a11a829297fd5dcc9cb0cef71fbcbbacae87725dd3edaabdbe566 ;;
+  "Linux x86_64") host=linux-x86_64 archive=6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b ;;
+  "Linux aarch64") host=linux-arm64 archive=657610f36a2c0b04148a651f2f1308f58ef304e11f2991a4b7e0ad2207db1bce ;;
+  "Darwin arm64") host=macos-arm64 archive=67037f4b13d6e8eacfd9f320dac2a02f9f6fe393263bed06d02ba281db2d9ee1 ;;
   *) echo "Blood has no toolchain for $(uname -sm)" >&2; exit 1 ;;
 esac
 

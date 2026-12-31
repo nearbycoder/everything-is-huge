@@ -82,7 +82,7 @@ pub fn Scene.start(mut s: Scene) {
 }
 /// Finds a mesh by name. Unknown names are remembered, and a test fails if there are any.
 pub fn Scene.id(mut s: Scene, name: str) -> u32 {
-    if s.index.get_view_str(name) is .Some(i) { return i.to_owned() }
+    if s.index.get_view_str(name) is .Some(i) { return i }
     s.missing.push(name.clone())
     0
 }

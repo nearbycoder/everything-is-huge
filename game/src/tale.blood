@@ -158,7 +158,7 @@ pub fn Game.draw_places(mut g: Game) {
         if g.r.next() < 0.05 { g.s.mote(Mote { p: p.add(v(g.r.range(-0.8, 0.8), 1.0, g.r.range(-0.6, 0.6))), vel: UP.mul(0.8), size: 0.09, life: 1.4, c: rgba(0xFFE8A0, 0.9), kind: 5.0, lit: 1.0 }) }
     }
 }
-fn Show.chest_mesh(s: Show, g: Game) -> u32 { if g.s.index.get_view_str("b_chest") is .Some(i) { i.to_owned() } else { 0 } }
+fn Show.chest_mesh(s: Show, g: Game) -> u32 { if g.s.index.get_view_str("b_chest") is .Some(i) { i } else { 0 } }
 
 /// The last choice: the dial on the back of the dryer.
 pub fn Game.ending(mut g: Game, big: bool) {

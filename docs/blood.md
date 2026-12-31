@@ -6,7 +6,7 @@ Notes from building a whole game in a young language.
 
 | Used for | Version |
 | --- | --- |
-| The game | Blood 0.0.25, to `wasm32-unknown-unknown` |
+| The game | Blood 0.0.28, to `wasm32-unknown-unknown` |
 | Models, textures, opening film | Bloodshot at `3688d04`, which pins Blood 0.0.23 |
 
 They are kept apart on purpose. The game takes finished files from the forge and shares no code with it, so either side can move to a new compiler alone.
@@ -17,7 +17,7 @@ They are kept apart on purpose. The game takes finished files from the forge and
 
 **Checked arithmetic.** Overflow and bad indexes stop the program where they happen. Hashing and noise opt out with `@overflow(wrap)`.
 
-**Small output.** The engine is 800 KB, or 294 KB as it travels over the network.
+**Small output.** The engine is 828 KB, or 313 KB as it travels over the network.
 
 **Speed.** One frame of the whole simulation takes well under a millisecond on a desktop.
 

@@ -21,7 +21,7 @@ Those are counts of what is in the tables today. [ROADMAP.md](ROADMAP.md) says p
 
 ## How it is made
 
-The engine, physics, creatures, building rules, farming, power, story and world are written in [Blood](https://blood-lang.org/) and compiled to an 800 KB WebAssembly file. Every model and texture is written in Blood too, with [Bloodshot](https://github.com/anomalyco/bloodshot), which exports compact GLB files with collision shapes, bones and three levels of detail. A small WebGPU renderer draws it. All sound is synthesised while you play. No model, texture or sound was downloaded.
+The engine, physics, creatures, building rules, farming, power, story and world are written in [Blood](https://blood-lang.org/) and compiled to an 828 KB WebAssembly file. Every model and texture is written in Blood too, with [Bloodshot](https://github.com/anomalyco/bloodshot), which exports compact GLB files with collision shapes, bones and three levels of detail. A small WebGPU renderer draws it. All sound is synthesised while you play. No model, texture or sound was downloaded.
 
 ```
 content/            every item, creature, recipe, building piece, place and line of dialogue, as plain text
@@ -36,7 +36,7 @@ tools/              build, forge, trailer and picture tools
 
 ## Build it
 
-You need Node 22 or newer, clang with `wasm-ld`, and Blood 0.0.25. `.github/install-blood.sh` installs that exact compiler after checking its hash.
+You need Node 22 or newer, clang with `wasm-ld`, and Blood 0.0.28. `.github/install-blood.sh` installs that exact compiler after checking its hash.
 
 ```sh
 .github/install-blood.sh

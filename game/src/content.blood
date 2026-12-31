@@ -139,12 +139,12 @@ fn Book.heaps(mut b: Book, s: str) -> Vec<Heap> {
     out
 }
 pub fn Book.thing(mut b: Book, id: str) -> u32 {
-    if b.names.get_view_str(id) is .Some(i) { return i.to_owned() }
+    if b.names.get_view_str(id) is .Some(i) { return i }
     b.wrong.push("thing $id")
     0
 }
 /// Looks a thing up without complaint; 0 is "nothing".
-pub fn Book.find(b: Book, id: str) -> u32 { if b.names.get_view_str(id) is .Some(i) { i.to_owned() } else { 0 } }
+pub fn Book.find(b: Book, id: str) -> u32 { if b.names.get_view_str(id) is .Some(i) { i } else { 0 } }
 pub fn Book.part(b: Book, id: str) -> i32 { for i in 0..b.parts.len() { if b.parts[i].id == id { return i.to_i32() } }; -1 }
 pub fn Book.beast(b: Book, id: str) -> i32 { for i in 0..b.species.len() { if b.species[i].id == id { return i.to_i32() } }; -1 }
 pub fn Book.place(b: Book, id: str) -> i32 { for i in 0..b.places.len() { if b.places[i].id == id { return i.to_i32() } }; -1 }
